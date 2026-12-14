@@ -132,7 +132,7 @@ def test_scripts_cannot_change_while_running(script: str) -> None:
 
 
 def test_rollback_restores_the_backup_only_when_the_schema_changed() -> None:
-    check = ROLLBACK_SH.index('grep -q "^Datenbank: aktuell"')
+    check = ROLLBACK_SH.index('"$STATUS" == "Datenbank: aktuell"')
     restore = ROLLBACK_SH.index('"$SCRIPTS/restore.sh" "$BACKUP"')
     assert ROLLBACK_SH.index('git checkout --detach "$PREVIOUS"') < check < restore
 
@@ -158,3 +158,12 @@ def test_guide_documents_monitoring_and_updates() -> None:
 def test_update_script_exports_the_restic_settings_for_its_own_restic_call() -> None:
     export = UPDATE_SH.index("export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE")
     assert export < UPDATE_SH.index("restic snapshots")
+
+
+def test_rollback_does_not_pipe_into_grep_q_under_pipefail() -> None:
+    # `cmd | grep -q` fails under pipefail when grep exits early (SIGPIPE), which made the
+    # rollback restore the backup although the schema had not changed.
+    assert "grep -q" not in ROLLBACK_SH
+    assert 'STATUS="$(docker compose run --rm --no-deps app python -m app.cli db-status' in (
+        ROLLBACK_SH
+    )

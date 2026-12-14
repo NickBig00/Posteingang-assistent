@@ -28,7 +28,9 @@ main() {
 
   echo "2/3 Passt die Datenbank zum vorherigen Stand?"
   docker compose stop app
-  if docker compose run --rm --no-deps app python -m app.cli db-status | grep -q "^Datenbank: aktuell"; then
+  # Captured first: a grep that exits early in a pipe would end early and fail the pipe under pipefail.
+  STATUS="$(docker compose run --rm --no-deps app python -m app.cli db-status || true)"
+  if [[ "$STATUS" == "Datenbank: aktuell"* ]]; then
     echo "    Ja: keine Wiederherstellung nötig (das Update hat das Schema nicht verändert)."
     docker compose up -d --wait
   else
