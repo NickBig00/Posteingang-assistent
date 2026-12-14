@@ -153,3 +153,8 @@ def test_guide_documents_monitoring_and_updates() -> None:
         "### Protokoll der Updates",
     ):
         assert text in GUIDE, text
+
+
+def test_update_script_exports_the_restic_settings_for_its_own_restic_call() -> None:
+    export = UPDATE_SH.index("export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE")
+    assert export < UPDATE_SH.index("restic snapshots")

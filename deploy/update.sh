@@ -11,6 +11,8 @@ main() {
   # shellcheck source=/dev/null
   source "$CONFIG"
   : "${PROJECT_DIR:?PROJECT_DIR fehlt}" "${STAGING_DIR:?STAGING_DIR fehlt}"
+  : "${RESTIC_REPOSITORY:?RESTIC_REPOSITORY fehlt}" "${RESTIC_PASSWORD_FILE:?RESTIC_PASSWORD_FILE fehlt}"
+  export RESTIC_REPOSITORY RESTIC_PASSWORD_FILE
   # Always the scripts of the checked-out version (backup.sh/restore.sh exist since P5).
   SCRIPTS="$PROJECT_DIR/deploy"
   TARGET_REF="${1:-origin/main}"
