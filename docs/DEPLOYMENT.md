@@ -274,9 +274,129 @@ docker compose exec app id                      # uid=10001(app), kein root
 - **Logs:** `docker compose logs -f app` bzw. `caddy`. Die App protokolliert keine
   personenbezogenen Daten.
 - **Neustart:** `docker compose restart app`.
-- **Backups:** siehe Abschnitt Backups (folgt mit P5).
+- **Backups:** siehe Abschnitt [Backups und Wiederherstellung](#backups-und-wiederherstellung).
 - **Updates:** siehe Abschnitt Updates (folgt mit P6). Kurz: Backup → `git pull` →
   `docker compose build` → `db-upgrade` → `docker compose up -d --wait` → Prüfung.
+
+## Backups und Wiederherstellung
+
+Täglich um 02:15 Uhr sichert `deploy/backup.sh`:
+
+1. **Datenbank** über die Backup-Funktion von SQLite (konsistent, auch während die App
+   schreibt), mit Integritätsprüfung, dazu alle **Dateien und Bilder** (`STORAGE_DIR`) und eine
+   Liste mit SHA-256-Prüfsummen (`manifest.json`),
+2. das **Markenprofil** aus `/srv/posteingang/profiles`,
+3. **verschlüsselt** mit [restic](https://restic.net) in einen Speicher **außerhalb des
+   Servers** (z. B. die Storage-Box des Hosters in Deutschland, per SFTP),
+4. und löscht Backups, die älter als `BACKUP_KEEP_DAYS` Tage sind (Standard 14), dann prüft es
+   das Repository (`restic check`).
+
+**Aufbewahrung und Löschkonzept:** Daten, die in der App gelöscht werden (von Hand oder nach
+Ablauf von `RETENTION_DAYS`), bleiben höchstens `BACKUP_KEEP_DAYS` Tage in den Backups
+erhalten und verschwinden danach. Das gehört in die Datenschutzinformation des Kunden.
+Bei einer Wiederherstellung kommen gelöschte Daten aus dem Backup-Stand zurück; danach
+`social-purge` ausführen.
+
+### Einrichtung (einmalig)
+
+1. **Speicher außerhalb des Servers** beim Hoster buchen (Standort Deutschland), SFTP-Zugang
+   mit SSH-Schlüssel des Benutzers `deploy` einrichten (Anleitung des Hosters) und testen:
+   `sftp backup@storage.example.invalid`.
+2. restic installieren: `sudo apt install -y restic`.
+3. **Passwort des Repositorys** erzeugen. Es verschlüsselt alle Backups: ohne Passwort keine
+   Wiederherstellung. **Zweite Kopie offline** ablegen (Passwort-Manager des Betreibers).
+
+   ```bash
+   openssl rand -base64 32 > /srv/posteingang/backup-passwort
+   chmod 600 /srv/posteingang/backup-passwort
+   ```
+
+4. Konfiguration aus der Vorlage anlegen und `RESTIC_REPOSITORY` eintragen:
+
+   ```bash
+   cp /srv/posteingang/app/deploy/backup.env.example /srv/posteingang/backup.env
+   chmod 600 /srv/posteingang/backup.env
+   nano /srv/posteingang/backup.env
+   ```
+
+5. Repository anlegen:
+
+   ```bash
+   set -a; . /srv/posteingang/backup.env; set +a
+   restic init
+   ```
+
+6. Erstes Backup von Hand und Ergebnis ansehen:
+
+   ```bash
+   /srv/posteingang/app/deploy/backup.sh
+   restic snapshots
+   ```
+
+7. Täglichen Timer einrichten:
+
+   ```bash
+   sudo cp /srv/posteingang/app/deploy/systemd/posteingang-backup.* /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now posteingang-backup.timer
+   systemctl list-timers posteingang-backup.timer
+   ```
+
+   Ergebnis des letzten Laufs: `journalctl -u posteingang-backup.service -n 50`. Ein
+   fehlgeschlagener Lauf endet mit Fehlerstatus (`systemctl status posteingang-backup`); die
+   Benachrichtigung bei Ausfällen folgt mit P6.
+
+### Wiederherstellen
+
+Die App ist währenddessen gestoppt. Vorhandene Daten werden nicht gelöscht, sondern mit der
+Endung `.vor-wiederherstellung-<Zeit>` beiseitegelegt (Datenbank und Dateien im Volume,
+Markenprofil in `/srv/posteingang/`).
+
+```bash
+set -a; . /srv/posteingang/backup.env; set +a
+restic snapshots                                      # Stand auswählen
+/srv/posteingang/app/deploy/restore.sh                # neuester Stand
+/srv/posteingang/app/deploy/restore.sh 4f2a9c1e       # bestimmter Stand
+```
+
+Das Skript holt den Stand aus restic, prüft die Prüfsummen und die Datenbank, stoppt die App,
+stellt Datenbank, Dateien und Markenprofil wieder her, gleicht das Schema an (`db-upgrade`) und
+startet die App. Danach anmelden und Stichproben prüfen. Die beiseitegelegten Daten nach der
+Kontrolle löschen:
+
+```bash
+docker compose exec app sh -c 'rm -rf /data/*.vor-wiederherstellung-*'
+rm -rf /srv/posteingang/profiles.vor-wiederherstellung-*
+```
+
+**Server komplett verloren:** neuen Server nach den Schritten 1 bis 9 einrichten (ohne
+`db-upgrade` und ohne ersten Admin), Backup-Einrichtung Schritt 2 und 4 mit dem
+**offline aufbewahrten Passwort**, dann `restore.sh` ausführen.
+
+### Wiederherstellungstest
+
+Ein Backup gilt erst als funktionierend, wenn die Wiederherstellung geprüft ist. Test vor dem
+Pilotstart und danach **vierteljährlich**, am besten auf einem eigenen Testrechner mit dem
+lokalen Aufbau unten (nie auf dem Pilot-Server über die echten Daten):
+
+1. Lokalen Stack starten und einen Admin anlegen ([Lokaler Test](#lokaler-test-mit-https-proxy)).
+2. `backup.env` mit einem **lokalen** restic-Repository (`RESTIC_REPOSITORY=/pfad/zum/repo`)
+   und `PROJECT_DIR` auf den lokalen Programmordner anlegen, `restic init`.
+3. Testdaten anlegen (Anmeldung, ein Briefing mit hochgeladenem Bild), `deploy/backup.sh`.
+4. Totalverlust simulieren: `docker compose down -v` und das Markenprofil löschen.
+5. `deploy/restore.sh` ausführen.
+6. Prüfen und im Protokoll eintragen: Anmeldung klappt, Briefing und Bild sind da,
+   Markenprofil ist zurück, `db-status` meldet „aktuell“, das Audit-Log lässt sich nicht
+   ändern.
+
+Für den Test des echten Backups zusätzlich auf dem Testrechner mit dem Pilot-Repository nur
+**lesend** prüfen: `restic snapshots` und `restic check --read-data-subset=10%`.
+
+**Protokoll**
+
+| Datum | Ort | Stand (restic) | Ergebnis | Durchgeführt von |
+|---|---|---|---|---|
+| 14.12.2026 | lokaler Test (Docker, restic 0.17.3, lokales Repository) | Backup unmittelbar vor dem Test | bestanden: nach `down -v` und gelöschtem Markenprofil waren Benutzer, Bild, Markenprofil und Audit-Log zurück, Audit-Schutz aktiv, Anmeldung möglich, `db-status` „aktuell“ | Entwicklung (P5) |
 
 ## Lokaler Test mit HTTPS-Proxy
 

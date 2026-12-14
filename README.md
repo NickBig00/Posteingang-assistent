@@ -207,6 +207,14 @@ eingebunden. Schritt-für-Schritt-Anleitung für einen frischen Ubuntu-Server (S
 Firewall, automatische Updates, Docker, Subdomain, erster Start, erster Admin) und für den
 lokalen Test mit HTTPS: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
+### Backups
+
+Tägliches, verschlüsseltes Backup von Datenbank (konsistent per SQLite-Backup-Funktion),
+Dateien und Markenprofil mit restic außerhalb des Servers, Aufbewahrung `BACKUP_KEEP_DAYS`
+(Standard 14). Skripte in `deploy/`, Einrichtung, Wiederherstellung und Wiederherstellungstest:
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#backups-und-wiederherstellung). Die Bausteine in der
+App: `backup-snapshot`, `backup-verify`, `backup-restore` (`python -m app.cli …`).
+
 ### Anmeldung, Rollen und Benutzerverwaltung
 
 Ohne Anmeldung ist nur die Login-Seite und `/health` erreichbar; eine automatische Anmeldung

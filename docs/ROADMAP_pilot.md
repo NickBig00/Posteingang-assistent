@@ -60,7 +60,7 @@ Entscheidungen des Product Owners (November 2026):
 
 **Akzeptanz:** `docker compose up` startet die App lokal mit HTTPS-Proxy; Anleitung vollständig und in sich schlüssig.
 
-## [ ] P5 – Backups und Wiederherstellung
+## [x] P5 – Backups und Wiederherstellung
 
 - Tägliches Backup von Datenbank (konsistent per SQLite-Backup-Funktion), Bildern und Markenprofil
 - Ablage außerhalb des Servers (z. B. Speicher des Hosters in Deutschland), verschlüsselt
