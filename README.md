@@ -233,6 +233,15 @@ und geschätzte KI-Kosten, berechnet aus dem Audit-Log. Die Schätzung nutzt
 Ausgabenlimit beim Anbieter und Kostenbremse für Bilder:
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#kosten-und-pilot-kennzahlen).
 
+### Abnahme und Übergabe
+
+- [`docs/SMOKETEST.md`](docs/SMOKETEST.md): Checkliste für den ersten Start auf dem Server
+  (Login, Briefing, Entwurf, Bild, Freigabe, Kalender, Backup), mit Protokoll.
+- [`docs/KURZANLEITUNG_SOCIAL.md`](docs/KURZANLEITUNG_SOCIAL.md): Kurzanleitung für
+  Mitarbeitende (Briefing bis „veröffentlicht“, Einplanen direkt in Instagram bzw. Facebook) mit
+  Abschnitt zur KI-Kompetenz: was das System kann, was nicht, worauf man bei Prüfhinweisen
+  achtet.
+
 ### Anmeldung, Rollen und Benutzerverwaltung
 
 Ohne Anmeldung ist nur die Login-Seite und `/health` erreichbar; eine automatische Anmeldung
