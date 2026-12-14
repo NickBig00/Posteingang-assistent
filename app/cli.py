@@ -6,6 +6,8 @@ media module with `social-`; all others belong to the inbox.
 
 import sys
 
+from app.core.backup_cli import COMMANDS as BACKUP_COMMANDS
+from app.core.backup_cli import main as backup_main
 from app.core.cli import COMMANDS as USER_COMMANDS
 from app.core.cli import main as user_main
 from app.core.db_cli import COMMANDS as DB_COMMANDS
@@ -64,6 +66,8 @@ def main(argv: list[str] | None = None) -> int:
         return config_check()
     if args and args[0] == IMAGE_MODELS_COMMAND:
         return image_models()
+    if args and args[0] in BACKUP_COMMANDS:
+        return backup_main(args)
     if args and args[0] in DB_COMMANDS:
         # Data steps that used to run at every start (U6 image move), now once in db-adopt.
         return db_main(args, data_steps=[migrate_briefing_images])

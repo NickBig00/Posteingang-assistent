@@ -1,0 +1,10 @@
+[Unit]
+Description=Tägliches Backup Social-Media-Assistent
+
+[Timer]
+OnCalendar=*-*-* 02:15:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
