@@ -23,7 +23,7 @@ Eine Anwendung, ein Deployment, klar getrennte Module:
 
 ```
 app/
-  core/    → Login/Demo-Benutzer, Freigabe-Logik, Audit-Log, LLM-Interface, Profile, gemeinsame UI-Bausteine
+  core/    → Login und Rollen (admin, editor), Freigabe-Logik, Audit-Log, LLM-Interface, Profile, gemeinsame UI-Bausteine
   inbox/   → Posteingangs-Assistent (bestehender Code)
   social/  → Social-Media-Modul (neu)
 ```
