@@ -33,7 +33,11 @@
   </div>
 </div>
 {% else %}
+{% if demo_mode %}
 {% call ui.empty_state("Noch keine Eingänge vorhanden.", "Laden Sie eine Datei hoch oder laden Sie die synthetischen Beispieldaten, um die Demo auszuprobieren.") %}
 <button hx-post="/samples/import" hx-target="#inbox" hx-indicator="#inbox-loading" class="btn btn-primary">Beispieldaten laden</button>
 {% endcall %}
+{% else %}
+{% call ui.empty_state("Noch keine Eingänge vorhanden.", "Laden Sie eine Datei hoch, um zu beginnen.") %}{% endcall %}
+{% endif %}
 {% endif %}

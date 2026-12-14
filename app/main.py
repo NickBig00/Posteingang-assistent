@@ -11,6 +11,7 @@ from app.core.db import engine
 from app.core.logging_config import setup_logging
 from app.core.migrations import require_current_schema
 from app.core.overview import OverviewProvider
+from app.core.production import HostCheckMiddleware, allowed_hosts, require_production_config
 from app.core.web import (
     OVERVIEW_ENTRY,
     SETTINGS_ENTRY,
@@ -45,6 +46,8 @@ BRAND_COLOR_PROVIDERS: dict[str, BrandColorProvider] = {"social": profile_brand_
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     setup_logging()
+    # Production mode: refuse to start with missing or unsafe settings (clear list of problems).
+    require_production_config(enabled_modules(list(MODULES)))
     log_configuration_problems()
     # Schema changes only by migration (`db-upgrade`); never patched at start-up.
     require_current_schema(engine)
@@ -59,11 +62,14 @@ def create_app() -> FastAPI:
         title=app_title(),
         version="0.1.0",
         lifespan=lifespan,
+        debug=False,  # never show tracebacks to users
         dependencies=[Depends(enforce_access)],
         docs_url=None,
         redoc_url=None,
         openapi_url=None,
     )
+    if allowed_hosts():
+        application.add_middleware(HostCheckMiddleware, allowed_hosts=allowed_hosts())
     mount_static(application)
     register_error_handlers(application)
     register_auth(application)

@@ -15,7 +15,7 @@ from app.core.llm.factory import get_provider
 from app.core.profiles import active_profile_key
 from app.core.retention import retention_days
 from app.core.storage import get_storage_dir
-from app.core.web import NavEntry, module_templates
+from app.core.web import NavEntry, module_templates, require_demo_features
 from app.inbox.ingest.imap import (
     ImapConfig,
     ImapFetchError,
@@ -157,7 +157,9 @@ def index(
     )
 
 
-@router.post("/samples/import", response_class=HTMLResponse)
+@router.post(
+    "/samples/import", response_class=HTMLResponse, dependencies=[Depends(require_demo_features)]
+)
 def import_sample_data(
     request: Request, session: SessionDep, samples_dir: SamplesDep, raw_dir: StorageDep
 ) -> HTMLResponse:

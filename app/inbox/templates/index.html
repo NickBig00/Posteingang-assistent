@@ -6,7 +6,7 @@
   {% if imap_enabled %}
   <button hx-post="/mail/fetch" hx-target="#inbox" hx-indicator="#inbox-loading" hx-disabled-elt="this" class="btn btn-secondary">Postfach abrufen</button>
   {% endif %}
-  <button hx-post="/samples/import" hx-target="#inbox" hx-indicator="#inbox-loading" hx-disabled-elt="this" class="btn btn-secondary">Beispieldaten laden</button>
+  {% if demo_mode %}<button hx-post="/samples/import" hx-target="#inbox" hx-indicator="#inbox-loading" hx-disabled-elt="this" class="btn btn-secondary">Beispieldaten laden</button>{% endif %}
   <button hx-post="/items/process" hx-target="#inbox" hx-indicator="#inbox-loading" hx-disabled-elt="this" class="btn btn-primary">{{ ui.icon("sparkles") }}Eingänge verarbeiten</button>
 {% endcall %}
 

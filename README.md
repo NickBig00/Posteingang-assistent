@@ -179,6 +179,26 @@ Zeit vor den Migrationen wird einmalig mit `uv run python -m app.cli db-adopt` �
 (vorher Kopie anlegen). `db-status` zeigt den Stand. Wie neue Migrationen entstehen:
 [`docs/MIGRATIONS.md`](docs/MIGRATIONS.md).
 
+### Produktivbetrieb (Pilot)
+
+`APP_ENV=production` schaltet den Produktivbetrieb ein. Vorlage ohne echte Werte:
+[`.env.production.example`](.env.production.example); auf dem Server liegt die echte Datei
+außerhalb des Repositorys.
+
+- **Start-Prüfung:** Die App startet nur, wenn alle Pflichtangaben vorhanden und sicher sind,
+  sonst bricht sie mit einer Liste der Probleme ab (nur Variablennamen, nie Werte). Pflicht:
+  `MODULES` (im Pilot `social`), `ALLOWED_HOSTS`, `DATABASE_URL` und `STORAGE_DIR` außerhalb
+  des Programmverzeichnisses, ein echter KI-Anbieter (`LLM_PROVIDER` `anthropic`/`openai`,
+  `LLM_MODEL`, passender API-Schlüssel), bei eingeschalteten KI-Bildern `IMAGE_PROVIDER=openai`
+  mit Schlüssel, für Social Media `BRAND_PROFILES_DIR` außerhalb des Repositorys mit
+  `BRAND_PROFILE.yaml`. `SESSION_COOKIE_SECURE` darf nicht ausgeschaltet sein.
+  Vorab prüfen: `uv run python -m app.cli config-check`.
+- **Erlaubte Hostnamen:** Mit `ALLOWED_HOSTS` beantwortet die App nur diese Hostnamen
+  (sonst 400); `/health` bleibt für den Container-Healthcheck unter jedem Namen erreichbar.
+- **Keine Demo-Funktionen:** kein Hinweis „Demo · nur synthetische Daten“, kein
+  „Beispieldaten laden“, keine Demo-Kampagne (auch nicht per URL oder CLI).
+- Debug ist immer aus; Fehlerseiten zeigen keine Tracebacks. Secrets nur per Umgebungsvariable.
+
 ### Anmeldung, Rollen und Benutzerverwaltung
 
 Ohne Anmeldung ist nur die Login-Seite und `/health` erreichbar; eine automatische Anmeldung

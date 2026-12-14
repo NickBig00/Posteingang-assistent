@@ -40,7 +40,7 @@ Entscheidungen des Product Owners (November 2026):
 
 **Akzeptanz:** Leere Datenbank lässt sich per Migration auf den aktuellen Stand bringen; Test, dass eine Datenbank mit Daten nach einer Migration erhalten bleibt.
 
-## [ ] P3 – Produktivkonfiguration
+## [x] P3 – Produktivkonfiguration
 
 - Modul-Schalter: im Pilot nur `social` aktiv
 - Markenprofil-Pfad außerhalb des Repositorys per Umgebungsvariable; das echte Kundenprofil liegt nur auf dem Server
