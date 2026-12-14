@@ -5,7 +5,8 @@ from pathlib import Path
 
 from sqlmodel import Session
 
-from app.core.db import engine, init_db
+from app.core.db import engine
+from app.core.db_cli import check_schema
 from app.core.llm.factory import get_provider
 from app.core.logging_config import setup_logging
 from app.social.evaluation import evaluate_social, write_report
@@ -31,7 +32,8 @@ def main(argv: list[str] | None = None) -> int:
     setup_logging()
 
     if args.command == "social-purge":
-        init_db(engine)
+        if not check_schema(engine):
+            return 1
         with Session(engine) as session:
             summary = purge_expired(session)
         print(

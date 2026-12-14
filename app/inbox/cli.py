@@ -6,7 +6,8 @@ from pathlib import Path
 from sqlmodel import Session
 
 from app.core.config import app_title
-from app.core.db import engine, init_db
+from app.core.db import engine
+from app.core.db_cli import check_schema
 from app.core.llm.factory import get_provider
 from app.core.logging_config import setup_logging
 from app.core.profiles import active_profile_key
@@ -49,7 +50,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    init_db(engine)
+    if not check_schema(engine):
+        return 1
     with Session(engine) as session:
         if args.command == "import-samples":
             summary = import_samples(session, args.dir or samples_dir_for(active_profile_key()))

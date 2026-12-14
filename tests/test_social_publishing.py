@@ -11,8 +11,9 @@ from PIL import Image
 from sqlalchemy import Engine, inspect, text
 from sqlmodel import Session, select
 
-from app.core.db import add_missing_columns, make_engine
+from app.core.db import make_engine
 from app.core.image_formats import FORMAT_SPECS, ImageExportError, ImageFormat, export_jpeg
+from app.core.legacy_db import add_missing_columns
 from app.core.models import AuditEntry
 from app.main import app
 from app.social.assets import save_asset

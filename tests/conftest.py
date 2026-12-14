@@ -1,3 +1,4 @@
+import shutil
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -7,7 +8,8 @@ from sqlalchemy import Engine
 from sqlmodel import Session
 
 from app.core.auth import CSRF_HEADER, SESSION_COOKIE
-from app.core.db import get_session, init_db, make_engine
+from app.core.db import get_session, make_engine
+from app.core.migrations import migrate
 from app.core.users import Role, User, hash_password, resolve_session, start_session
 from app.inbox.web import get_storage_dir
 from app.main import app
@@ -15,11 +17,21 @@ from app.main import app
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "samples" / "fitness"
 
 
+@pytest.fixture(scope="session")
+def migrated_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Database created once from the migrations; each test gets its own copy."""
+    path = tmp_path_factory.mktemp("template") / "template.db"
+    template = make_engine(f"sqlite:///{path}")
+    migrate(template)
+    template.dispose()
+    return path
+
+
 @pytest.fixture
-def engine(tmp_path: Path) -> Engine:
-    engine = make_engine(f"sqlite:///{tmp_path / 'test.db'}")
-    init_db(engine)
-    return engine
+def engine(tmp_path: Path, migrated_template: Path) -> Engine:
+    path = tmp_path / "test.db"
+    shutil.copyfile(migrated_template, path)
+    return make_engine(f"sqlite:///{path}")
 
 
 @pytest.fixture

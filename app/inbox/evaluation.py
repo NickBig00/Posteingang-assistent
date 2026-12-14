@@ -15,7 +15,8 @@ from pathlib import Path
 from pydantic import JsonValue
 from sqlmodel import Session, select
 
-from app.core.db import init_db, make_engine
+from app.core.db import make_engine
+from app.core.migrations import migrate
 from app.inbox.ingest.service import import_samples
 from app.inbox.llm.client import LLMClient
 from app.inbox.models import Classification, Extraction, InboxItem
@@ -135,7 +136,7 @@ def evaluate(profile: Profile, client: LLMClient, samples_dir: Path) -> Report:
     if labels.get("profile") != profile.key:
         raise ValueError(f"labels.json belongs to profile {labels.get('profile')!r}")
     engine = make_engine("sqlite://")
-    init_db(engine)
+    migrate(engine)
     with tempfile.TemporaryDirectory() as raw_dir, Session(engine) as session:
         import_samples(session, samples_dir, Path(raw_dir))
         results = {r.item_id: r for r in process_new_items(session, profile, client)}

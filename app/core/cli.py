@@ -11,7 +11,8 @@ from collections.abc import Callable
 
 from sqlmodel import Session
 
-from app.core.db import engine, init_db
+from app.core.db import engine
+from app.core.db_cli import check_schema
 from app.core.users import Role, UserError, create_user, list_users, reset_password
 
 COMMANDS = frozenset({"user-create", "user-reset-password", "user-list"})
@@ -46,7 +47,8 @@ def main(argv: list[str], read_password: PasswordReader | None = None) -> int:
     commands.add_parser("user-list", help="Benutzer mit Rolle auflisten")
     args = parser.parse_args(argv)
 
-    init_db(engine)
+    if not check_schema(engine):
+        return 1
     with Session(engine) as session:
         try:
             if args.command == "user-list":

@@ -163,12 +163,21 @@ Voraussetzung: [uv](https://docs.astral.sh/uv/) (Python 3.12 wird bei Bedarf von
 ```bash
 uv sync                                  # Abhängigkeiten installieren
 cp .env.example .env                     # optional: lokale Konfiguration
+uv run python -m app.cli db-upgrade     # Datenbank anlegen bzw. auf aktuellen Stand bringen
 uv run python -m app.cli user-create admin --role admin   # ersten Benutzer anlegen
 uv run uvicorn app.main:app --reload     # App starten
 ```
 
 - Startseite: <http://localhost:8000/> (Anmeldung erforderlich)
 - Health-Check: <http://localhost:8000/health> → `{"status": "ok"}` (ohne Anmeldung)
+
+### Datenbank und Migrationen
+
+Das Schema entsteht nur aus den Alembic-Migrationen in `migrations/`; die App ändert beim Start
+nichts daran und startet nur auf einer aktuellen Datenbank. Eine lokale Demo-Datenbank aus der
+Zeit vor den Migrationen wird einmalig mit `uv run python -m app.cli db-adopt` übernommen
+(vorher Kopie anlegen). `db-status` zeigt den Stand. Wie neue Migrationen entstehen:
+[`docs/MIGRATIONS.md`](docs/MIGRATIONS.md).
 
 ### Anmeldung, Rollen und Benutzerverwaltung
 
