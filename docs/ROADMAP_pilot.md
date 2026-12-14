@@ -84,7 +84,7 @@ Entscheidungen des Product Owners (November 2026):
 
 **Akzeptanz:** Kennzahlen stimmen mit Testdaten überein (Tests).
 
-## [ ] P8 – Abnahme und Übergabe
+## [x] P8 – Abnahme und Übergabe
 
 - Checkliste für den ersten Start auf dem Server (Smoke-Test)
 - Kurzanleitung für Mitarbeitende (`docs/KURZANLEITUNG_SOCIAL.md`): Briefing anlegen, prüfen, freigeben, Bild wählen, direkt in Instagram bzw. Facebook einplanen (Planungsfunktion der Plattform, keine Meta Business Suite), Status setzen

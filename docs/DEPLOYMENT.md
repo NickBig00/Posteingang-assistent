@@ -259,8 +259,8 @@ curl -sI https://social.example.invalid/ | grep -i -E '^(HTTP|location|strict-tr
 
 Erwartet: `/` leitet zur Anmeldung um, `Strict-Transport-Security` ist gesetzt. Im Browser
 `https://social.example.invalid` öffnen, als Admin anmelden: In der Kopfzeile steht kein
-Demo-Hinweis, die Seitenleiste zeigt nur Social Media und Kalender, „Einstellungen“ zeigt
-„Produktivbetrieb“.
+Demo-Hinweis, die Seitenleiste zeigt Social Media, Kalender und (nur für Admins) Kennzahlen,
+„Einstellungen“ zeigt „Produktivbetrieb“.
 
 Auf dem Server:
 
@@ -268,6 +268,10 @@ Auf dem Server:
 sudo ss -tlnp | grep -E ':(22|80|443|8000)\b'   # 8000 darf nicht auf 0.0.0.0 lauschen
 docker compose exec app id                      # uid=10001(app), kein root
 ```
+
+Danach den vollständigen **Smoke-Test** durchgehen: [`SMOKETEST.md`](SMOKETEST.md) (Login,
+Briefing, Entwurf, Bild, Freigabe, Kalender, Backup). Erst danach bekommen die Mitarbeitenden
+ihre Zugänge und die [Kurzanleitung](KURZANLEITUNG_SOCIAL.md).
 
 ## Betrieb
 
