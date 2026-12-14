@@ -105,6 +105,15 @@ async def enforce_access(request: Request, user: SessionUserDep) -> None:
         raise CsrfError
 
 
+def require_admin(user: SessionUserDep) -> SessionUser:
+    """Route dependency for admin-only pages of a module (the role `admin`)."""
+    if user is None:
+        raise LoginRequiredError
+    if not user.is_admin:
+        raise AdminRequiredError
+    return user
+
+
 def current_user(user: SessionUserDep) -> str:
     """User name of the person acting in the UI (recorded in reviews and audit entries)."""
     if user is None:

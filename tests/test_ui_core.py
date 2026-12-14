@@ -199,6 +199,7 @@ def test_sidebar_lists_modules_calendar_and_settings(client: TestClient) -> None
         "Posteingang",
         "Social Media",
         "Kalender",
+        "Kennzahlen",
         "Einstellungen",
     ]
     assert re.search(r'href="/social/calendar"[^>]*aria-current="page"', nav)

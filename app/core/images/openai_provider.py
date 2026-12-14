@@ -13,6 +13,7 @@ import openai
 
 from app.core.image_formats import ImageFormat
 from app.core.images.base import GeneratedImage, ImageBatch, ImageProvider, ImageProviderError
+from app.core.images.costs import cost_per_image_eur
 from app.core.provider_errors import (
     ProviderConfigError,
     describe_provider_error,
@@ -39,15 +40,6 @@ class _ImagesAPI(Protocol):
     def generate(self, **kwargs: object) -> object: ...
 
     def edit(self, **kwargs: object) -> object: ...
-
-
-def cost_per_image_eur() -> float:
-    """Estimated cost of one image in EUR (env `IMAGE_COST_PER_IMAGE_EUR`, default 0.05)."""
-    raw = (os.environ.get("IMAGE_COST_PER_IMAGE_EUR") or "").strip()
-    try:
-        return float(raw.replace(",", ".")) if raw else 0.05
-    except ValueError:
-        return 0.05
 
 
 class OpenAIImageProvider(ImageProvider):

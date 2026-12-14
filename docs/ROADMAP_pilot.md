@@ -77,7 +77,7 @@ Entscheidungen des Product Owners (November 2026):
 
 **Akzeptanz:** Update-Ablauf einmal lokal durchgespielt und dokumentiert.
 
-## [ ] P7 – Kosten und Pilot-Kennzahlen
+## [x] P7 – Kosten und Pilot-Kennzahlen
 
 - Dokumentation: Ausgabenlimit beim KI-Anbieter setzen, Kostenbremse für Bilder konfigurieren
 - Admin-Ansicht mit Pilot-Kennzahlen: Anzahl Briefings und Beiträge, Anteil unverändert freigegebener Entwürfe, durchschnittliche Zeit von Entwurf bis Freigabe, Anzahl Bild-Erzeugungen und geschätzte KI-Kosten pro Monat

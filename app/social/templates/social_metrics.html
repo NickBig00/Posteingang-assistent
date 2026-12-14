@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Kennzahlen – Social Media{% endblock %}
+{% block content %}
+{% call ui.page_header("Pilot-Kennzahlen", "Social Media je Monat (Ortszeit Europe/Berlin), aus dem Audit-Log") %}
+{{ ui.badge("nur Administration", "neutral") }}
+{% endcall %}
+
+<section class="card" aria-labelledby="metrics-title">
+  <div class="card-header"><h2 class="card-title" id="metrics-title">Monate</h2></div>
+  {% if months %}
+  <div class="table-wrap">
+    <table class="table" id="metrics">
+      <thead>
+        <tr>
+          <th scope="col">Monat</th>
+          <th scope="col" class="text-right">Briefings</th>
+          <th scope="col" class="text-right">Beiträge</th>
+          <th scope="col" class="text-right">Freigegeben</th>
+          <th scope="col" class="text-right">davon unverändert</th>
+          <th scope="col" class="text-right">Zeit bis Freigabe (Ø)</th>
+          <th scope="col" class="text-right">Bild-Erzeugungen</th>
+          <th scope="col" class="text-right">Text-KI-Aufrufe</th>
+          <th scope="col" class="text-right">KI-Kosten (geschätzt)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in months %}
+        <tr data-month="{{ m.month }}">
+          <th scope="row" class="font-medium">{{ m.month[5:] }}/{{ m.month[:4] }}</th>
+          <td class="text-right tabular-nums" data-briefings>{{ m.briefings }}</td>
+          <td class="text-right tabular-nums" data-drafts>{{ m.drafts }}</td>
+          <td class="text-right tabular-nums" data-approved>{{ m.approved }}</td>
+          <td class="text-right tabular-nums" data-unchanged>{{ format_share(m.unchanged_share) }}{% if m.approved %} <span class="text-ink-subtle">({{ m.approved_unchanged }})</span>{% endif %}</td>
+          <td class="text-right tabular-nums" data-time>{{ format_hours(m.mean_hours_to_approval) }}</td>
+          <td class="text-right tabular-nums" data-images>{{ m.image_calls }} <span class="text-ink-subtle">({{ format_eur(m.image_cost_eur) }})</span></td>
+          <td class="text-right tabular-nums" data-text-calls>{{ m.text_calls }} <span class="text-ink-subtle">({{ format_eur(m.text_cost_eur) }})</span></td>
+          <td class="text-right font-medium tabular-nums" data-cost>{{ format_eur(m.total_cost_eur) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="p-4 text-sm text-ink-muted" data-empty>Noch keine Daten: Kennzahlen erscheinen, sobald Briefings angelegt oder KI-Schritte ausgeführt wurden.</p>
+  {% endif %}
+</section>
+
+<div class="mt-6 grid gap-6 lg:grid-cols-2">
+  <section class="card p-4 text-sm" aria-labelledby="definitions-title">
+    <h2 class="card-title mb-2" id="definitions-title">So wird gezählt</h2>
+    <ul class="ml-4 list-disc space-y-1">
+      <li><strong>Briefings, Beiträge:</strong> im Monat ihres ersten Auftretens, auch wenn sie inzwischen gelöscht sind.</li>
+      <li><strong>Freigegeben:</strong> Beiträge, deren erste Freigabe in den Monat fällt.</li>
+      <li><strong>Unverändert:</strong> vor der ersten Freigabe weder von Hand bearbeitet noch zur Überarbeitung des Beitragstexts an die KI gegeben.</li>
+      <li><strong>Zeit bis Freigabe:</strong> vom Anlegen des Entwurfs bis zur ersten Freigabe, Mittelwert.</li>
+      <li><strong>Bild-Erzeugungen:</strong> erfolgreiche KI-Bildaufrufe (Erzeugen und Bearbeiten, alle Varianten eines Aufrufs zählen einmal) mit der Kostenschätzung aus dem Audit-Log.</li>
+      <li><strong>Text-KI-Aufrufe:</strong> Aufrufe mit Antwort in allen Modulen. Aufrufe des Offline-Anbieters <code>fake</code> kosten nichts.</li>
+    </ul>
+  </section>
+  <aside class="space-y-4">
+    {% call ui.alert("", "warning") %}
+      <p class="font-medium">Kosten sind Schätzungen</p>
+      <p class="mt-1">Text-KI: {{ cost_per_call }} je Aufruf (<code>LLM_COST_PER_CALL_EUR</code>), Bilder: {{ cost_per_image }} je Bild (<code>IMAGE_COST_PER_IMAGE_EUR</code>). Verbindlich ist die Abrechnung des KI-Anbieters; dort ist auch das Ausgabenlimit gesetzt.</p>
+    {% endcall %}
+    {% call ui.alert("", "info") %}
+      <p class="font-medium">Kostenbremse für Bilder</p>
+      <p class="mt-1">KI-Bilder {{ "eingeschaltet" if images_enabled else "ausgeschaltet" }} (<code>IMAGE_GENERATION_ENABLED</code>); höchstens {{ limits.per_scope }} Aufrufe je Briefing (<code>IMAGE_MAX_PER_POST</code>) und {{ limits.per_day }} in 24 Stunden (<code>IMAGE_MAX_PER_DAY</code>), {{ limits.variants }} Varianten je Aufruf (<code>IMAGE_VARIANTS</code>).</p>
+    {% endcall %}
+  </aside>
+</div>
+{% endblock %}

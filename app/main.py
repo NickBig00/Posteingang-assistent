@@ -33,7 +33,7 @@ MODULES: dict[str, tuple[APIRouter, list[NavEntry], OverviewProvider]] = {
     "inbox": (inbox_web.router, [inbox_web.NAV_ENTRY], inbox_overview),
     "social": (
         social_web.router,
-        [social_web.NAV_ENTRY, social_web.CALENDAR_NAV_ENTRY],
+        [social_web.NAV_ENTRY, social_web.CALENDAR_NAV_ENTRY, social_web.METRICS_NAV_ENTRY],
         social_overview,
     ),
 }

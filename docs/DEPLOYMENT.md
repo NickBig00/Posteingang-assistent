@@ -277,6 +277,7 @@ docker compose exec app id                      # uid=10001(app), kein root
 - **Backups:** siehe Abschnitt [Backups und Wiederherstellung](#backups-und-wiederherstellung).
 - **Überwachung und Logs:** siehe [Überwachung](#überwachung).
 - **Updates:** siehe [Updates und Rückweg](#updates-und-rückweg).
+- **Kosten und Pilot-Kennzahlen:** siehe [Kosten](#kosten-und-pilot-kennzahlen).
 
 ## Backups und Wiederherstellung
 
@@ -487,6 +488,61 @@ git show origin/main:deploy/update.sh | bash -s -- origin/main
 |---|---|---|---|---|
 | 14.12.2026 | lokaler Durchlauf (Docker, restic): Stand P5 → Stand P6 | keine (0001) | bestanden; Daten, Konten und `/health` danach geprüft | Entwicklung (P6) |
 | 14.12.2026 | lokaler Rückweg: Stand P6 → Stand P5 | – | bestanden; Schema unverändert, daher ohne Wiederherstellung, nach dem Update angelegtes Konto blieb erhalten | Entwicklung (P6) |
+
+## Kosten und Pilot-Kennzahlen
+
+Die KI-Kosten entstehen beim Anbieter und werden dort abgerechnet. Die App selbst kann sie
+nur **schätzen**. Deshalb gibt es zwei Ebenen: ein hartes Limit beim Anbieter und die
+Kostenbremse in der App.
+
+### Ausgabenlimit beim KI-Anbieter (Pflicht vor dem Pilotstart)
+
+Für **jeden** genutzten Anbieter (Text: `LLM_PROVIDER`, Bilder: `IMAGE_PROVIDER`) in dessen
+Konsole einrichten:
+
+1. **Eigenes Projekt bzw. eigenen Workspace** für diesen Kunden anlegen und den API-Schlüssel
+   dort erzeugen. Dann gelten Limit und Abrechnung nur für diese Installation.
+2. **Monatliches Ausgabenlimit** setzen (Bereich „Limits“ bzw. „Billing“ der Konsole), z. B.
+   das Doppelte der erwarteten Monatskosten. Ist das Limit erreicht, lehnt der Anbieter weitere
+   Aufrufe ab. Die App zeigt dann den echten Grund (z. B. „Abrechnungslimit“) an, und
+   Mitarbeitende können ohne KI weiterarbeiten (Text von Hand schreiben, eigenes Foto).
+3. **Benachrichtigung** bei z. B. 50 % und 80 % des Limits an die Betreiber-Adresse.
+4. Kein Prepaid-Guthaben mit automatischem Aufladen ohne Obergrenze.
+
+Das Limit im Betriebshandbuch des Kunden notieren (Betrag, Datum, wer es gesetzt hat).
+
+### Kostenbremse für KI-Bilder (in der App)
+
+In `.env.production` (Neustart nötig, Werte sichtbar unter **Einstellungen**):
+
+| Variable | Bedeutung | Pilot-Empfehlung |
+|---|---|---|
+| `IMAGE_GENERATION_ENABLED` | KI-Bilder überhaupt erlauben | erst `false`, nach Freigabe durch den Kunden `true` |
+| `IMAGE_MAX_PER_POST` | Aufrufe (Erzeugen und Bearbeiten) je Briefing | `3` |
+| `IMAGE_MAX_PER_DAY` | Aufrufe aller Briefings in 24 Stunden | `20` |
+| `IMAGE_VARIANTS` | Varianten je Aufruf (2–3) | `2` spart ein Drittel |
+| `IMAGE_COST_PER_IMAGE_EUR` | Schätzung je Bild für Audit und Kennzahlen | aktuelle Preisliste des Anbieters |
+| `LLM_COST_PER_CALL_EUR` | Schätzung je Text-KI-Aufruf für die Kennzahlen | aus der ersten Monatsrechnung ableiten |
+
+Grobe Obergrenze für Bilder pro Monat: `IMAGE_MAX_PER_DAY × 30 × IMAGE_VARIANTS ×
+IMAGE_COST_PER_IMAGE_EUR` (mit den Standardwerten 20 × 30 × 3 × 0,05 € = 90 €). Das Limit beim
+Anbieter sollte darüber liegen, wenn die Bremse greifen soll, bevor der Anbieter ablehnt.
+
+### Pilot-Kennzahlen
+
+Unter **Social Media → Kennzahlen** (`/social/metrics`, nur für die Rolle `admin`) zeigt die
+App je Monat:
+
+- Anzahl Briefings und Beiträge
+- Freigaben und den Anteil **unverändert** freigegebener Entwürfe (ohne Bearbeitung von Hand
+  und ohne Überarbeitung des Beitragstexts durch die KI vor der ersten Freigabe)
+- durchschnittliche Zeit vom Entwurf bis zur ersten Freigabe
+- Bild-Erzeugungen und Text-KI-Aufrufe mit geschätzten Kosten
+
+Die Zahlen stammen aus dem unveränderlichen Audit-Log. Deshalb bleiben sie auch nach dem
+Löschen von Briefings (Aufbewahrungsfrist) erhalten. Personenbezogene Daten oder Inhalte
+werden dafür nicht gelesen. Einmal im Monat die geschätzten Kosten mit der Rechnung des
+Anbieters vergleichen und `LLM_COST_PER_CALL_EUR` bzw. `IMAGE_COST_PER_IMAGE_EUR` anpassen.
 
 ## Lokaler Test mit HTTPS-Proxy
 
