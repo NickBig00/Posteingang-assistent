@@ -11,7 +11,7 @@ V1 arbeitet ausschließlich mit synthetischen Daten. Erstes Branchenprofil: **Fi
 - Keine echten Kundendaten, kein Produktivbetrieb
 - Kein automatischer Versand ohne Freigabe
 - Keine Verarbeitung von Gesundheitsdaten, keine medizinischen Einschätzungen
-- Keine Benutzerverwaltung mit mehreren Mandanten (ein Demo-Benutzer reicht)
+- Keine Benutzerverwaltung mit mehreren Mandanten: eine Installation je Kunde, Benutzerkonten mit den Rollen `admin` (Betreiber) und `editor` (Mitarbeitende des Kunden); Konten legt der Admin per CLI an (siehe `docs/ROADMAP_pilot.md`, P1)
 - Keine Anbindung an echte Studio-Software
 
 ## 3. Ablauf (Pipeline)
@@ -67,7 +67,7 @@ Vertragsdaten der (fiktiven) Mitglieder liegen in einer Demo-Tabelle, gegen die 
 - `RuleResult`: item_id, Regel-Name, Ergebnis (`ok`/`warning`/`error`), Begründung
 - `Suggestion`: item_id, Aktion, Antwortentwurf, als KI-Vorschlag gekennzeichnet
 - `Review`: item_id, Entscheidung, bearbeiteter Text, Zeitpunkt, Benutzer
-- `AuditEntry` (unveränderlich): Zeitpunkt, item_id, Schritt, Modell, Modellparameter, Prompt-Version, Hash der Eingabe, Ausgabe, Dauer, Fehler
+- `AuditEntry` (unveränderlich): Zeitpunkt, item_id, Schritt, Modell, Modellparameter, Prompt-Version, Hash der Eingabe, Ausgabe, Dauer, Fehler. Auch das Anlegen eines Benutzers und das Zurücksetzen eines Passworts erzeugen einen Eintrag (Schritt `account.…`, nur Benutzer-ID und Rolle, kein Name)
 
 ## 7. Compliance by Design
 
@@ -105,7 +105,7 @@ Ruhig, modern und übersichtlich, damit die Mitarbeitenden im Büro im Alltag ge
 - **Design-System:** Farben, Abstände, Schrift und Komponenten zentral definiert (Karte, Badge, Button, Tabelle, Formular, Hinweis/Toast, Leerzustand, Ladeanzeige)
 - **Markenfarbe konfigurierbar** (aus Konfiguration bzw. Markenprofil), damit die Oberfläche zum Kunden passt. Vorrang: Umgebungsvariable `BRAND_COLOR`, dann `design.primary_color` des aktiven Markenprofils, sonst die Standardfarbe
 - **Einheitliche Status- und Ampelfarben** in allen Modulen
-- **Layout:** Seitenleiste mit Modulen (Übersicht, Posteingang, Social Media, Kalender, Einstellungen), Kopfzeile mit konfigurierbarem Titel. „Einstellungen“ zeigt die wirksame Konfiguration nur an (nie Zugangsdaten); bearbeitbar wird sie erst mit einer Benutzerverwaltung
+- **Layout:** Seitenleiste mit Modulen (Übersicht, Posteingang, Social Media, Kalender, Einstellungen), Kopfzeile mit konfigurierbarem Titel. „Einstellungen“ zeigt die wirksame Konfiguration nur an (nie Zugangsdaten); sichtbar nur für die Rolle `admin`; bearbeitbar ist sie nicht (Änderung über Umgebungsvariablen)
 - **Startseite als Übersicht:** Was ist heute zu tun? Zahlen je Modul (dringend, zur Prüfung, Entwürfe, geplante Beiträge), Klick führt in die Liste
 - **Beitragsvorschau:** Entwürfe zusätzlich so anzeigen, wie sie auf Instagram bzw. Facebook ungefähr aussehen würden (Bild, Text, gekürzt mit „mehr“)
 - **Responsiv:** gut nutzbar auf Laptop und Tablet

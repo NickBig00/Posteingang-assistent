@@ -15,6 +15,7 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from sqlmodel import Field, Session, SQLModel, col, delete, select
 
+from app.core.audit import write_human_audit_entry
 from app.core.models import timestamp_column, utcnow
 
 
@@ -58,6 +59,14 @@ class LoginThrottle(SQLModel, table=True):
     locked_until: datetime | None = Field(default=None, sa_column=timestamp_column(nullable=True))
 
 
+# Audit steps of the account management. The entry names the account by id and role only:
+# audit entries are immutable, so a user name (often a real name) is not written into them.
+STEP_USER_CREATE = "account.user_create"
+STEP_PASSWORD_RESET = "account.password_reset"  # noqa: S105 - step name, not a secret
+# Actor of account changes made on the command line (there is no login on the server shell).
+CLI_ACTOR = "cli"
+
+
 class UserError(ValueError):
     """Invalid user name, role or password when managing accounts."""
 
@@ -98,8 +107,10 @@ def find_user(session: Session, username: str) -> User | None:
     return session.exec(select(User).where(User.username == normalize_username(username))).first()
 
 
-def create_user(session: Session, username: str, password: str, role: Role) -> User:
-    """Create an account (CLI only). User names are stored in lower case."""
+def create_user(
+    session: Session, username: str, password: str, role: Role, actor: str = CLI_ACTOR
+) -> User:
+    """Create an account (CLI only; recorded in the audit trail). Names are stored lower case."""
     name = normalize_username(username)
     if not name or not name.replace(".", "").replace("-", "").replace("_", "").isalnum():
         raise UserError("Benutzername: nur Buchstaben, Ziffern, Punkt, Binde- und Unterstrich")
@@ -110,11 +121,18 @@ def create_user(session: Session, username: str, password: str, role: Role) -> U
     session.add(user)
     session.commit()
     session.refresh(user)
+    write_human_audit_entry(
+        session,
+        item_id=None,
+        step=STEP_USER_CREATE,
+        actor=actor,
+        details={"user_id": user.id, "role": user.role.value},
+    )
     return user
 
 
-def reset_password(session: Session, username: str, password: str) -> User:
-    """Set a new password, end all sessions of the user and lift a login lock (CLI only)."""
+def reset_password(session: Session, username: str, password: str, actor: str = CLI_ACTOR) -> User:
+    """New password, end all sessions, lift a login lock (CLI only; recorded in the audit)."""
     user = find_user(session, username)
     if user is None:
         raise UserError(f"Benutzer „{normalize_username(username)}“ nicht gefunden")
@@ -125,6 +143,13 @@ def reset_password(session: Session, username: str, password: str) -> User:
     session.exec(delete(LoginThrottle).where(col(LoginThrottle.key) == user.username))  # type: ignore[call-overload]
     session.commit()
     session.refresh(user)
+    write_human_audit_entry(
+        session,
+        item_id=None,
+        step=STEP_PASSWORD_RESET,
+        actor=actor,
+        details={"user_id": user.id, "role": user.role.value},
+    )
     return user
 
 

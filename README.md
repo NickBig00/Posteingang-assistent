@@ -196,7 +196,7 @@ Argon2id-Hash.
   (Feld `csrf_token` bzw. Header `X-CSRF-Token`); die Login-Seite nutzt ein eigenes Token.
 - **Sperre:** Nach 5 fehlgeschlagenen Anmeldungen ist der Benutzername 15 Minuten gesperrt
   (auch für unbekannte Namen, damit nicht erkennbar ist, welche existieren).
-- **Protokoll:** Freigaben und Audit-Einträge tragen den angemeldeten Benutzer. Ältere
+- **Protokoll:** Freigaben und Audit-Einträge tragen den angemeldeten Benutzer; Anlegen und Passwort-Reset per CLI erzeugen einen Audit-Eintrag (nur Benutzer-ID und Rolle). Ältere
   Einträge mit „demo“ bleiben unverändert (Audit ist unveränderlich).
 - Die automatisch erzeugte API-Dokumentation (`/docs`, `/openapi.json`) ist abgeschaltet.
 

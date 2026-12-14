@@ -481,3 +481,46 @@ def test_human_audit_entries_name_the_logged_in_user(
             if "actor" in e.model_params
         }
     assert actors == {"testredaktion"}
+
+
+# --- account changes in the audit trail ---
+
+
+def _account_entries(session: Session) -> list[AuditEntry]:
+    return [e for e in session.exec(select(AuditEntry)).all() if e.step.startswith("account.")]
+
+
+def test_user_creation_is_audited_without_the_name(session: Session) -> None:
+    user = create_user(session, "anna.beispiel", NEW_PASSWORD, Role.EDITOR)
+
+    (entry,) = _account_entries(session)
+    assert entry.step == "account.user_create"
+    assert entry.model == "mensch"
+    assert entry.model_params == {"actor": "cli", "user_id": user.id, "role": "editor"}
+    assert entry.item_id is None
+    assert "anna" not in str(entry.model_dump())
+    assert NEW_PASSWORD not in str(entry.model_dump())
+
+
+def test_password_reset_is_audited(session: Session) -> None:
+    user = create_user(session, "anna.beispiel", NEW_PASSWORD, Role.ADMIN)
+    reset_password(session, "anna.beispiel", "noch-ein-passwort")
+
+    steps = [(e.step, e.model_params["user_id"]) for e in _account_entries(session)]
+    assert steps == [("account.user_create", user.id), ("account.password_reset", user.id)]
+
+
+def test_failed_account_changes_are_not_audited(session: Session) -> None:
+    with pytest.raises(UserError):
+        create_user(session, "anna", "kurz", Role.EDITOR)
+    with pytest.raises(UserError):
+        reset_password(session, "niemand", NEW_PASSWORD)
+    assert _account_entries(session) == []
+
+
+def test_account_entries_stay_out_of_module_audit_views(client: TestClient, engine: Engine) -> None:
+    with Session(engine) as session:
+        create_user(session, "anna.beispiel", NEW_PASSWORD, Role.EDITOR)
+    client.post("/social/campaigns/demo")
+    html = client.get("/social/briefings/1/audit").text
+    assert "account." not in html

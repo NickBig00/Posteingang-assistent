@@ -47,6 +47,7 @@ Entscheidungen des Product Owners (November 2026):
 - Produktiveinstellungen: Debug aus, sichere Cookies, erlaubte Hostnamen, Secrets nur per Umgebungsvariable
 - Prüfung beim Start: fehlende Pflicht-Variablen führen zu klarer Fehlermeldung statt stillem Fehlverhalten
 - `.env.production.example` ohne echte Werte
+- Hinweis „Demo · nur synthetische Daten“ in der Kopfzeile im Produktivbetrieb ausblenden (Entscheidung des Product Owners, Dezember 2026)
 
 **Akzeptanz:** App startet mit Produktivkonfiguration; Tests für Modul-Schalter und Start-Prüfung.
 
