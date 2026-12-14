@@ -4,11 +4,19 @@
 # file or the shell).
 name: social-pilot
 
+# Log rotation of the container logs (no personal data: no access logs, see Dockerfile).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 services:
   app:
     build: .
     image: posteingang-assistent:latest
     restart: unless-stopped
+    logging: *logging
     env_file:
       - ${ENV_FILE:-.env.production}
     environment:
@@ -27,6 +35,7 @@ services:
   caddy:
     image: caddy:2
     restart: unless-stopped
+    logging: *logging
     depends_on:
       app:
         condition: service_healthy

@@ -275,8 +275,8 @@ docker compose exec app id                      # uid=10001(app), kein root
   personenbezogenen Daten.
 - **Neustart:** `docker compose restart app`.
 - **Backups:** siehe Abschnitt [Backups und Wiederherstellung](#backups-und-wiederherstellung).
-- **Updates:** siehe Abschnitt Updates (folgt mit P6). Kurz: Backup → `git pull` →
-  `docker compose build` → `db-upgrade` → `docker compose up -d --wait` → Prüfung.
+- **Überwachung und Logs:** siehe [Überwachung](#überwachung).
+- **Updates:** siehe [Updates und Rückweg](#updates-und-rückweg).
 
 ## Backups und Wiederherstellung
 
@@ -397,6 +397,96 @@ Für den Test des echten Backups zusätzlich auf dem Testrechner mit dem Pilot-R
 | Datum | Ort | Stand (restic) | Ergebnis | Durchgeführt von |
 |---|---|---|---|---|
 | 14.12.2026 | lokaler Test (Docker, restic 0.17.3, lokales Repository) | Backup unmittelbar vor dem Test | bestanden: nach `down -v` und gelöschtem Markenprofil waren Benutzer, Bild, Markenprofil und Audit-Log zurück, Audit-Schutz aktiv, Anmeldung möglich, `db-status` „aktuell“ | Entwicklung (P5) |
+
+## Überwachung
+
+### Verfügbarkeit von außen
+
+Ein Überwachungsdienst **außerhalb des Servers** ruft regelmäßig `/health` auf und
+benachrichtigt bei einem Ausfall. Geeignet ist jeder HTTP-Monitor, bevorzugt mit Sitz in der
+EU (z. B. die Überwachung im Kundenportal des Hosters). Einstellungen:
+
+| Einstellung | Wert |
+|---|---|
+| Adresse | `https://social.example.invalid/health` |
+| Intervall | 5 Minuten |
+| Erwartet | Status 200 und im Inhalt `"status":"ok"` |
+| Alarm | nach 2 fehlgeschlagenen Prüfungen, per E-Mail (und SMS/App) an den Betreiber |
+| Zertifikat | Warnung 14 Tage vor Ablauf (falls der Dienst das anbietet) |
+
+`/health` braucht keine Anmeldung, prüft, ob die Datenbank lesbar ist (sonst Status 503), und
+gibt nichts weiter preis. Es werden keine personenbezogenen Daten an den Dienst übertragen.
+
+### Backup-Überwachung
+
+Ein fehlgeschlagenes oder ausgefallenes Backup fällt sonst nicht auf. Beim Überwachungsdienst
+eine **Heartbeat-Prüfung** („Cron-Job-Überwachung“) anlegen: erwartet einmal täglich einen
+Aufruf, Karenzzeit 2 Stunden. Die angezeigte Ping-Adresse in `/srv/posteingang/backup.env`
+als `BACKUP_PING_URL` eintragen. `deploy/backup.sh` ruft sie nur nach einem vollständig
+erfolgreichen Backup auf; bleibt der Aufruf aus, alarmiert der Dienst.
+
+### Logs
+
+- **Container-Logs** (`docker compose logs app` bzw. `caddy`) werden rotiert: je Container
+  höchstens 5 Dateien à 10 MB (`docker-compose.yml`, `x-logging`).
+- **Keine personenbezogenen Daten:** Die App schreibt kein Zugriffsprotokoll (keine
+  IP-Adressen; `uvicorn --no-access-log`), Caddy ebenfalls nicht (kein `log` im `Caddyfile`).
+  Die App protokolliert nur IDs, Anzahlen und Fehlerarten; ein Filter maskiert zusätzlich
+  E-Mail-Adressen, Telefonnummern, IBAN, Mitgliedsnummern und IP-Adressen.
+- **Backup-Läufe** stehen im Journal: `journalctl -u posteingang-backup.service`. Das Journal
+  rotiert Ubuntu selbst (Standard: höchstens 10 % des Dateisystems).
+
+## Updates und Rückweg
+
+Updates spielt die Administration von Hand ein, nach Möglichkeit außerhalb der Arbeitszeit
+des Kunden. Voraussetzung: Backup ist eingerichtet ([Backups](#backups-und-wiederherstellung)).
+
+```bash
+/srv/posteingang/app/deploy/update.sh               # neuester Stand von main
+/srv/posteingang/app/deploy/update.sh v1.2.0        # bestimmter Stand (Tag oder Commit)
+```
+
+Ablauf des Skripts (bricht beim ersten Fehler ab und nennt den Rückweg):
+
+1. **Backup** des aktuellen Stands (`deploy/backup.sh`); Programmstand und Backup-ID werden
+   für den Rückweg gemerkt (`/srv/posteingang/update-vorher/`).
+2. **Neuen Stand holen** (`git fetch`, `git checkout`); lokale Änderungen im
+   Programmverzeichnis verhindern das Update.
+3. **Bauen** (`docker compose build`) und **Konfiguration prüfen** (`config-check`), solange
+   die alte Version noch läuft.
+4. **Migrationen:** App stoppen, `db-upgrade`.
+5. **Neustart** (`docker compose up -d --wait`, wartet auf „healthy“).
+6. **Prüfung:** `db-status` und `/health`; danach von Hand anmelden und eine Stichprobe prüfen
+   (Briefing öffnen, Kalender).
+
+### Rückweg
+
+```bash
+/srv/posteingang/app/deploy/rollback.sh
+```
+
+Stellt den gemerkten vorherigen Programmstand her. Hat das Update das Datenbankschema
+verändert (die alte Version erkennt die Datenbank dann nicht mehr), wird zusätzlich das
+**Backup von unmittelbar vor dem Update** wiederhergestellt; Änderungen seit dem Update gehen
+dabei verloren (die bisherigen Daten werden beiseitegelegt, nicht gelöscht). Ohne
+Schemaänderung bleiben alle Daten erhalten. Migrationen werden nie rückwärts ausgeführt.
+
+Der Rückweg funktioniert auf Programmstände ab P5 (dort gibt es `deploy/restore.sh`).
+
+**Erstes Update von einem Stand ohne `update.sh`** (älter als P6): das Skript einmalig aus dem
+neuen Stand lesen und ausführen; es nutzt danach die Skripte des jeweils ausgecheckten Stands.
+
+```bash
+cd /srv/posteingang/app && git fetch origin
+git show origin/main:deploy/update.sh | bash -s -- origin/main
+```
+
+### Protokoll der Updates
+
+| Datum | Von → nach | Migrationen | Ergebnis | Durchgeführt von |
+|---|---|---|---|---|
+| 14.12.2026 | lokaler Durchlauf (Docker, restic): Stand P5 → Stand P6 | keine (0001) | bestanden; Daten, Konten und `/health` danach geprüft | Entwicklung (P6) |
+| 14.12.2026 | lokaler Rückweg: Stand P6 → Stand P5 | – | bestanden; Schema unverändert, daher ohne Wiederherstellung, nach dem Update angelegtes Konto blieb erhalten | Entwicklung (P6) |
 
 ## Lokaler Test mit HTTPS-Proxy
 

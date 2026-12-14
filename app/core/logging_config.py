@@ -2,7 +2,8 @@
 
 The code itself only logs ids, counts and types. As defence in depth, every
 handler gets a filter that masks e-mail addresses, phone numbers, IBANs and
-member numbers should they ever end up in a log message.
+member numbers and IP addresses should they ever end up in a log message. The server
+writes no access log (Dockerfile: `--no-access-log`, Caddy without `log`).
 """
 
 import logging
@@ -13,6 +14,9 @@ _PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b[A-Z]{2}\d{2}(?: ?[\dA-Z]{4}){3,7}(?: ?[\dA-Z]{1,3})?\b"), "[IBAN]"),
     (re.compile(r"(?<![\w-])\+?\d[\d /-]{6,}\d\b"), "[TELEFON]"),
     (re.compile(r"\bM-\d{5}\b"), "[MITGLIEDSNUMMER]"),
+    # Client addresses (e.g. from a server access log) are personal data as well.
+    (re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b"), "[IP]"),
+    (re.compile(r"\b(?:[0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}\b"), "[IP]"),
 )
 
 

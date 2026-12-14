@@ -47,4 +47,9 @@ echo "4/4 Aufbewahrung: $KEEP_DAYS tägliche Backups"
 restic forget --tag posteingang --host posteingang --keep-daily "$KEEP_DAYS" --prune
 restic check
 
+# Optional "dead man's switch" of the external monitoring: it alerts when this ping is missing.
+if [ -n "${BACKUP_PING_URL:-}" ]; then
+  curl -fsS -m 10 --retry 3 "$BACKUP_PING_URL" > /dev/null || echo "Ping an die Überwachung fehlgeschlagen" >&2
+fi
+
 echo "Backup abgeschlossen."
