@@ -1,0 +1,12 @@
+# Only what the image needs (see Dockerfile); never secrets or local data.
+*
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!migrations/
+!prompts/
+!profiles/
+!app/
+**/__pycache__
+**/*.pyc
+app/core/static/src/

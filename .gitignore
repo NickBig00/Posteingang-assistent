@@ -36,3 +36,6 @@ profiles/brand/*
 
 # Node build tooling for the CSS (package.json); the compiled CSS is committed.
 node_modules/
+
+# Local brand profiles for docker compose tests (never real customer profiles)
+deploy/profiles/*.yaml

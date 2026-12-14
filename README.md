@@ -199,6 +199,14 @@ außerhalb des Repositorys.
   „Beispieldaten laden“, keine Demo-Kampagne (auch nicht per URL oder CLI).
 - Debug ist immer aus; Fehlerseiten zeigen keine Tracebacks. Secrets nur per Umgebungsvariable.
 
+### Container und Deployment
+
+`Dockerfile` und `docker-compose.yml` starten die App hinter Caddy mit automatischem HTTPS;
+Datenbank und Dateien liegen im Volume `app-data`, das Markenprofil wird schreibgeschützt
+eingebunden. Schritt-für-Schritt-Anleitung für einen frischen Ubuntu-Server (SSH-Härtung,
+Firewall, automatische Updates, Docker, Subdomain, erster Start, erster Admin) und für den
+lokalen Test mit HTTPS: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
 ### Anmeldung, Rollen und Benutzerverwaltung
 
 Ohne Anmeldung ist nur die Login-Seite und `/health` erreichbar; eine automatische Anmeldung
