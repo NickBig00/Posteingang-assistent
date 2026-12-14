@@ -11,7 +11,8 @@ main() {
   # shellcheck source=/dev/null
   source "$CONFIG"
   : "${PROJECT_DIR:?PROJECT_DIR fehlt}" "${STAGING_DIR:?STAGING_DIR fehlt}"
-  SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+  # Always the scripts of the checked-out version (backup.sh/restore.sh exist since P5).
+  SCRIPTS="$PROJECT_DIR/deploy"
   STATE="$STAGING_DIR/../update-vorher"
   [ -f "$STATE/commit" ] && [ -f "$STATE/backup" ] || {
     echo "Kein gespeicherter Stand vor einem Update gefunden ($STATE)." >&2

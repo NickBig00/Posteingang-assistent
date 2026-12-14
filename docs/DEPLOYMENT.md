@@ -471,7 +471,15 @@ verändert (die alte Version erkennt die Datenbank dann nicht mehr), wird zusät
 dabei verloren (die bisherigen Daten werden beiseitegelegt, nicht gelöscht). Ohne
 Schemaänderung bleiben alle Daten erhalten. Migrationen werden nie rückwärts ausgeführt.
 
-Der Rückweg ist nur auf Programmstände ab P6 möglich (ältere haben die Skripte nicht).
+Der Rückweg funktioniert auf Programmstände ab P5 (dort gibt es `deploy/restore.sh`).
+
+**Erstes Update von einem Stand ohne `update.sh`** (älter als P6): das Skript einmalig aus dem
+neuen Stand lesen und ausführen; es nutzt danach die Skripte des jeweils ausgecheckten Stands.
+
+```bash
+cd /srv/posteingang/app && git fetch origin
+git show origin/main:deploy/update.sh | bash -s -- origin/main
+```
 
 ### Protokoll der Updates
 
