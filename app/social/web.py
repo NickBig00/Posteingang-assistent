@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse,
 from sqlmodel import Session, col, select
 
 from app.core.audit import audit_outputs
-from app.core.auth import current_user
+from app.core.auth import current_user, require_admin
 from app.core.db import get_session
 from app.core.image_formats import (
     FORMAT_SPECS,
@@ -21,7 +21,9 @@ from app.core.image_formats import (
     ImageFormat,
 )
 from app.core.images.base import ImageError, ImageProvider
-from app.core.images.service import get_image_provider, image_generation_enabled
+from app.core.images.costs import cost_per_image_eur
+from app.core.images.service import get_image_provider, image_generation_enabled, image_limits
+from app.core.llm.costs import llm_cost_per_call_eur
 from app.core.llm.factory import get_provider
 from app.core.models import utcnow
 from app.core.outcomes import worst_outcome
@@ -133,6 +135,7 @@ from app.social.infographic import (
     texts_for_format,
 )
 from app.social.llm.client import SocialLLMClient
+from app.social.metrics import format_eur, format_hours, format_share, pilot_metrics
 from app.social.models import (
     CHANNEL_IMAGE_FORMATS,
     CHANNEL_LABELS,
@@ -215,6 +218,9 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 NAV_ENTRY = NavEntry(module="social", label="Social Media", path="/social", icon="megaphone")
 CALENDAR_NAV_ENTRY = NavEntry(
     module="social", label="Kalender", path="/social/calendar", icon="calendar"
+)
+METRICS_NAV_ENTRY = NavEntry(
+    module="social", label="Kennzahlen", path="/social/metrics", icon="chart", admin_only=True
 )
 
 router = APIRouter()
@@ -1849,6 +1855,25 @@ def calendar_ics(session: SessionDep, config: ConfigDep) -> Response:
         body,
         media_type="text/calendar; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="redaktionskalender.ics"'},
+    )
+
+
+@router.get("/social/metrics", response_class=HTMLResponse, dependencies=[Depends(require_admin)])
+def metrics_page(request: Request, session: SessionDep) -> HTMLResponse:
+    """Pilot metrics per month (admin only, ROADMAP_pilot P7)."""
+    return templates.TemplateResponse(
+        request,
+        "social_metrics.html",
+        {
+            "months": pilot_metrics(session),
+            "cost_per_call": format_eur(llm_cost_per_call_eur()),
+            "cost_per_image": format_eur(cost_per_image_eur()),
+            "limits": image_limits(),
+            "images_enabled": image_generation_enabled(),
+            "format_eur": format_eur,
+            "format_share": format_share,
+            "format_hours": format_hours,
+        },
     )
 
 

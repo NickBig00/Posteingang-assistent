@@ -20,7 +20,9 @@ from sqlmodel import Session
 
 from app.core.config import MODULES_VARIABLE, app_title
 from app.core.db import get_session
+from app.core.images.costs import cost_per_image_eur
 from app.core.images.service import image_generation_enabled, image_limits
+from app.core.llm.costs import llm_cost_per_call_eur
 from app.core.models import utcnow
 from app.core.overview import ModuleOverview, OverviewProvider
 from app.core.production import (
@@ -266,6 +268,18 @@ def settings_rows(profile_color: str | None = None) -> list[SettingRow]:
             )
             if image_generation_enabled()
             else "Standard: aus",
+        ),
+        SettingRow(
+            "Kostenschätzung Text-KI",
+            f"{llm_cost_per_call_eur():.3f} € je Aufruf".replace(".", ","),
+            "LLM_COST_PER_CALL_EUR",
+            "Schätzung für die Pilot-Kennzahlen; verbindlich ist die Abrechnung des Anbieters",
+        ),
+        SettingRow(
+            "Kostenschätzung KI-Bilder",
+            f"{cost_per_image_eur():.3f} € je Bild".replace(".", ","),
+            "IMAGE_COST_PER_IMAGE_EUR",
+            "mit der aktuellen Preisliste des Anbieters abgleichen",
         ),
         SettingRow(
             "Aufbewahrung abgeschlossener Vorgänge", f"{retention_days()} Tage", "RETENTION_DAYS"

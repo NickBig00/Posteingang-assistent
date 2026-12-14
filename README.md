@@ -224,6 +224,15 @@ E-Mail-Adressen, Telefonnummern und IP-Adressen werden maskiert. Updates mit
 `deploy/update.sh` (Backup → neuer Stand → bauen → prüfen → Migrationen → Neustart → Prüfung),
 Rückweg mit `deploy/rollback.sh`: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#updates-und-rückweg).
 
+### Kosten und Pilot-Kennzahlen
+
+Unter **Social Media → Kennzahlen** (`/social/metrics`, nur `admin`) stehen je Monat Briefings,
+Beiträge, Anteil unverändert freigegebener Entwürfe, Zeit bis zur Freigabe, Bild-Erzeugungen
+und geschätzte KI-Kosten, berechnet aus dem Audit-Log. Die Schätzung nutzt
+`LLM_COST_PER_CALL_EUR` (Standard 0,01 €) und `IMAGE_COST_PER_IMAGE_EUR` (Standard 0,05 €).
+Ausgabenlimit beim Anbieter und Kostenbremse für Bilder:
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#kosten-und-pilot-kennzahlen).
+
 ### Anmeldung, Rollen und Benutzerverwaltung
 
 Ohne Anmeldung ist nur die Login-Seite und `/health` erreichbar; eine automatische Anmeldung
