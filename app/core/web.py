@@ -10,10 +10,12 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import Session
 
 from app.core.config import MODULES_VARIABLE, app_title
@@ -144,9 +146,18 @@ def require_demo_features() -> None:
         raise HTTPException(status_code=404, detail="Im Produktivbetrieb nicht verfügbar")
 
 
-@router.get("/health")
-def health() -> HealthResponse:
-    """Liveness check used by tests, CI and deployment."""
+@router.get("/health", response_model=HealthResponse)
+def health(session: Annotated[Session, Depends(get_session)]) -> HealthResponse | JSONResponse:
+    """Availability check for the container and the external monitoring (no login needed).
+
+    Also answers whether the database can be read; reveals nothing else (no versions, no
+    details of the error, which is only logged).
+    """
+    try:
+        session.exec(text("SELECT 1"))  # type: ignore[call-overload]
+    except SQLAlchemyError as error:
+        logger.error("health check: database not reachable (%s)", type(error).__name__)
+        return JSONResponse({"status": "error"}, status_code=503)
     return HealthResponse(status="ok")
 
 
