@@ -1,0 +1,20 @@
+# Reverse proxy with automatic HTTPS (Let's Encrypt) for the domain in DOMAIN.
+# With DOMAIN=localhost Caddy uses its own local certificate (test on the own machine).
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+		-Server
+	}
+
+	# Uploads of photos (up to 10 MB) plus form fields.
+	request_body {
+		max_size 25MB
+	}
+
+	reverse_proxy app:8000
+}

@@ -1,0 +1,47 @@
+# Pilot installation: app plus Caddy with automatic HTTPS (docs/DEPLOYMENT.md).
+# Configuration: environment file ENV_FILE (default .env.production, never committed);
+# DOMAIN and BRAND_PROFILES_HOST_DIR are read by Compose itself (e.g. from .env next to this
+# file or the shell).
+name: social-pilot
+
+services:
+  app:
+    build: .
+    image: posteingang-assistent:latest
+    restart: unless-stopped
+    env_file:
+      - ${ENV_FILE:-.env.production}
+    environment:
+      # Paths inside the container (volumes below); take precedence over the env file.
+      DATABASE_URL: sqlite:////data/posteingang.db
+      STORAGE_DIR: /data/raw
+      BRAND_PROFILES_DIR: /profiles
+      ALLOWED_HOSTS: ${DOMAIN:?DOMAIN fehlt}
+    volumes:
+      - app-data:/data
+      - ${BRAND_PROFILES_HOST_DIR:-./deploy/profiles}:/profiles:ro
+    # No published port: only Caddy reaches the app.
+    expose:
+      - "8000"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN fehlt}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  app-data:
+  caddy-data:
+  caddy-config:

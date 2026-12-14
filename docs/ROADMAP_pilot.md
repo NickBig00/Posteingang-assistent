@@ -51,7 +51,7 @@ Entscheidungen des Product Owners (November 2026):
 
 **Akzeptanz:** App startet mit Produktivkonfiguration; Tests für Modul-Schalter und Start-Prüfung.
 
-## [ ] P4 – Container und Deployment
+## [x] P4 – Container und Deployment
 
 - `Dockerfile` und `docker-compose.yml`: App plus Reverse-Proxy mit automatischem HTTPS (z. B. Caddy)
 - Persistente Volumes für Datenbank, Bilder und Markenprofil
