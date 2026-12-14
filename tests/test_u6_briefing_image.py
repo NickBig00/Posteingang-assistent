@@ -12,9 +12,10 @@ from PIL import Image
 from sqlalchemy import Engine, inspect, text
 from sqlmodel import Session, col, select
 
-from app.core.db import init_db, make_engine
+from app.core.db import make_engine
 from app.core.image_formats import ImageFormat
 from app.core.images.fake import FakeImageProvider
+from app.core.legacy_db import adopt_legacy_database
 from app.core.models import AuditEntry
 from app.social.assets import revoke_consent, save_asset
 from app.social.audit import briefing_audit_trail
@@ -515,7 +516,7 @@ def test_old_database_gets_nullable_draft_columns(tmp_path: Path) -> None:
             )
         )
 
-    init_db(engine)
+    adopt_legacy_database(engine)
 
     columns = {c["name"]: c for c in inspect(engine).get_columns("imagecandidate")}
     assert columns["draft_id"]["nullable"]

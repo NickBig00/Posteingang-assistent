@@ -4,12 +4,12 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI
-from sqlmodel import Session
 
 from app.core.auth import enforce_access, register_auth
 from app.core.config import app_title, enabled_modules
-from app.core.db import engine, init_db
+from app.core.db import engine
 from app.core.logging_config import setup_logging
+from app.core.migrations import require_current_schema
 from app.core.overview import OverviewProvider
 from app.core.web import (
     OVERVIEW_ENTRY,
@@ -25,7 +25,6 @@ from app.inbox import web as inbox_web
 from app.inbox.overview import inbox_overview
 from app.social import web as social_web
 from app.social.overview import social_overview
-from app.social.post_image import migrate_briefing_images
 from app.social.profiles import profile_brand_color
 
 # Available modules in navigation order: key -> (routes, sidebar entries, start page figures).
@@ -47,11 +46,8 @@ BRAND_COLOR_PROVIDERS: dict[str, BrandColorProvider] = {"social": profile_brand_
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     setup_logging()
     log_configuration_problems()
-    init_db(engine)
-    if "social" in enabled_modules(list(MODULES)):
-        # One-time move of demo data from images per draft to one image per briefing (U6).
-        with Session(engine) as session:
-            migrate_briefing_images(session)
+    # Schema changes only by migration (`db-upgrade`); never patched at start-up.
+    require_current_schema(engine)
     yield
 
 

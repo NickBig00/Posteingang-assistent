@@ -268,9 +268,10 @@ def test_cli_fetch_mail(
 
 
 def test_cli_fetch_mail_not_configured(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+    engine: Engine, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
 ) -> None:
     _clear_env(monkeypatch)
+    monkeypatch.setattr(cli, "engine", engine)
 
     assert cli.main(["fetch-mail"]) == 1
     assert "Kein IMAP-Postfach" in capsys.readouterr().out

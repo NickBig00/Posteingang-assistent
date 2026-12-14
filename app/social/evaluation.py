@@ -17,9 +17,10 @@ from pathlib import Path
 from sqlmodel import Session, col, select
 
 from app.core.config import PROJECT_ROOT
-from app.core.db import init_db, make_engine
+from app.core.db import make_engine
 from app.core.llm.calls import audit_llm_call, call_with_retry
 from app.core.members import Member
+from app.core.migrations import migrate
 from app.core.models import utcnow
 from app.core.outcomes import Outcome
 from app.social.briefings import BriefingInput, create_briefing
@@ -324,7 +325,7 @@ def evaluate_social(
 ) -> SocialReport:
     samples_dir = samples_dir or samples_dir_for(config.industry_key)
     engine = make_engine("sqlite://")
-    init_db(engine)
+    migrate(engine)
     with Session(engine) as session:
         members = _seed_members(session, SAMPLES_ROOT / config.industry_key / "members.json")
         briefings, drafts = _evaluate_drafts(

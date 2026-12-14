@@ -1,16 +1,19 @@
 """Command line interface: `uv run python -m app.cli <command>`.
 
-Account commands start with `user-`, commands of the social media module with `social-`;
-all others belong to the inbox.
+Database commands start with `db-`, account commands with `user-`, commands of the social
+media module with `social-`; all others belong to the inbox.
 """
 
 import sys
 
 from app.core.cli import COMMANDS as USER_COMMANDS
 from app.core.cli import main as user_main
+from app.core.db_cli import COMMANDS as DB_COMMANDS
+from app.core.db_cli import main as db_main
 from app.inbox.cli import main as inbox_main
 from app.social.cli import COMMANDS as SOCIAL_COMMANDS
 from app.social.cli import main as social_main
+from app.social.post_image import migrate_briefing_images
 
 IMAGE_MODELS_COMMAND = "image-models"
 
@@ -34,6 +37,9 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if args and args[0] == IMAGE_MODELS_COMMAND:
         return image_models()
+    if args and args[0] in DB_COMMANDS:
+        # Data steps that used to run at every start (U6 image move), now once in db-adopt.
+        return db_main(args, data_steps=[migrate_briefing_images])
     if args and args[0] in USER_COMMANDS:
         return user_main(args)
     if args and args[0] in SOCIAL_COMMANDS:

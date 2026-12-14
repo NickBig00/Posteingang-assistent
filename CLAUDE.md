@@ -21,7 +21,7 @@ Lies vor jeder Aufgabe `docs/SPEC.md` und `docs/ROADMAP.md`.
 ## Tech-Stack
 
 - Python 3.12, FastAPI, Jinja2 + HTMX für die Oberfläche, Tailwind per CDN
-- SQLModel mit SQLite (später PostgreSQL)
+- SQLModel mit SQLite (später PostgreSQL), Schema per Alembic-Migrationen (`migrations/`)
 - Pydantic für alle Datenmodelle und alle LLM-Ausgaben
 - pytest für Tests, ruff für Linting und Formatierung
 - Abhängigkeiten über `pyproject.toml` (uv)
@@ -35,6 +35,7 @@ Lies vor jeder Aufgabe `docs/SPEC.md` und `docs/ROADMAP.md`.
 - Tests dürfen nie echte LLM-APIs aufrufen. Nutze den Fake-Provider.
 - Fristen, Datumsberechnungen, Beträge und Pflichtfeld-Prüfungen sind **immer deterministischer Code**, nie LLM-Ausgabe.
 - Ungültige LLM-Ausgaben werden nicht „repariert“: einmal erneut versuchen, danach als `needs_manual_review` markieren.
+- Jede Änderung am Datenmodell braucht eine Alembic-Migration im selben PR (`docs/MIGRATIONS.md`). Kein Schema-Patchen beim Start; veröffentlichte Migrationen werden nicht mehr geändert.
 
 ## Compliance-Regeln (nicht verhandelbar)
 

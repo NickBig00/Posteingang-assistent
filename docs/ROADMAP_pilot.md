@@ -29,7 +29,7 @@ Entscheidungen des Product Owners (November 2026):
 
 **Akzeptanz:** Tests für Login, Logout, Rollen, CSRF, Sperre nach Fehlversuchen und dass geschützte Seiten ohne Anmeldung nicht erreichbar sind.
 
-## [ ] P2 – Datenbank-Migrationen
+## [x] P2 – Datenbank-Migrationen
 
 - Alembic einführen, Ausgangsmigration aus dem aktuellen Schema
 - Bestehende Datenbanken (lokale Demo-Datenbanken aus der Zeit vor Alembic): ein einmaliger CLI-Befehl bringt sie zuerst auf den aktuellen Stand (fehlende Spalten, Tabellen-Umbau für optionale Spalten, einmaliger Bild-Umzug aus U6) und markiert sie dann als Ausgangsmigration; eine neue Datenbank (Pilot-Server) entsteht direkt aus den Migrationen
