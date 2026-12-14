@@ -215,6 +215,15 @@ Dateien und Markenprofil mit restic außerhalb des Servers, Aufbewahrung `BACKUP
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#backups-und-wiederherstellung). Die Bausteine in der
 App: `backup-snapshot`, `backup-verify`, `backup-restore` (`python -m app.cli …`).
 
+### Überwachung und Updates
+
+`/health` prüft auch die Datenbank (503 bei Fehler) und ist für einen externen Uptime-Dienst
+gedacht; `BACKUP_PING_URL` meldet jedes erfolgreiche Backup an einen Heartbeat-Dienst. Logs
+rotieren (Docker `json-file`, 10 MB × 5), enthalten keine Zugriffsprotokolle, und
+E-Mail-Adressen, Telefonnummern und IP-Adressen werden maskiert. Updates mit
+`deploy/update.sh` (Backup → neuer Stand → bauen → prüfen → Migrationen → Neustart → Prüfung),
+Rückweg mit `deploy/rollback.sh`: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md#updates-und-rückweg).
+
 ### Anmeldung, Rollen und Benutzerverwaltung
 
 Ohne Anmeldung ist nur die Login-Seite und `/health` erreichbar; eine automatische Anmeldung

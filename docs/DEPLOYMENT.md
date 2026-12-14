@@ -485,7 +485,8 @@ git show origin/main:deploy/update.sh | bash -s -- origin/main
 
 | Datum | Von → nach | Migrationen | Ergebnis | Durchgeführt von |
 |---|---|---|---|---|
-| 14.12.2026 | lokaler Durchlauf: Stand P5 → Stand P6 | keine (0001) | bestanden; Rückweg danach ebenfalls durchgespielt | Entwicklung (P6) |
+| 14.12.2026 | lokaler Durchlauf (Docker, restic): Stand P5 → Stand P6 | keine (0001) | bestanden; Daten, Konten und `/health` danach geprüft | Entwicklung (P6) |
+| 14.12.2026 | lokaler Rückweg: Stand P6 → Stand P5 | – | bestanden; Schema unverändert, daher ohne Wiederherstellung, nach dem Update angelegtes Konto blieb erhalten | Entwicklung (P6) |
 
 ## Lokaler Test mit HTTPS-Proxy
 

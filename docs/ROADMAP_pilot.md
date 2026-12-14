@@ -69,7 +69,7 @@ Entscheidungen des Product Owners (November 2026):
 
 **Akzeptanz:** Backup und Wiederherstellung lokal getestet; Ablauf in `docs/DEPLOYMENT.md`.
 
-## [ ] P6 – Überwachung und Updates
+## [x] P6 – Überwachung und Updates
 
 - Externe Verfügbarkeitsprüfung auf `/health` mit Benachrichtigung bei Ausfall
 - Log-Rotation; Logs weiterhin ohne personenbezogene Daten
