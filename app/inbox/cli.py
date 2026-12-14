@@ -1,6 +1,7 @@
 """Inbox commands of the command line interface (entry point: `python -m app.cli`)."""
 
 import argparse
+import sys
 from pathlib import Path
 
 from sqlmodel import Session
@@ -10,6 +11,7 @@ from app.core.db import engine
 from app.core.db_cli import check_schema
 from app.core.llm.factory import get_provider
 from app.core.logging_config import setup_logging
+from app.core.production import demo_features_enabled
 from app.core.profiles import active_profile_key
 from app.core.storage import storage_dir
 from app.inbox.evaluation import evaluate, write_report
@@ -53,6 +55,9 @@ def main(argv: list[str] | None = None) -> int:
     if not check_schema(engine):
         return 1
     with Session(engine) as session:
+        if args.command == "import-samples" and not demo_features_enabled():
+            print("Beispieldaten sind im Produktivbetrieb nicht verfügbar.", file=sys.stderr)
+            return 1
         if args.command == "import-samples":
             summary = import_samples(session, args.dir or samples_dir_for(active_profile_key()))
             print(

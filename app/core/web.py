@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -21,6 +21,12 @@ from app.core.db import get_session
 from app.core.images.service import image_generation_enabled, image_limits
 from app.core.models import utcnow
 from app.core.overview import ModuleOverview, OverviewProvider
+from app.core.production import (
+    APP_ENV_VARIABLE,
+    allowed_hosts,
+    demo_features_enabled,
+    is_production,
+)
 from app.core.profiles import active_profile_key
 from app.core.provider_errors import ProviderConfigError, configuration_problems
 from app.core.retention import retention_days
@@ -99,6 +105,7 @@ def _app_context(request: Request) -> dict[str, object]:
     ]
     return {
         "current_user": user,
+        "demo_mode": demo_features_enabled(),
         "csrf_token": getattr(user, "csrf_token", ""),
         "app_title": app_title(),
         "theme": current_theme(profile_brand_color(request.app)),
@@ -129,6 +136,12 @@ class HealthResponse(BaseModel):
     """Response body of the health endpoint."""
 
     status: str
+
+
+def require_demo_features() -> None:
+    """Dependency of demo-data routes: unavailable in production (pilot starts without them)."""
+    if not demo_features_enabled():
+        raise HTTPException(status_code=404, detail="Im Produktivbetrieb nicht verfügbar")
 
 
 @router.get("/health")
@@ -207,6 +220,12 @@ def settings_rows(profile_color: str | None = None) -> list[SettingRow]:
     llm = (os.environ.get("LLM_PROVIDER") or "fake").strip().lower()
     limits = image_limits()
     return [
+        SettingRow(
+            "Betriebsart",
+            "Produktivbetrieb" if is_production() else "Entwicklung / Demo",
+            APP_ENV_VARIABLE,
+        ),
+        SettingRow("Erlaubte Hostnamen", ", ".join(allowed_hosts()) or "alle", "ALLOWED_HOSTS"),
         SettingRow("Anwendungstitel", app_title(), "APP_TITLE"),
         SettingRow("Markenfarbe", color, BRAND_COLOR_VARIABLE, color_note),
         SettingRow(

@@ -16,6 +16,31 @@ from app.social.cli import main as social_main
 from app.social.post_image import migrate_briefing_images
 
 IMAGE_MODELS_COMMAND = "image-models"
+CONFIG_CHECK_COMMAND = "config-check"
+
+
+def config_check() -> int:
+    """Check the production settings without starting the app (only variable names shown)."""
+    from app.core.config import ModuleConfigError, enabled_modules  # noqa: PLC0415
+    from app.core.production import is_production, production_problems  # noqa: PLC0415
+    from app.main import MODULES  # noqa: PLC0415 - only for this command
+
+    try:
+        modules = enabled_modules(list(MODULES))
+    except ModuleConfigError as error:
+        print(error, file=sys.stderr)
+        return 1
+    problems = production_problems(modules)
+    mode = "Produktivbetrieb" if is_production() else "Entwicklung (APP_ENV nicht production)"
+    if problems:
+        print(f"Betriebsart: {mode}. Für den Produktivbetrieb fehlt noch:", file=sys.stderr)
+        for problem in problems:
+            print(f"  - {problem}", file=sys.stderr)
+        return 1
+    print(
+        f"Betriebsart: {mode}. Produktivkonfiguration vollständig (Module: {', '.join(modules)})."
+    )
+    return 0
 
 
 def image_models() -> int:
@@ -35,6 +60,8 @@ def image_models() -> int:
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
+    if args and args[0] == CONFIG_CHECK_COMMAND:
+        return config_check()
     if args and args[0] == IMAGE_MODELS_COMMAND:
         return image_models()
     if args and args[0] in DB_COMMANDS:

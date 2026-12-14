@@ -27,7 +27,7 @@ from app.core.models import utcnow
 from app.core.outcomes import worst_outcome
 from app.core.retention import retention_days
 from app.core.storage import get_storage_dir
-from app.core.web import NavEntry, module_templates
+from app.core.web import NavEntry, module_templates, require_demo_features
 from app.social.assets import (
     MAX_IMAGE_BYTES,
     AssetError,
@@ -1969,7 +1969,9 @@ async def campaign_create(
     return RedirectResponse(f"/social/campaigns/{campaign.id}", status_code=303)
 
 
-@router.post("/social/campaigns/demo", response_model=None)
+@router.post(
+    "/social/campaigns/demo", response_model=None, dependencies=[Depends(require_demo_features)]
+)
 def campaign_demo(
     request: Request,
     session: SessionDep,
