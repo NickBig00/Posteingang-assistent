@@ -308,9 +308,8 @@ Screenshots `docs/screenshots/U9/`; a11y-Prüfung ohne Verstöße.
   Posteingang.
 - [ ] **Kalender per Drag-and-drop:** Termine lassen sich bisher nur über das Datumsfeld setzen
   und verschieben.
-- [ ] **Veralteter Pfad in `docs/ROADMAP.md`:** Meilenstein M0 nennt noch `app/llm/` (heute
-  `app/core/llm/`). Bewusst nicht geändert, weil es die historische Beschreibung eines
-  abgeschlossenen Meilensteins ist; bei Bedarf als Fußnote ergänzen.
+- [x] **Veralteter Pfad in `docs/ROADMAP.md`:** Meilenstein M0 nennt weiter `app/llm/` (historische
+  Beschreibung); eine Fußnote verweist auf den heutigen Ort `app/core/llm/`.
 - [x] **„eingeplant (extern)“:** entschieden: Vermerk auf Status `scheduled`, kein eigener
   Status (SPEC_social §12). Die Meta Business Suite ist vorerst nicht vorgesehen; veröffentlicht
   wird direkt in Instagram, Facebook bzw. LinkedIn.

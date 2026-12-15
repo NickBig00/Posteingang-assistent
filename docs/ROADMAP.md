@@ -6,7 +6,7 @@ Jeder Meilenstein wird einzeln umgesetzt, auf eigenem Branch, mit Pull Request. 
 
 ## [x] M0 – Projektgerüst
 
-- Projektstruktur (`app/`, `app/llm/`, `app/rules/`, `profiles/`, `prompts/`, `samples/`, `tests/`, `docs/`)
+- Projektstruktur (`app/`, `app/llm/`¹, `app/rules/`, `profiles/`, `prompts/`, `samples/`, `tests/`, `docs/`)
 - `pyproject.toml` mit uv, ruff, pytest
 - FastAPI-App mit Health-Endpoint und leerer Startseite
 - `.gitignore` inkl. `.env`, `.env.example` ohne echte Werte
@@ -14,6 +14,8 @@ Jeder Meilenstein wird einzeln umgesetzt, auf eigenem Branch, mit Pull Request. 
 - README mit Kurzbeschreibung und lokalem Start
 
 **Akzeptanz:** `uv run pytest` und `uv run ruff check` laufen grün, lokal und in GitHub Actions. App startet und Health-Endpoint antwortet.
+
+¹ Heute `app/core/llm/` (modularer Monolith, siehe `CLAUDE.md`).
 
 ## [x] M1 – Datenmodell und Audit-Log
 
@@ -113,5 +115,6 @@ Jeder Meilenstein wird einzeln umgesetzt, auf eigenem Branch, mit Pull Request. 
 
 Bewusste Vereinfachungen der Demo, die vor einem produktiven Einsatz gelöst werden müssen:
 
-- [ ] **Anmeldung und CSRF-Schutz:** Die Demo hat einen einzigen Demo-Benutzer ohne Login (SPEC Abschnitt 2); Formulare sind nicht gegen CSRF geschützt. Für den Echtbetrieb: Benutzerverwaltung mit Rollen, echte Namen der Prüfenden im Review und Audit, CSRF-Tokens.
-- [ ] **PostgreSQL und Migrationen:** Die Unveränderlichkeit des Audit-Logs ist auf Datenbankebene nur für SQLite (Trigger) umgesetzt; für PostgreSQL braucht es ein Gegenstück (Trigger oder Rechteentzug für UPDATE/DELETE). Schemaänderungen erfordern derzeit das Löschen der lokalen Datenbank; nötig ist ein Migrationswerkzeug (z. B. Alembic).
+- [x] **Anmeldung und CSRF-Schutz:** erledigt mit `docs/ROADMAP_pilot.md` P1 (Konten mit Rollen `admin`/`editor`, Argon2id, serverseitige Sitzungen, CSRF-Token, echte Benutzernamen in Review und Audit).
+- [x] **Migrationen:** erledigt mit `docs/ROADMAP_pilot.md` P2 (Alembic, `docs/MIGRATIONS.md`); Schemaänderungen brauchen kein Löschen der Datenbank mehr.
+- [ ] **PostgreSQL:** Die Unveränderlichkeit des Audit-Logs ist auf Datenbankebene nur für SQLite (Trigger) umgesetzt; für PostgreSQL braucht es ein Gegenstück (Trigger oder Rechteentzug für UPDATE/DELETE). Der Pilot läuft mit SQLite.
