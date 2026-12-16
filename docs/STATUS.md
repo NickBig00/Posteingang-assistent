@@ -1,0 +1,96 @@
+# STATUS
+
+Stand: 16.12.2026 (nach PR #49). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+`docs/ENTSCHEIDUNGEN.md`.
+
+## Kurzfassung
+
+- Das Social-Media-Modul ist pilotreif: alle Meilensteine aus `docs/ROADMAP_pilot.md` (P1–P8)
+  sind gemergt. Ob der Pilot-Server schon läuft, steht nicht im Repository.
+- Der Posteingang ist als Demo fertig (M0–M12) und im Pilot ausgeschaltet. Für den Echtbetrieb ist
+  eine neue Ausbaustufe geplant (M13–M20), noch nicht begonnen.
+- Drei Widersprüche zwischen Planung und Repository sind offen (unten).
+
+## Fertig
+
+| Bereich | Meilensteine | Fundstelle |
+|---|---|---|
+| Posteingang (Demo) | M0–M12; dazu Neu verarbeiten, Wiedereröffnen, OCR per Vision-Modell, OpenAI-Anbieter | `docs/ROADMAP.md`, PR #1–#19 |
+| Umbau | S0 modularer Monolith | PR #20 |
+| Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
+| Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
+| Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
+
+Tests laut PR #49: 1486, grün.
+
+## Offen
+
+**Meilensteine**
+
+- U8 – Usability-Test mit mindestens einer Person, die die App nicht kennt (Feinschliff erledigt,
+  Test fehlt)
+- B11 – Medienbibliothek (neu aus der Planung)
+- M13–M20 – Ausbaustufe Echtbetrieb Posteingang (neu aus der Planung): Bedrock EU, mehrere
+  Postfächer, ggf. Microsoft-365-OAuth, Gesundheits-Vorfilter, Pseudonymisierung, Überblick mit
+  Kategorie und Relevanz, Tagesübersicht, Rechnungsfelder (M20 vorbehaltlich Entscheidung)
+
+**Offene Punkte aus den Roadmaps** (Auswahl, vollständig in den Dateien)
+
+- PostgreSQL-Gegenstück zum Audit-Schutz (erst bei mehreren Kunden)
+- Hinweis „Fake-Anbieter aktiv“ in der Oberfläche (neu aus der Planung)
+- Weiche Gesundheitsaussagen in KI-Entwürfen; Handlungsaufforderung sprachlich einbauen
+- Screenreader-Test durch einen Menschen
+- Parameter des Bildmodells gegen das aktuelle Modell prüfen; Kostenschätzung je Bild
+- Facebook-Raster an einem Testbeitrag prüfen
+- Kalender per Drag-and-drop; Live-Vorschau mit Meldung je Feld; alte Screenshot-Abschnitte
+- Statusablauf und Freigabe-Tabelle in `core` zusammenführen
+
+## Geänderte Entscheidungen
+
+Planungsstand und Repository wichen ab, das Repository gilt (Einzelheiten:
+`docs/ENTSCHEIDUNGEN.md` Abschnitt 6):
+
+- Keine Meta Business Suite; eingeplant wird direkt in Instagram, Facebook, LinkedIn.
+- Das Bildmodell darf Text im KI-Bild zeichnen (Hinweis in der Oberfläche); Fakten bevorzugt über
+  die Info-Grafik.
+- Bild-Hinweise werden nur aufgelistet, ohne Bestätigung.
+- Neuere Evaluation mit OpenAI: Fakten 100 %, Gesundheitsversprechen 15/15, Personen 8/8.
+- Fake-Anbieter: im Produktivbetrieb gesperrt statt nur angezeigt; die Anzeige bleibt offen.
+
+## Offene Fragen
+
+**Widersprüche, bitte entscheiden** (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7)
+
+1. KI-Anbieter für Texte im Social-Pilot: OpenAI (Planung) oder Anthropic direkt
+   (`.env.production.example`)?
+2. IMAP setzt abgerufene Mails im Original-Postfach auf „gelesen“. Soll das Tool den
+   Gelesen-Status unangetastet lassen?
+3. Rechnungsprüfung: Beträge per Muster aus dem Text (heute) oder nur aus extrahierten Feldern
+   (Planung, M20)?
+
+**Fragen an den Kunden**
+
+- Bei welchem Anbieter liegen die Postfächer?
+- Kategorien und Zuständigkeiten mit der Büro-Mitarbeiterin abstimmen
+- Separate Physio-Adresse konsequent für Patientenkommunikation?
+- Post von Krankenkassen oder Abrechnungsstellen im Rechnungspostfach?
+- Standard-Bildmodell und Kostenrahmen für Bilder je Monat
+
+**Offene Entscheidungen aus den Roadmaps**
+
+- Kursleitung von der Personen-Warnung ausnehmen? (B10)
+- Bild nach der ersten Freigabe sperren oder Beiträge zurück in die Prüfung schicken? (U6)
+- Gilt ein bearbeiteter KI-Vorschlag auf dem Bild als selbst geschrieben?
+- Begriffsliste Gesundheitsbezug für Handwerk behalten?
+
+**Vorgeschlagene SPEC-Änderungen** (`CLAUDE.md`: SPEC nicht eigenmächtig ändern)
+
+- `docs/SPEC.md` §11: OCR als entschieden markieren (Vision-Modell über das LLM-Interface, PR #16);
+  Hosting als entschieden (deutscher Hoster, `docs/DEPLOYMENT.md`); Anbieter für den Posteingang
+  im Echtbetrieb: Claude über AWS Bedrock in der EU (Planung).
+- `docs/SPEC.md` §2 und §1 nennen „kein Produktivbetrieb“ und „nur synthetische Daten“. Für das
+  Social-Media-Modul gilt das seit dem Pilot nicht mehr; der Satz sollte auf die Demo und das
+  Repository eingeschränkt werden.
+- `docs/SPEC.md`: Abschnitt für die Ausbaustufe Echtbetrieb Posteingang (Postfächer, Vorfilter,
+  Pseudonymisierung, Überblick) vor Beginn von M13.
+- `docs/SPEC_social.md`: Abschnitt Medienbibliothek vor Beginn von B11.

@@ -1,0 +1,197 @@
+# ENTSCHEIDUNGEN
+
+Diese Datei sammelt die Entscheidungen des Product Owners an einer Stelle. Grundlage ist der
+Planungsstand aus Gesprächen außerhalb des Repositorys, abgeglichen am 16.12.2026 mit Code,
+`docs/SPEC.md`, `docs/SPEC_social.md`, den ROADMAP-Dateien, `CLAUDE.md`, dem Git-Verlauf und den
+PR-Beschreibungen (#1–#49).
+
+Regeln für diese Datei:
+
+- Das Repository ist die einzige Quelle der Wahrheit. Hat das Repository eine Entscheidung schon
+  anders umgesetzt, gilt das Repository; die Änderung steht unten mit Grund.
+- Jede neue Entscheidung kommt hierher und, falls sie Arbeit auslöst, als Meilenstein in die
+  passende ROADMAP.
+- Keine echten Personennamen, Zugangsdaten oder Kundendaten in diesem Repository.
+
+Kennzeichnung: **umgesetzt** (mit Fundstelle), **offen** (mit Meilenstein), **geändert** (Repo
+weicht vom Planungsstand ab, Repo gilt), **ungeklärt** (Widerspruch, siehe Abschnitt 7).
+
+Rollen beim Pilotkunden: **Inhaber** und **Büro-Mitarbeiterin** (arbeitet hauptsächlich mit dem
+System). Im System sind beide Konten mit der Rolle `editor`; `admin` ist der Betreiber
+(`docs/ROADMAP_pilot.md` P1).
+
+---
+
+## 1. Architektur und Grundsätze
+
+- Ein Repository, **modularer Monolith** mit `core`, `inbox`, `social`; keine Microservices.
+  **Umgesetzt** (S0, PR #20; `CLAUDE.md`).
+- Branchen- und Markenprofile liegen in Konfiguration. **Echte Kundenprofile liegen nicht im
+  Repository**, sondern auf dem Server (Pfad per Umgebungsvariable `BRAND_PROFILES_DIR`).
+  **Umgesetzt** (S1, P3; `deploy/profiles/README.md`).
+- Der Fake-Provider dient nur Tests und Entwicklung. **Teilweise umgesetzt:** Im Produktivbetrieb
+  verweigert die Start-Prüfung `LLM_PROVIDER=fake` (P3, `app/core/production.py`); in der
+  Entwicklung zeigt die Kopfzeile „Demo · nur synthetische Daten“ und die Seite „Einstellungen“
+  den Anbieter. Ein eigener, deutlicher Hinweis „Fake-Anbieter aktiv“ fehlt. **Offen:**
+  `docs/ROADMAP_social.md`, Offene Punkte.
+- Das **Postfach bleibt immer das Original**. Fällt das Tool aus, arbeitet der Kunde wie bisher
+  weiter. **Ungeklärt:** siehe 7.2 (IMAP markiert abgerufene Mails als gelesen).
+
+## 2. Posteingang (nicht im Pilot)
+
+Der Posteingang ist im Pilot ausgeschaltet (`MODULES=social`, P3). Alles in diesem Abschnitt ist
+für eine spätere Ausbaustufe; die Meilensteine stehen in `docs/ROADMAP.md`, Abschnitt
+„Ausbaustufe Echtbetrieb Posteingang“.
+
+**Postfächer des Pilotkunden** (Info, Fitness, Rechnung, Physio, zwei persönliche geschäftliche,
+private):
+
+- Start: **Info, Fitness, Rechnung**. **Offen:** M14 (heute nur ein Postfach per `IMAP_*`).
+- **Physio vorerst nicht** (Gesundheitsdaten, Schweigepflicht); spätere Stufe mit zusätzlicher
+  Absicherung. **Offen:** spätere Ausbaustufe.
+- Persönliche geschäftliche Postfächer: nur später und nur mit ausdrücklicher Zustimmung der
+  Betroffenen. **Offen:** spätere Ausbaustufe.
+- Private Postfächer: nie.
+
+**Schutz vor Gesundheitsdaten in den angebundenen Postfächern:**
+
+- Vorfilter vor jedem KI-Aufruf: Mails mit Gesundheitsbezug gehen nicht an die KI, sondern in die
+  manuelle Bearbeitung, mit Vorschlag „ins Physio-Postfach verschieben“. **Offen:** M16.
+- Pseudonymisierung als zweite Sicherung (Muster per Regeln, Namen per lokalem Modell plus
+  Abgleich mit Mitgliederliste), mit eigener Evaluation. **Offen:** M17.
+- Prüfen, ob im Rechnungspostfach Post von Krankenkassen oder Abrechnungsstellen landet.
+  **Offen:** Frage an den Kunden (Abschnitt 8).
+
+**Überblick bei ca. 50 Mails pro Tag über mehrere Postfächer** (größter Hebel, vor
+Antwortentwürfen):
+
+- Kategorie mit Unterkategorien, z. B. Mitglieder (Kündigung, Pause, Probetraining, Frage,
+  Beschwerde), Finanzen (Rechnung, Mahnung, Rücklastschrift), Lieferanten und Partner, Behörden
+  und Versicherungen, Physio-Hinweis, Werbung und Newsletter, Sonstiges. **Offen:** M18.
+- Relevanz: heute / diese Woche / nur Info / unwichtig. Harte Dringlichkeit (Fristen, Mahnungen)
+  berechnet Code, die KI nur Kategorie und Ton. **Offen:** M18.
+- Tagesübersicht am Morgen, Vorschlag der Zuständigkeit (Inhaber oder Büro). **Offen:** M19.
+- Nichts wird gelöscht oder verschoben ohne menschliche Zustimmung; Werbung nur in eigener
+  Ansicht. **Offen:** M18/M19 (Grundsatz „Mensch in der Schleife“ gilt schon, `CLAUDE.md`).
+- Korrekturen der Einstufung werden gespeichert und für Verbesserungen ausgewertet. **Offen:** M19.
+- Kategorien werden mit der Büro-Mitarbeiterin festgelegt. **Offen:** Frage (Abschnitt 8).
+
+**Weitere Entscheidungen:**
+
+- Rechnungen: Profil extrahiert zusätzlich `netto`, `umsatzsteuer`, `steuersatz`, optional
+  `positionen`; `invoice_totals` stützt sich nur auf extrahierte Felder (Befund: echte PDFs trennen
+  Beschriftung und Betrag). **Ungeklärt:** siehe 7.3; vorgemerkt als M20.
+- OCR für Scans per Vision-Modell über das LLM-Interface. **Umgesetzt** (PR #16,
+  `prompts/ocr_v1.md`). `docs/SPEC.md` §11 führt OCR noch als offene Entscheidung (Vorschlag in
+  `docs/STATUS.md`). Bild-Anhänge in E-Mails werden noch nicht per OCR gelesen (Annahme aus PR #16).
+- Senden aus dem Tool, Postfach aufräumen und Mailverläufe: spätere Meilensteine. **Offen:**
+  `docs/ROADMAP.md`, „Später“.
+- Bei Microsoft 365 ist IMAP mit Passwort nicht möglich, eine OAuth-Anbindung ist nötig.
+  **Offen:** M15, nur falls die Postfächer bei Microsoft 365 liegen (Frage in Abschnitt 8).
+- KI im Echtbetrieb mit Kundendaten: **Claude über AWS Bedrock in einer EU-Region** (laut Planung
+  bietet die direkte Anthropic-API keine EU-Verarbeitung). **Offen:** M13 (heute gibt es die
+  Anbieter `fake`, `anthropic` und `openai`). `docs/SPEC.md` §5 und §11 nennen den Anbieter noch
+  als offen.
+
+## 3. Social Media
+
+- **Kein automatisches Veröffentlichen.** **Umgesetzt** (`CLAUDE.md`, SPEC_social §2 und §12).
+- **Geändert:** Veröffentlicht und eingeplant wird **direkt in Instagram, Facebook bzw. LinkedIn**
+  mit deren Planungsfunktion, **nicht über die Meta Business Suite**. Das Tool liefert „Text
+  kopieren“, JPEG-Download und den Vermerk „eingeplant (extern)“ auf Status `scheduled`.
+  **Umgesetzt** (U4, PR #25/#26; SPEC_social §12; `docs/KURZANLEITUNG_SOCIAL.md`).
+- KI-Bilder optional (OpenAI), standardmäßig aus, Schutzregeln laut SPEC_social §13.5.
+  **Umgesetzt** (B1–B9). **Geändert:** Hinweise zu Bildern werden nur aufgelistet und müssen nicht
+  bestätigt werden; nur ein Mitgliedername im Bild-Prompt braucht die Einwilligung (PR #37,
+  November 2026).
+- **Geändert:** „Text kommt nur über Vorlagen ins Bild“ gilt nicht mehr. Das Bildmodell darf Text
+  im KI-Bild zeichnen; die Oberfläche weist darauf hin, dass es Buchstaben und Zahlen verfälschen
+  kann. Fakten gehören bevorzugt in die geprüfte Info-Grafik („Text aufs Bild“, per Code
+  gezeichnet). Selbst geschriebener Text auf dem Bild wird nicht geprüft, außer auf
+  Mitgliedernamen. (SPEC_social §13.7 und §14.1; PR #28, #37.) Die frühere „Grafik aus Vorlage“
+  ist in der Info-Grafik aufgegangen (U6).
+- Mitgliedernamen im Beitrag sind ein Fehler, der sich nur mit bestätigter Einwilligung aufheben
+  lässt. **Umgesetzt** (PR #21/#22, SPEC_social §6, `CLAUDE.md`).
+- Evaluation mit OpenAI. **Geändert (neuere Messung):** Der Planungsstand nannte
+  Gesundheitsversprechen 14/14, Personen 8/8, Fakten 94,7 %. Nach den Korrekturen aus PR #22
+  (Fakten-Retry, `post_assess_v2`) ergab der neue Lauf am 03.11.2026: Fakten 100 %,
+  Gesundheitsversprechen 15/15, Personen 8/8, keine Fehlalarme
+  (`docs/evaluation/social_fitness_openai.md`, PR #24).
+- Folgerung: Begriffslisten **nicht** erweitern; fehlende Fakten → ein automatischer Neuversuch,
+  danach manuelle Prüfung. **Umgesetzt** (Fakten-Retry, PR #22). Offen bleibt der Umgang mit
+  weichen Gesundheitsaussagen (`docs/ROADMAP_social.md`, Offene Punkte).
+- Handwerk vorerst ausgelassen (Begriffsliste und Evaluation offen). **Übereinstimmend** mit
+  `docs/ROADMAP_social.md` (Offene Punkte).
+- Nächste Erweiterung nach den laufenden Meilensteinen: **Medienbibliothek** (Fotos
+  verschlagworten, Einwilligung je Person, Auswahl im Entwurf und als Vorlagen-Hintergrund,
+  Widerruf mit Liste betroffener Beiträge). **Offen:** B11 in `docs/ROADMAP_social.md`.
+
+## 4. Pilot
+
+- **Zuerst nur das Social-Media-Modul** beim Pilotkunden, Posteingang ausgeschaltet.
+  **Umgesetzt** (P3, `MODULES=social`).
+- Pilot kostendeckend, befristet (2–3 Monate), Freigabe jedes Beitrags durch den Kunden.
+  Vertragliche Rahmenbedingung, nicht Teil des Codes; die Freigabe jedes Beitrags erzwingt die
+  App (SPEC_social §5).
+- Hosting: **kleiner virtueller Server bei einem deutschen Hoster**, Docker mit HTTPS-Proxy
+  (Caddy), SQLite plus Migrationen (Alembic), tägliche verschlüsselte Backups außerhalb des
+  Servers (restic). **Umgesetzt** (P2, P4, P5; `docs/DEPLOYMENT.md`).
+- KI-Anbieter im Social-Pilot: OpenAI-API mit Ausgabenlimit. **Ungeklärt:** siehe 7.1.
+- Fahrplan `docs/ROADMAP_pilot.md` (Login, Migrationen, Produktivkonfiguration, Deployment,
+  Backups, Überwachung, Kennzahlen, Übergabe). **Umgesetzt** (P1–P8, PR #41–#48).
+- Pilot-Kennzahlen: Anzahl Beiträge, Anteil unverändert freigegeben, Zeit bis Freigabe,
+  KI-Kosten. **Umgesetzt** (P7, Admin-Ansicht; zusätzlich Anzahl Briefings und
+  Bild-Erzeugungen).
+
+## 5. Weitere Entscheidungen, die nur im Repository standen
+
+Zur Vollständigkeit; Einzelheiten in den genannten Dateien.
+
+- Kennzeichnung „KI-Vorschlag“ wird bei der Freigabe aus dem Antworttext entfernt (PR #15/#16,
+  `CLAUDE.md`).
+- Neu verarbeiten und Wiedereröffnen im Posteingang mit Audit (PR #16).
+- Ein Bild je Briefing für alle Kanäle; Schritt „Bild“ über den Kanal-Reitern (U6, U9).
+- Anlässe, Pflichtangaben und Kampagnenplan je Markenprofil (`industry_overrides`, B10).
+- Demo-Hinweis in der Kopfzeile im Produktivbetrieb ausgeblendet (P3, Dezember 2026).
+- PostgreSQL erst bei mehreren Kunden (`docs/ROADMAP_pilot.md`, Rahmen).
+
+## 6. Änderungsprotokoll dieses Abgleichs (16.12.2026)
+
+| Punkt im Planungsstand | Stand im Repository (gilt) | Grund, soweit erkennbar |
+|---|---|---|
+| Veröffentlichen über die Meta Business Suite | Direkt in Instagram, Facebook, LinkedIn; keine Business Suite | Entscheidung des Product Owners, November 2026 (PR #26, #40; ROADMAP_pilot) |
+| Text kommt nur über Vorlagen ins Bild | Bildmodell darf Text zeichnen (Hinweis in der Oberfläche); Fakten bevorzugt über die Info-Grafik | Entscheidung nach dem ersten Praxistest, November 2026 (PR #27/#28, SPEC_social §13.7) |
+| Schutzregeln für KI-Bilder blockieren | Bild-Hinweise werden nur aufgelistet, ohne Bestätigung | Entscheidung des Product Owners, November 2026 (PR #37) |
+| Evaluation: Fakten 94,7 %, Gesundheit 14/14 | Fakten 100 %, Gesundheit 15/15, Personen 8/8 | Neuer Lauf nach Fakten-Retry und `post_assess_v2` (PR #22, #24) |
+| Fake-Provider deutlich angezeigt | Produktivbetrieb verweigert `fake`; Anzeige nur indirekt | Absicherung über die Start-Prüfung (P3); eigener Hinweis bleibt offen |
+
+## 7. Ungeklärte Widersprüche
+
+Diese Punkte sind **nicht** entschieden; bitte festlegen.
+
+1. **KI-Anbieter für Texte im Social-Pilot.** Planung: OpenAI-API mit Ausgabenlimit. Repository:
+   `.env.production.example` setzt `LLM_PROVIDER=anthropic` (direkte Claude-API); README und
+   `docs/DEPLOYMENT.md` lassen beide zu. Laut Planung bietet die direkte Anthropic-API keine
+   EU-Verarbeitung, für den Posteingang ist deshalb Bedrock vorgesehen. Für Bilder ist OpenAI in
+   beiden Quellen gesetzt.
+2. **„Postfach bleibt das Original“ und IMAP.** Der Abruf (`app/inbox/ingest/imap.py`) liest nur
+   ungelesene Mails und setzt danach das Flag `\Seen` im Postfach. Damit ändert das Tool den
+   Gelesen-Status im Original; bei einem Ausfall sieht der Kunde abgerufene Mails als gelesen.
+   Zu entscheiden: Gelesen-Status unangetastet lassen (Abruf über UID-Merker statt `UNSEEN`) oder
+   so belassen.
+3. **Rechnungsprüfung `invoice_totals`.** Repository: Netto, Steuer, Brutto und Positionen werden
+   per Muster (Regex) aus dem Dokumenttext gelesen, nur der Bruttobetrag `betrag` wird extrahiert
+   (M6, `profiles/fitness.yaml`). Planung: zusätzliche Extraktion von `netto`, `umsatzsteuer`,
+   `steuersatz`, optional `positionen`, und die Regel nutzt nur extrahierte Felder. Die Planung
+   begründet das mit echten PDFs; das Repository hat bisher nur synthetische Beispiele. Als M20
+   vorgemerkt, bis entschieden ist.
+
+## 8. Offene Fragen
+
+- Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M15)
+- Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
+- Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
+- Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?
+- Welches Bildmodell als Standard; Kostenrahmen für Bilder je Monat
+  (`IMAGE_COST_PER_IMAGE_EUR=0.05` ist eine Annahme, `docs/ROADMAP_social.md`).
+- Die drei Widersprüche in Abschnitt 7.

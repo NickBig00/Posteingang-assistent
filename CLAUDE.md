@@ -3,6 +3,7 @@
 Dieses Repository enthält den **Posteingangs-Assistenten**: eine Demo-Anwendung, die eingehende E-Mails und Dokumente kleiner Unternehmen klassifiziert, Daten extrahiert, regelbasiert prüft und Antwortentwürfe vorschlägt. Jede Aktion wird von einem Menschen freigegeben. Das System ist von Anfang an auf EU-AI-Act- und DSGVO-konforme Gestaltung ausgelegt.
 
 Lies vor jeder Aufgabe `docs/SPEC.md` und `docs/ROADMAP.md`.
+Entscheidungen des Product Owners stehen gesammelt in `docs/ENTSCHEIDUNGEN.md`, der aktuelle Stand in `docs/STATUS.md` (nach jedem Meilenstein aktualisieren).
 
 ## Arbeitsweise
 

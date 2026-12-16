@@ -276,6 +276,22 @@ Screenshots `docs/screenshots/U9/`; a11y-Prüfung ohne Verstöße.
 
 ---
 
+## [ ] B11 – Medienbibliothek
+
+Nächste Erweiterung nach den laufenden Meilensteinen (Planung Dezember 2026,
+`docs/ENTSCHEIDUNGEN.md` Abschnitt 3). `docs/SPEC_social.md` beschreibt sie noch nicht; der PR
+schlägt die Ergänzung vor.
+
+- Fotos zentral ablegen und verschlagworten
+- Einwilligung je abgebildeter Person (heute: eine Einwilligung je Foto, U6)
+- Auswahl aus der Bibliothek im Entwurf und als Hintergrund der Info-Grafik
+- Widerruf einer Einwilligung mit Liste der betroffenen Beiträge
+
+**Akzeptanz:** Tests für Einwilligung je Person, Widerruf (betroffene Beiträge, Sperre der
+Freigabe) und Löschkonzept; Screenshots im PR.
+
+---
+
 ## Offene Punkte
 
 - [ ] **Kursleitung und Personenprüfung (B10):** Ein Name als Kursleitung löst wie jeder Name
@@ -306,6 +322,10 @@ Screenshots `docs/screenshots/U9/`; a11y-Prüfung ohne Verstöße.
   Media haben je eine eigene Statusmaschine und Review-Tabelle (`app/inbox/status.py`,
   `app/social/status.py`). Ein gemeinsamer Baustein in `core` wäre ein größerer Umbau am
   Posteingang.
+- [ ] **Hinweis „Fake-Anbieter aktiv“:** Die Oberfläche soll deutlich zeigen, wenn der
+  Fake-Anbieter für Text oder Bilder läuft (`docs/ENTSCHEIDUNGEN.md` Abschnitt 1). Heute
+  verhindert nur die Start-Prüfung den Fake im Produktivbetrieb (P3); in der Entwicklung steht es
+  nur unter „Einstellungen“.
 - [ ] **Kalender per Drag-and-drop:** Termine lassen sich bisher nur über das Datumsfeld setzen
   und verschieben.
 - [x] **Veralteter Pfad in `docs/ROADMAP.md`:** Meilenstein M0 nennt weiter `app/llm/` (historische
