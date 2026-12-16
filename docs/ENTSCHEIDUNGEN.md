@@ -14,7 +14,7 @@ Regeln für diese Datei:
 - Keine echten Personennamen, Zugangsdaten oder Kundendaten in diesem Repository.
 
 Kennzeichnung: **umgesetzt** (mit Fundstelle), **offen** (mit Meilenstein), **geändert** (Repo
-weicht vom Planungsstand ab, Repo gilt), **ungeklärt** (Widerspruch, siehe Abschnitt 7).
+weicht vom Planungsstand ab, Repo gilt), **entschieden** (Widerspruch, den der Product Owner am 16.12.2026 entschieden hat, Abschnitt 7).
 
 Rollen beim Pilotkunden: **Inhaber** und **Büro-Mitarbeiterin** (arbeitet hauptsächlich mit dem
 System). Im System sind beide Konten mit der Rolle `editor`; `admin` ist der Betreiber
@@ -35,7 +35,8 @@ System). Im System sind beide Konten mit der Rolle `editor`; `admin` ist der Bet
   den Anbieter. Ein eigener, deutlicher Hinweis „Fake-Anbieter aktiv“ fehlt. **Offen:**
   `docs/ROADMAP_social.md`, Offene Punkte.
 - Das **Postfach bleibt immer das Original**. Fällt das Tool aus, arbeitet der Kunde wie bisher
-  weiter. **Ungeklärt:** siehe 7.2 (IMAP markiert abgerufene Mails als gelesen).
+  weiter. **Entschieden (7.2):** Der Mailabruf ändert den Gelesen-Status im Original-Postfach
+  nicht. **Offen:** M14 (heute setzt der Abruf noch `\Seen`).
 
 ## 2. Posteingang (nicht im Pilot)
 
@@ -46,7 +47,7 @@ für eine spätere Ausbaustufe; die Meilensteine stehen in `docs/ROADMAP.md`, Ab
 **Postfächer des Pilotkunden** (Info, Fitness, Rechnung, Physio, zwei persönliche geschäftliche,
 private):
 
-- Start: **Info, Fitness, Rechnung**. **Offen:** M14 (heute nur ein Postfach per `IMAP_*`).
+- Start: **Info, Fitness, Rechnung**. **Offen:** M15 (heute nur ein Postfach per `IMAP_*`).
 - **Physio vorerst nicht** (Gesundheitsdaten, Schweigepflicht); spätere Stufe mit zusätzlicher
   Absicherung. **Offen:** spätere Ausbaustufe.
 - Persönliche geschäftliche Postfächer: nur später und nur mit ausdrücklicher Zustimmung der
@@ -56,9 +57,9 @@ private):
 **Schutz vor Gesundheitsdaten in den angebundenen Postfächern:**
 
 - Vorfilter vor jedem KI-Aufruf: Mails mit Gesundheitsbezug gehen nicht an die KI, sondern in die
-  manuelle Bearbeitung, mit Vorschlag „ins Physio-Postfach verschieben“. **Offen:** M16.
+  manuelle Bearbeitung, mit Vorschlag „ins Physio-Postfach verschieben“. **Offen:** M17.
 - Pseudonymisierung als zweite Sicherung (Muster per Regeln, Namen per lokalem Modell plus
-  Abgleich mit Mitgliederliste), mit eigener Evaluation. **Offen:** M17.
+  Abgleich mit Mitgliederliste), mit eigener Evaluation. **Offen:** M18.
 - Prüfen, ob im Rechnungspostfach Post von Krankenkassen oder Abrechnungsstellen landet.
   **Offen:** Frage an den Kunden (Abschnitt 8).
 
@@ -67,27 +68,29 @@ Antwortentwürfen):
 
 - Kategorie mit Unterkategorien, z. B. Mitglieder (Kündigung, Pause, Probetraining, Frage,
   Beschwerde), Finanzen (Rechnung, Mahnung, Rücklastschrift), Lieferanten und Partner, Behörden
-  und Versicherungen, Physio-Hinweis, Werbung und Newsletter, Sonstiges. **Offen:** M18.
+  und Versicherungen, Physio-Hinweis, Werbung und Newsletter, Sonstiges. **Offen:** M19.
 - Relevanz: heute / diese Woche / nur Info / unwichtig. Harte Dringlichkeit (Fristen, Mahnungen)
-  berechnet Code, die KI nur Kategorie und Ton. **Offen:** M18.
-- Tagesübersicht am Morgen, Vorschlag der Zuständigkeit (Inhaber oder Büro). **Offen:** M19.
+  berechnet Code, die KI nur Kategorie und Ton. **Offen:** M19.
+- Tagesübersicht am Morgen, Vorschlag der Zuständigkeit (Inhaber oder Büro). **Offen:** M20.
 - Nichts wird gelöscht oder verschoben ohne menschliche Zustimmung; Werbung nur in eigener
-  Ansicht. **Offen:** M18/M19 (Grundsatz „Mensch in der Schleife“ gilt schon, `CLAUDE.md`).
-- Korrekturen der Einstufung werden gespeichert und für Verbesserungen ausgewertet. **Offen:** M19.
+  Ansicht. **Offen:** M19/M20 (Grundsatz „Mensch in der Schleife“ gilt schon, `CLAUDE.md`).
+- Korrekturen der Einstufung werden gespeichert und für Verbesserungen ausgewertet. **Offen:** M20.
 - Kategorien werden mit der Büro-Mitarbeiterin festgelegt. **Offen:** Frage (Abschnitt 8).
 
 **Weitere Entscheidungen:**
 
 - Rechnungen: Profil extrahiert zusätzlich `netto`, `umsatzsteuer`, `steuersatz`, optional
   `positionen`; `invoice_totals` stützt sich nur auf extrahierte Felder (Befund: echte PDFs trennen
-  Beschriftung und Betrag). **Ungeklärt:** siehe 7.3; vorgemerkt als M20.
+  Beschriftung und Betrag). Dazu eine deterministische Gegenprobe: Jeder extrahierte Betrag muss
+  im ausgelesenen Text vorkommen (Formatvarianten wie `362,00` / `362.00` berücksichtigen), sonst
+  Hinweis „nicht prüfbar“. **Entschieden (7.3)**, **offen:** M21.
 - OCR für Scans per Vision-Modell über das LLM-Interface. **Umgesetzt** (PR #16,
   `prompts/ocr_v1.md`). `docs/SPEC.md` §11 führt OCR noch als offene Entscheidung (Vorschlag in
   `docs/STATUS.md`). Bild-Anhänge in E-Mails werden noch nicht per OCR gelesen (Annahme aus PR #16).
 - Senden aus dem Tool, Postfach aufräumen und Mailverläufe: spätere Meilensteine. **Offen:**
   `docs/ROADMAP.md`, „Später“.
 - Bei Microsoft 365 ist IMAP mit Passwort nicht möglich, eine OAuth-Anbindung ist nötig.
-  **Offen:** M15, nur falls die Postfächer bei Microsoft 365 liegen (Frage in Abschnitt 8).
+  **Offen:** M16, nur falls die Postfächer bei Microsoft 365 liegen (Frage in Abschnitt 8).
 - KI im Echtbetrieb mit Kundendaten: **Claude über AWS Bedrock in einer EU-Region** (laut Planung
   bietet die direkte Anthropic-API keine EU-Verarbeitung). **Offen:** M13 (heute gibt es die
   Anbieter `fake`, `anthropic` und `openai`). `docs/SPEC.md` §5 und §11 nennen den Anbieter noch
@@ -136,7 +139,10 @@ Antwortentwürfen):
 - Hosting: **kleiner virtueller Server bei einem deutschen Hoster**, Docker mit HTTPS-Proxy
   (Caddy), SQLite plus Migrationen (Alembic), tägliche verschlüsselte Backups außerhalb des
   Servers (restic). **Umgesetzt** (P2, P4, P5; `docs/DEPLOYMENT.md`).
-- KI-Anbieter im Social-Pilot: OpenAI-API mit Ausgabenlimit. **Ungeklärt:** siehe 7.1.
+- KI-Anbieter im Social-Pilot: **OpenAI für Text und Bilder, ein Anbieter**, mit Ausgabenlimit.
+  Die Evaluation mit OpenAI (`docs/evaluation/social_fitness_openai.md`) bleibt die Referenz.
+  **Entschieden (7.1)** und **umgesetzt** in `.env.production.example` und `docs/DEPLOYMENT.md`
+  (16.12.2026). Der Code unterstützt weiter `anthropic`; für den Posteingang ist später Bedrock vorgesehen (M13).
 - Fahrplan `docs/ROADMAP_pilot.md` (Login, Migrationen, Produktivkonfiguration, Deployment,
   Backups, Überwachung, Kennzahlen, Übergabe). **Umgesetzt** (P1–P8, PR #41–#48).
 - Pilot-Kennzahlen: Anzahl Beiträge, Anteil unverändert freigegeben, Zeit bis Freigabe,
@@ -165,33 +171,29 @@ Zur Vollständigkeit; Einzelheiten in den genannten Dateien.
 | Evaluation: Fakten 94,7 %, Gesundheit 14/14 | Fakten 100 %, Gesundheit 15/15, Personen 8/8 | Neuer Lauf nach Fakten-Retry und `post_assess_v2` (PR #22, #24) |
 | Fake-Provider deutlich angezeigt | Produktivbetrieb verweigert `fake`; Anzeige nur indirekt | Absicherung über die Start-Prüfung (P3); eigener Hinweis bleibt offen |
 
-## 7. Ungeklärte Widersprüche
+## 7. Entschiedene Widersprüche (16.12.2026)
 
-Diese Punkte sind **nicht** entschieden; bitte festlegen.
+Beim Abgleich waren drei Punkte widersprüchlich; der Product Owner hat sie am 16.12.2026
+entschieden.
 
-1. **KI-Anbieter für Texte im Social-Pilot.** Planung: OpenAI-API mit Ausgabenlimit. Repository:
-   `.env.production.example` setzt `LLM_PROVIDER=anthropic` (direkte Claude-API); README und
-   `docs/DEPLOYMENT.md` lassen beide zu. Laut Planung bietet die direkte Anthropic-API keine
-   EU-Verarbeitung, für den Posteingang ist deshalb Bedrock vorgesehen. Für Bilder ist OpenAI in
-   beiden Quellen gesetzt.
-2. **„Postfach bleibt das Original“ und IMAP.** Der Abruf (`app/inbox/ingest/imap.py`) liest nur
-   ungelesene Mails und setzt danach das Flag `\Seen` im Postfach. Damit ändert das Tool den
-   Gelesen-Status im Original; bei einem Ausfall sieht der Kunde abgerufene Mails als gelesen.
-   Zu entscheiden: Gelesen-Status unangetastet lassen (Abruf über UID-Merker statt `UNSEEN`) oder
-   so belassen.
-3. **Rechnungsprüfung `invoice_totals`.** Repository: Netto, Steuer, Brutto und Positionen werden
-   per Muster (Regex) aus dem Dokumenttext gelesen, nur der Bruttobetrag `betrag` wird extrahiert
-   (M6, `profiles/fitness.yaml`). Planung: zusätzliche Extraktion von `netto`, `umsatzsteuer`,
-   `steuersatz`, optional `positionen`, und die Regel nutzt nur extrahierte Felder. Die Planung
-   begründet das mit echten PDFs; das Repository hat bisher nur synthetische Beispiele. Als M20
-   vorgemerkt, bis entschieden ist.
+1. **KI-Anbieter im Social-Pilot.** Vorher: Planung OpenAI, `.env.production.example`
+   `LLM_PROVIDER=anthropic`. **Entscheidung:** OpenAI für Text und Bilder, ein Anbieter; die
+   OpenAI-Evaluation bleibt die Referenz. Konfigurationsvorlage und `docs/DEPLOYMENT.md` sind
+   angepasst.
+2. **Gelesen-Status im Original-Postfach.** Vorher: Der IMAP-Abruf liest ungelesene Mails und
+   setzt danach `\Seen`. **Entscheidung:** Der Abruf darf den Gelesen-Status nicht ändern. Abruf
+   mit `BODY.PEEK`, verarbeitete Mails per UID in der eigenen Datenbank merken, Test dafür.
+   Meilenstein M14 in `docs/ROADMAP.md`.
+3. **Rechnungsprüfung.** Vorher: Beträge per Muster (Regex) aus dem Text, nur `betrag`
+   extrahiert. **Entscheidung:** `invoice_totals` stützt sich auf die extrahierten Felder; dazu
+   die Gegenprobe, dass jeder extrahierte Betrag in Formatvarianten im Text vorkommt, sonst
+   „nicht prüfbar“. Meilenstein M21 in `docs/ROADMAP.md`.
 
 ## 8. Offene Fragen
 
-- Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M15)
+- Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?
 - Welches Bildmodell als Standard; Kostenrahmen für Bilder je Monat
   (`IMAGE_COST_PER_IMAGE_EUR=0.05` ist eine Annahme, `docs/ROADMAP_social.md`).
-- Die drei Widersprüche in Abschnitt 7.

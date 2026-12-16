@@ -8,8 +8,9 @@ Stand: 16.12.2026 (nach PR #49). Wird nach jedem Meilenstein aktualisiert. Entsc
 - Das Social-Media-Modul ist pilotreif: alle Meilensteine aus `docs/ROADMAP_pilot.md` (P1–P8)
   sind gemergt. Ob der Pilot-Server schon läuft, steht nicht im Repository.
 - Der Posteingang ist als Demo fertig (M0–M12) und im Pilot ausgeschaltet. Für den Echtbetrieb ist
-  eine neue Ausbaustufe geplant (M13–M20), noch nicht begonnen.
-- Drei Widersprüche zwischen Planung und Repository sind offen (unten).
+  eine neue Ausbaustufe geplant (M13–M21), noch nicht begonnen.
+- Drei Widersprüche zwischen Planung und Repository hat der Product Owner am 16.12.2026
+  entschieden (unten); der Social-Pilot nutzt OpenAI für Text und Bilder.
 
 ## Fertig
 
@@ -30,9 +31,10 @@ Tests laut PR #49: 1486, grün.
 - U8 – Usability-Test mit mindestens einer Person, die die App nicht kennt (Feinschliff erledigt,
   Test fehlt)
 - B11 – Medienbibliothek (neu aus der Planung)
-- M13–M20 – Ausbaustufe Echtbetrieb Posteingang (neu aus der Planung): Bedrock EU, mehrere
-  Postfächer, ggf. Microsoft-365-OAuth, Gesundheits-Vorfilter, Pseudonymisierung, Überblick mit
-  Kategorie und Relevanz, Tagesübersicht, Rechnungsfelder (M20 vorbehaltlich Entscheidung)
+- M13–M21 – Ausbaustufe Echtbetrieb Posteingang (neu aus der Planung): Bedrock EU, Mailabruf
+  ohne Änderung am Postfach (M14), mehrere Postfächer, ggf. Microsoft-365-OAuth,
+  Gesundheits-Vorfilter, Pseudonymisierung, Überblick mit Kategorie und Relevanz,
+  Tagesübersicht, Rechnungsprüfung auf extrahierten Feldern (M21)
 
 **Offene Punkte aus den Roadmaps** (Auswahl, vollständig in den Dateien)
 
@@ -57,16 +59,14 @@ Planungsstand und Repository wichen ab, das Repository gilt (Einzelheiten:
 - Neuere Evaluation mit OpenAI: Fakten 100 %, Gesundheitsversprechen 15/15, Personen 8/8.
 - Fake-Anbieter: im Produktivbetrieb gesperrt statt nur angezeigt; die Anzeige bleibt offen.
 
+Am 16.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7):
+
+- Social-Pilot: OpenAI für Text und Bilder, ein Anbieter; die OpenAI-Evaluation bleibt die
+  Referenz. `.env.production.example` und `docs/DEPLOYMENT.md` sind angepasst.
+- Der Mailabruf ändert den Gelesen-Status im Original-Postfach nicht (M14).
+- Die Rechnungsprüfung nutzt extrahierte Felder plus Gegenprobe im Text (M21).
+
 ## Offene Fragen
-
-**Widersprüche, bitte entscheiden** (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7)
-
-1. KI-Anbieter für Texte im Social-Pilot: OpenAI (Planung) oder Anthropic direkt
-   (`.env.production.example`)?
-2. IMAP setzt abgerufene Mails im Original-Postfach auf „gelesen“. Soll das Tool den
-   Gelesen-Status unangetastet lassen?
-3. Rechnungsprüfung: Beträge per Muster aus dem Text (heute) oder nur aus extrahierten Feldern
-   (Planung, M20)?
 
 **Fragen an den Kunden**
 

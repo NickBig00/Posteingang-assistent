@@ -152,10 +152,14 @@ def test_production_example_file_is_complete_and_without_secrets() -> None:
     assert values["APP_ENV"] == "production"
     assert values["MODULES"] == "social"
     assert values["SESSION_COOKIE_SECURE"] == "1"
-    for secret in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY"):
-        assert values[secret] == ""
+    assert values["OPENAI_API_KEY"] == ""
+    # Pilot decision: one provider (OpenAI) for text and images.
+    assert values["LLM_PROVIDER"] == "openai"
+    assert values["IMAGE_PROVIDER"] == "openai"
+    assert values["LLM_MODEL"] == ""
+    assert "ANTHROPIC_API_KEY" not in values
     for name in VARIABLES:
-        if name not in {"IMAGE_GENERATION_ENABLED"}:
+        if name not in {"IMAGE_GENERATION_ENABLED", "ANTHROPIC_API_KEY"}:
             assert name in values, name
     assert ".invalid" in values["ALLOWED_HOSTS"]
 

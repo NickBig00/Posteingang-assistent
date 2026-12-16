@@ -125,7 +125,7 @@ Bewusste Vereinfachungen der Demo, die vor einem produktiven Einsatz gelöst wer
 
 Aus der Planung übernommen (`docs/ENTSCHEIDUNGEN.md`, Abschnitt 2). Der Posteingang ist im
 Pilot ausgeschaltet; diese Stufe beginnt erst nach dem Social-Media-Pilot. Vorher sind die
-offenen Fragen in `docs/ENTSCHEIDUNGEN.md` (Abschnitte 7 und 8) zu klären. `docs/SPEC.md` beschreibt
+offenen Fragen in `docs/ENTSCHEIDUNGEN.md` (Abschnitt 8) zu klären. `docs/SPEC.md` beschreibt
 diese Stufe noch nicht; Änderungen daran schlägt der jeweilige PR vor. Reihenfolge: erst der
 Schutz der Daten (Anbieter, Vorfilter, Pseudonymisierung), dann die Funktionen.
 
@@ -138,24 +138,40 @@ Schutz der Daten (Anbieter, Vorfilter, Pseudonymisierung), dann die Funktionen.
 
 **Akzeptanz:** Tests nur mit Fake/Stub; Start-Prüfung lehnt Nicht-EU-Regionen ab.
 
-## [ ] M14 – Mehrere Postfächer
+## [ ] M14 – Mailabruf ohne Änderung am Original-Postfach
+
+Entscheidung des Product Owners (Dezember 2026, `docs/ENTSCHEIDUNGEN.md` 2): Der Abruf darf den
+Gelesen-Status im Original-Postfach nicht ändern.
+
+- Abruf weiter mit `BODY.PEEK[]`; kein `STORE +FLAGS (\Seen)` mehr, keine anderen Flags,
+  kein Verschieben oder Löschen
+- Auswahl neuer Mails nicht mehr über `UNSEEN`, sondern über die UID: verarbeitete Mails werden
+  je Postfach mit `UIDVALIDITY` und UID in der eigenen Datenbank gemerkt (Alembic-Migration);
+  ändert sich `UIDVALIDITY`, verhindert der bestehende Inhalts-Hash Dubletten
+- Auch vom Nutzer bereits gelesene Mails werden abgerufen
+
+**Akzeptanz:** Test mit Stub-Client, dass der Abruf keinen `STORE`-Befehl sendet und nur
+`BODY.PEEK` nutzt; Test, dass eine bereits verarbeitete UID beim nächsten Lauf nicht erneut
+importiert wird und neue UIDs ankommen; Migration getestet.
+
+## [ ] M15 – Mehrere Postfächer
 
 - Abruf aus mehreren Postfächern (Start: Info, Fitness, Rechnung); Postfach als Merkmal jedes
   Eingangs, Filter in der Liste
 - Physio-, persönliche und private Postfächer sind ausgeschlossen
-- Das Postfach bleibt das Original (Umgang mit dem Gelesen-Status: `docs/ENTSCHEIDUNGEN.md` 7.2)
+- UID-Merker aus M14 je Postfach
 
-**Akzeptanz:** Tests für Abruf je Postfach, Zuordnung und dass nichts im Postfach gelöscht oder
-verschoben wird.
+**Akzeptanz:** Tests für Abruf je Postfach, Zuordnung und dass nichts im Postfach geändert,
+gelöscht oder verschoben wird.
 
-## [ ] M15 – OAuth-Anbindung Microsoft 365 (nur falls nötig)
+## [ ] M16 – OAuth-Anbindung Microsoft 365 (nur falls nötig)
 
 - Nur, wenn die Postfächer des Kunden bei Microsoft 365 liegen (dort kein IMAP mit Passwort)
 - Anmeldung per OAuth, Token nur auf dem Server, nie im Repository
 
 **Akzeptanz:** Tests mit Stub; Anleitung zur Einrichtung in `docs/DEPLOYMENT.md`.
 
-## [ ] M16 – Vorfilter Gesundheitsdaten vor jedem KI-Aufruf
+## [ ] M17 – Vorfilter Gesundheitsdaten vor jedem KI-Aufruf
 
 - Deterministische Prüfung vor jedem KI-Aufruf; Mails mit Gesundheitsbezug gehen nicht an die
   KI, sondern in die manuelle Bearbeitung
@@ -164,7 +180,7 @@ verschoben wird.
 
 **Akzeptanz:** Gelabelter synthetischer Testsatz; Test, dass bei Treffer kein KI-Aufruf erfolgt.
 
-## [ ] M17 – Pseudonymisierung als zweite Sicherung
+## [ ] M18 – Pseudonymisierung als zweite Sicherung
 
 - Muster per Regeln (z. B. Telefon, IBAN, E-Mail), Namen per lokalem Modell plus Abgleich mit der
   Mitgliederliste; Rückübersetzung nur in der Anwendung
@@ -172,7 +188,7 @@ verschoben wird.
 
 **Akzeptanz:** Bericht erzeugt; Tests, dass pseudonymisierte Daten an das LLM gehen.
 
-## [ ] M18 – Überblick: Kategorie und Relevanz
+## [ ] M19 – Überblick: Kategorie und Relevanz
 
 - Kategorie mit Unterkategorien (Vorschlag: Mitglieder, Finanzen, Lieferanten und Partner,
   Behörden und Versicherungen, Physio-Hinweis, Werbung und Newsletter, Sonstiges; endgültig mit
@@ -183,7 +199,7 @@ verschoben wird.
 
 **Akzeptanz:** Tests für die deterministische Dringlichkeit; Evaluation der Einstufung.
 
-## [ ] M19 – Tagesübersicht, Zuständigkeit und Korrekturen
+## [ ] M20 – Tagesübersicht, Zuständigkeit und Korrekturen
 
 - Tagesübersicht am Morgen über alle angebundenen Postfächer
 - Vorschlag der Zuständigkeit (Inhaber oder Büro)
@@ -191,15 +207,22 @@ verschoben wird.
 
 **Akzeptanz:** Zahlen stimmen mit der Liste überein (Tests); Korrekturen im Audit.
 
-## [ ] M20 – Rechnungsfelder extrahieren (vorbehaltlich Entscheidung)
+## [ ] M21 – Rechnungsprüfung auf extrahierten Feldern
 
-Nur nach Klärung von `docs/ENTSCHEIDUNGEN.md` 7.3.
+Entscheidung des Product Owners (Dezember 2026, `docs/ENTSCHEIDUNGEN.md` 2). Kann unabhängig von
+M13–M20 umgesetzt werden.
 
-- Profil extrahiert zusätzlich `netto`, `umsatzsteuer`, `steuersatz`, optional `positionen`
-- `invoice_totals` stützt sich nur auf extrahierte Felder (Rechnung bleibt deterministischer Code)
+- Profile (Fitness, Handwerk) extrahieren zusätzlich `netto`, `umsatzsteuer`, `steuersatz`,
+  optional `positionen` (Liste von Beträgen)
+- `invoice_totals` rechnet nur mit extrahierten Feldern (Positionen = Netto, Netto + Steuer =
+  Brutto, zulässiger Steuersatz); die Muster (`*_patterns`) im Profil entfallen
+- **Deterministische Gegenprobe:** Jeder extrahierte Betrag muss im ausgelesenen Text vorkommen,
+  mit Formatvarianten (z. B. `362,00`, `362.00`, `362`, `1.362,00`, `1362,00`, mit oder ohne
+  `€`/`EUR`). Fehlt einer, ist das Ergebnis „nicht prüfbar“ (Warnung) mit Nennung des Felds
+- Beträge bleiben deterministischer Code; die KI liefert nur die Felder
 
-**Akzeptanz:** Tests inkl. PDFs, bei denen Beschriftung und Betrag getrennt stehen; Evaluation
-unverändert oder besser.
+**Akzeptanz:** Tests für Formatvarianten, fehlenden Betrag im Text („nicht prüfbar“), PDFs mit
+getrennter Beschriftung und Betrag, XRechnung; Evaluation beider Profile unverändert oder besser.
 
 ### Später (ohne Meilenstein)
 
