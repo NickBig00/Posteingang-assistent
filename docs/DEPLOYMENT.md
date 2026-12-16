@@ -186,7 +186,11 @@ nano /srv/posteingang/.env.production
 ```
 
 Mindestens anpassen: `ALLOWED_HOSTS` (Subdomain), `BRAND_PROFILE=kunde`, `APP_TITLE`,
-`LLM_MODEL` und den API-Schlüssel (`ANTHROPIC_API_KEY` bzw. `OPENAI_API_KEY`).
+`LLM_MODEL` und `OPENAI_API_KEY`. Im Pilot ist OpenAI der einzige KI-Anbieter, für Text
+(`LLM_PROVIDER=openai`) und Bilder (`IMAGE_PROVIDER=openai`) mit demselben Schlüssel
+(`docs/ENTSCHEIDUNGEN.md`). Referenz für die Qualität ist die Evaluation
+`docs/evaluation/social_fitness_openai.md`; ein anderes Textmodell vor dem Wechsel damit erneut
+evaluieren.
 `DATABASE_URL`, `STORAGE_DIR` und `BRAND_PROFILES_DIR` setzt `docker-compose.yml` auf die
 Pfade im Container; die Werte in der Datei werden dafür überschrieben.
 
@@ -501,8 +505,8 @@ Kostenbremse in der App.
 
 ### Ausgabenlimit beim KI-Anbieter (Pflicht vor dem Pilotstart)
 
-Für **jeden** genutzten Anbieter (Text: `LLM_PROVIDER`, Bilder: `IMAGE_PROVIDER`) in dessen
-Konsole einrichten:
+Im Pilot ist das nur OpenAI (Text und Bilder). Für **jeden** genutzten Anbieter (Text:
+`LLM_PROVIDER`, Bilder: `IMAGE_PROVIDER`) in dessen Konsole einrichten:
 
 1. **Eigenes Projekt bzw. eigenen Workspace** für diesen Kunden anlegen und den API-Schlüssel
    dort erzeugen. Dann gelten Limit und Abrechnung nur für diese Installation.

@@ -118,3 +118,117 @@ Bewusste Vereinfachungen der Demo, die vor einem produktiven Einsatz gelöst wer
 - [x] **Anmeldung und CSRF-Schutz:** erledigt mit `docs/ROADMAP_pilot.md` P1 (Konten mit Rollen `admin`/`editor`, Argon2id, serverseitige Sitzungen, CSRF-Token, echte Benutzernamen in Review und Audit).
 - [x] **Migrationen:** erledigt mit `docs/ROADMAP_pilot.md` P2 (Alembic, `docs/MIGRATIONS.md`); Schemaänderungen brauchen kein Löschen der Datenbank mehr.
 - [ ] **PostgreSQL:** Die Unveränderlichkeit des Audit-Logs ist auf Datenbankebene nur für SQLite (Trigger) umgesetzt; für PostgreSQL braucht es ein Gegenstück (Trigger oder Rechteentzug für UPDATE/DELETE). Der Pilot läuft mit SQLite.
+
+---
+
+## Ausbaustufe Echtbetrieb Posteingang (Planung Dezember 2026, noch nicht begonnen)
+
+Aus der Planung übernommen (`docs/ENTSCHEIDUNGEN.md`, Abschnitt 2). Der Posteingang ist im
+Pilot ausgeschaltet; diese Stufe beginnt erst nach dem Social-Media-Pilot. Vorher sind die
+offenen Fragen in `docs/ENTSCHEIDUNGEN.md` (Abschnitt 8) zu klären. `docs/SPEC.md` beschreibt
+diese Stufe noch nicht; Änderungen daran schlägt der jeweilige PR vor. Reihenfolge: erst der
+Schutz der Daten (Anbieter, Vorfilter, Pseudonymisierung), dann die Funktionen.
+
+## [ ] M13 – KI-Anbieter für Echtbetrieb: Claude über AWS Bedrock (EU-Region)
+
+- Neuer Anbieter im LLM-Interface (`app/core/llm/`), wählbar per `LLM_PROVIDER`, Region per
+  Umgebungsvariable; nur EU-Regionen zulässig
+- Start-Prüfung: Posteingang mit Kundendaten nur mit diesem Anbieter
+- Fehlermeldungen und Audit wie bei den bestehenden Anbietern
+
+**Akzeptanz:** Tests nur mit Fake/Stub; Start-Prüfung lehnt Nicht-EU-Regionen ab.
+
+## [ ] M14 – Mailabruf ohne Änderung am Original-Postfach
+
+Entscheidung des Product Owners (Dezember 2026, `docs/ENTSCHEIDUNGEN.md` 2): Der Abruf darf den
+Gelesen-Status im Original-Postfach nicht ändern.
+
+- Abruf weiter mit `BODY.PEEK[]`; kein `STORE +FLAGS (\Seen)` mehr, keine anderen Flags,
+  kein Verschieben oder Löschen
+- Auswahl neuer Mails nicht mehr über `UNSEEN`, sondern über die UID: verarbeitete Mails werden
+  je Postfach mit `UIDVALIDITY` und UID in der eigenen Datenbank gemerkt (Alembic-Migration);
+  ändert sich `UIDVALIDITY`, verhindert der bestehende Inhalts-Hash Dubletten
+- Auch vom Nutzer bereits gelesene Mails werden abgerufen
+
+**Akzeptanz:** Test mit Stub-Client, dass der Abruf keinen `STORE`-Befehl sendet und nur
+`BODY.PEEK` nutzt; Test, dass eine bereits verarbeitete UID beim nächsten Lauf nicht erneut
+importiert wird und neue UIDs ankommen; Migration getestet.
+
+## [ ] M15 – Mehrere Postfächer
+
+- Abruf aus mehreren Postfächern (Start: Info, Fitness, Rechnung); Postfach als Merkmal jedes
+  Eingangs, Filter in der Liste
+- Physio-, persönliche und private Postfächer sind ausgeschlossen
+- UID-Merker aus M14 je Postfach
+
+**Akzeptanz:** Tests für Abruf je Postfach, Zuordnung und dass nichts im Postfach geändert,
+gelöscht oder verschoben wird.
+
+## [ ] M16 – OAuth-Anbindung Microsoft 365 (nur falls nötig)
+
+- Nur, wenn die Postfächer des Kunden bei Microsoft 365 liegen (dort kein IMAP mit Passwort)
+- Anmeldung per OAuth, Token nur auf dem Server, nie im Repository
+
+**Akzeptanz:** Tests mit Stub; Anleitung zur Einrichtung in `docs/DEPLOYMENT.md`.
+
+## [ ] M17 – Vorfilter Gesundheitsdaten vor jedem KI-Aufruf
+
+- Deterministische Prüfung vor jedem KI-Aufruf; Mails mit Gesundheitsbezug gehen nicht an die
+  KI, sondern in die manuelle Bearbeitung
+- Vorschlag „ins Physio-Postfach verschieben“ (ausgeführt nur nach Freigabe durch einen Menschen)
+- Audit-Eintrag ohne Inhalt
+
+**Akzeptanz:** Gelabelter synthetischer Testsatz; Test, dass bei Treffer kein KI-Aufruf erfolgt.
+
+## [ ] M18 – Pseudonymisierung als zweite Sicherung
+
+- Muster per Regeln (z. B. Telefon, IBAN, E-Mail), Namen per lokalem Modell plus Abgleich mit der
+  Mitgliederliste; Rückübersetzung nur in der Anwendung
+- Eigene Evaluation (Erkennungsrate, Fehlalarme) mit Bericht unter `docs/evaluation/`
+
+**Akzeptanz:** Bericht erzeugt; Tests, dass pseudonymisierte Daten an das LLM gehen.
+
+## [ ] M19 – Überblick: Kategorie und Relevanz
+
+- Kategorie mit Unterkategorien (Vorschlag: Mitglieder, Finanzen, Lieferanten und Partner,
+  Behörden und Versicherungen, Physio-Hinweis, Werbung und Newsletter, Sonstiges; endgültig mit
+  der Büro-Mitarbeiterin festlegen)
+- Relevanz: heute / diese Woche / nur Info / unwichtig; harte Dringlichkeit (Fristen, Mahnungen)
+  per Code, die KI nur Kategorie und Ton
+- Werbung in eigener Ansicht; nichts wird ohne menschliche Zustimmung gelöscht oder verschoben
+
+**Akzeptanz:** Tests für die deterministische Dringlichkeit; Evaluation der Einstufung.
+
+## [ ] M20 – Tagesübersicht, Zuständigkeit und Korrekturen
+
+- Tagesübersicht am Morgen über alle angebundenen Postfächer
+- Vorschlag der Zuständigkeit (Inhaber oder Büro)
+- Korrekturen der Einstufung speichern und für Verbesserungen auswerten
+
+**Akzeptanz:** Zahlen stimmen mit der Liste überein (Tests); Korrekturen im Audit.
+
+## [ ] M21 – Rechnungsprüfung auf extrahierten Feldern
+
+Entscheidung des Product Owners (Dezember 2026, `docs/ENTSCHEIDUNGEN.md` 2). Kann unabhängig von
+M13–M20 umgesetzt werden.
+
+- Profile (Fitness, Handwerk) extrahieren zusätzlich `netto`, `umsatzsteuer`, `steuersatz`,
+  optional `positionen` (Liste von Beträgen)
+- `invoice_totals` rechnet nur mit extrahierten Feldern (Positionen = Netto, Netto + Steuer =
+  Brutto, zulässiger Steuersatz); die Muster (`*_patterns`) im Profil entfallen
+- **Deterministische Gegenprobe:** Jeder extrahierte Betrag muss im ausgelesenen Text vorkommen,
+  mit Formatvarianten (z. B. `362,00`, `362.00`, `362`, `1.362,00`, `1362,00`, mit oder ohne
+  `€`/`EUR`). Fehlt einer, ist das Ergebnis „nicht prüfbar“ (Warnung) mit Nennung des Felds
+- Beträge bleiben deterministischer Code; die KI liefert nur die Felder
+
+**Akzeptanz:** Tests für Formatvarianten, fehlenden Betrag im Text („nicht prüfbar“), PDFs mit
+getrennter Beschriftung und Betrag, XRechnung; Evaluation beider Profile unverändert oder besser.
+
+### Später (ohne Meilenstein)
+
+- Senden aus dem Tool
+- Postfach aufräumen
+- Mailverläufe
+- Physio-Postfach mit zusätzlicher Absicherung (Gesundheitsdaten, Schweigepflicht)
+- Persönliche geschäftliche Postfächer, nur mit ausdrücklicher Zustimmung der Betroffenen
+- OCR für Bild-Anhänge in E-Mails (Annahme aus PR #16)
