@@ -125,7 +125,7 @@ Bewusste Vereinfachungen der Demo, die vor einem produktiven Einsatz gelöst wer
 
 Aus der Planung übernommen (`docs/ENTSCHEIDUNGEN.md`, Abschnitt 2). Der Posteingang ist im
 Pilot ausgeschaltet; diese Stufe beginnt erst nach dem Social-Media-Pilot. Vorher sind die
-offenen Fragen in `docs/ENTSCHEIDUNGEN.md` (Abschnitt 8) zu klären. `docs/SPEC.md` beschreibt
+offenen Fragen in `docs/ENTSCHEIDUNGEN.md` (Abschnitt 9) zu klären. `docs/SPEC.md` beschreibt
 diese Stufe noch nicht; Änderungen daran schlägt der jeweilige PR vor. Reihenfolge: erst der
 Schutz der Daten (Anbieter, Vorfilter, Pseudonymisierung), dann die Funktionen.
 
