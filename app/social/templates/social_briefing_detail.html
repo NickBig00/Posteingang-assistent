@@ -31,11 +31,12 @@
     </details>
   </div>
   <details class="mt-3" id="briefing">
-    <summary class="cursor-pointer text-sm font-medium text-brand-text">Briefing anzeigen <span class="font-normal text-ink-subtle">(Stichpunkte, Fakten, Kanäle)</span></summary>
+    <summary class="cursor-pointer text-sm font-medium text-brand-text">Briefing anzeigen <span class="font-normal text-ink-subtle">(Stichpunkte, Fakten, Handlungsaufforderung, Kanäle)</span></summary>
     <div class="mt-3 grid gap-4 rounded-xl border border-line bg-surface p-4 sm:grid-cols-2">
       <dl class="dl-grid">
         {% for key, value in facts.items() %}<dt>{{ fact_labels[key] }}</dt><dd class="font-medium">{{ value }}</dd>{% endfor %}
         {% if briefing.desired_date %}<dt>Wunschtermin</dt><dd>{{ briefing.desired_date.strftime("%d.%m.%Y") }}</dd>{% endif %}
+        {% if briefing.call_to_action %}<dt>Handlungsaufforderung</dt><dd>{{ briefing.call_to_action }}</dd>{% endif %}
         <dt>Kanäle</dt><dd>{% for c in briefing.channels %}{{ channel_labels.get(c, c) }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
         <dt>Erstellt</dt><dd>{{ briefing.created_at.strftime("%d.%m.%Y %H:%M") }} von {{ briefing.created_by }}</dd>
       </dl>

@@ -351,6 +351,11 @@ def _form_context(
         required.add("zeitraum_bis")
     if channels is None:
         channels = [c.value for c in config.brand.channels(area_key)]
+    # Calls to action of the area; a choice from another area falls back to the default.
+    calls_to_action = config.brand.calls_to_action(area_key)
+    call_to_action = values.get("call_to_action") or ""
+    if call_to_action not in calls_to_action:
+        call_to_action = calls_to_action[0]
     text_facts = [
         (key, FACT_LABELS[key], TEXT_FACT_PLACEHOLDERS[key], TEXT_FACT_MAX[key])
         for key in occasion.form_facts
@@ -359,7 +364,9 @@ def _form_context(
     return {
         "config": config,
         "text_facts": text_facts,
-        "values": values | {"area": area_key, "occasion_type": occasion_key},
+        "values": values
+        | {"area": area_key, "occasion_type": occasion_key, "call_to_action": call_to_action},
+        "calls_to_action": calls_to_action,
         "area": config.brand.area(area_key),
         "occasion": occasion,
         "required": required,
