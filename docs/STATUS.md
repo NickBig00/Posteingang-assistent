@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 16.12.2026 (nach PR #49). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 17.12.2026 (nach PR #50, Entscheidung KI-Bilder im Pilot). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -66,6 +66,12 @@ Am 16.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7):
 - Der Mailabruf ändert den Gelesen-Status im Original-Postfach nicht (M14).
 - Die Rechnungsprüfung nutzt extrahierte Felder plus Gegenprobe im Text (M21).
 
+Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
+
+- KI-Bilder sind im Social-Pilot von Anfang an eingeschaltet. Vorschlag für Modell und
+  Kostenbremse: `gpt-image-2`, 2 Varianten, höchstens 10 Aufrufe am Tag (etwa 30 € im Monat),
+  im Smoke-Test zu bestätigen.
+
 ## Offene Fragen
 
 **Fragen an den Kunden**
@@ -74,7 +80,7 @@ Am 16.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7):
 - Kategorien und Zuständigkeiten mit der Büro-Mitarbeiterin abstimmen
 - Separate Physio-Adresse konsequent für Patientenkommunikation?
 - Post von Krankenkassen oder Abrechnungsstellen im Rechnungspostfach?
-- Standard-Bildmodell und Kostenrahmen für Bilder je Monat
+- Standard-Bildmodell und Kostenrahmen für Bilder je Monat (Vorschlag: `docs/ENTSCHEIDUNGEN.md` 8.1)
 
 **Offene Entscheidungen aus den Roadmaps**
 

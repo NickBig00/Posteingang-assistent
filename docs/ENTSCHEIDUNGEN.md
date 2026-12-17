@@ -14,7 +14,7 @@ Regeln für diese Datei:
 - Keine echten Personennamen, Zugangsdaten oder Kundendaten in diesem Repository.
 
 Kennzeichnung: **umgesetzt** (mit Fundstelle), **offen** (mit Meilenstein), **geändert** (Repo
-weicht vom Planungsstand ab, Repo gilt), **entschieden** (Widerspruch, den der Product Owner am 16.12.2026 entschieden hat, Abschnitt 7).
+weicht vom Planungsstand ab, Repo gilt), **entschieden** (Widerspruch, den der Product Owner am 16.12.2026 entschieden hat, Abschnitt 7; spätere Entscheidungen in Abschnitt 8).
 
 Rollen beim Pilotkunden: **Inhaber** und **Büro-Mitarbeiterin** (arbeitet hauptsächlich mit dem
 System). Im System sind beide Konten mit der Rolle `editor`; `admin` ist der Betreiber
@@ -61,7 +61,7 @@ private):
 - Pseudonymisierung als zweite Sicherung (Muster per Regeln, Namen per lokalem Modell plus
   Abgleich mit Mitgliederliste), mit eigener Evaluation. **Offen:** M18.
 - Prüfen, ob im Rechnungspostfach Post von Krankenkassen oder Abrechnungsstellen landet.
-  **Offen:** Frage an den Kunden (Abschnitt 8).
+  **Offen:** Frage an den Kunden (Abschnitt 9).
 
 **Überblick bei ca. 50 Mails pro Tag über mehrere Postfächer** (größter Hebel, vor
 Antwortentwürfen):
@@ -75,7 +75,7 @@ Antwortentwürfen):
 - Nichts wird gelöscht oder verschoben ohne menschliche Zustimmung; Werbung nur in eigener
   Ansicht. **Offen:** M19/M20 (Grundsatz „Mensch in der Schleife“ gilt schon, `CLAUDE.md`).
 - Korrekturen der Einstufung werden gespeichert und für Verbesserungen ausgewertet. **Offen:** M20.
-- Kategorien werden mit der Büro-Mitarbeiterin festgelegt. **Offen:** Frage (Abschnitt 8).
+- Kategorien werden mit der Büro-Mitarbeiterin festgelegt. **Offen:** Frage (Abschnitt 9).
 
 **Weitere Entscheidungen:**
 
@@ -90,7 +90,7 @@ Antwortentwürfen):
 - Senden aus dem Tool, Postfach aufräumen und Mailverläufe: spätere Meilensteine. **Offen:**
   `docs/ROADMAP.md`, „Später“.
 - Bei Microsoft 365 ist IMAP mit Passwort nicht möglich, eine OAuth-Anbindung ist nötig.
-  **Offen:** M16, nur falls die Postfächer bei Microsoft 365 liegen (Frage in Abschnitt 8).
+  **Offen:** M16, nur falls die Postfächer bei Microsoft 365 liegen (Frage in Abschnitt 9).
 - KI im Echtbetrieb mit Kundendaten: **Claude über AWS Bedrock in einer EU-Region** (laut Planung
   bietet die direkte Anthropic-API keine EU-Verarbeitung). **Offen:** M13 (heute gibt es die
   Anbieter `fake`, `anthropic` und `openai`). `docs/SPEC.md` §5 und §11 nennen den Anbieter noch
@@ -104,7 +104,7 @@ Antwortentwürfen):
   kopieren“, JPEG-Download und den Vermerk „eingeplant (extern)“ auf Status `scheduled`.
   **Umgesetzt** (U4, PR #25/#26; SPEC_social §12; `docs/KURZANLEITUNG_SOCIAL.md`).
 - KI-Bilder optional (OpenAI), standardmäßig aus, Schutzregeln laut SPEC_social §13.5.
-  **Umgesetzt** (B1–B9). **Geändert:** Hinweise zu Bildern werden nur aufgelistet und müssen nicht
+  **Umgesetzt** (B1–B9). Im Social-Pilot von Anfang an eingeschaltet (Abschnitt 8.1). **Geändert:** Hinweise zu Bildern werden nur aufgelistet und müssen nicht
   bestätigt werden; nur ein Mitgliedername im Bild-Prompt braucht die Einwilligung (PR #37,
   November 2026).
 - **Geändert:** „Text kommt nur über Vorlagen ins Bild“ gilt nicht mehr. Das Bildmodell darf Text
@@ -189,11 +189,37 @@ entschieden.
    die Gegenprobe, dass jeder extrahierte Betrag in Formatvarianten im Text vorkommt, sonst
    „nicht prüfbar“. Meilenstein M21 in `docs/ROADMAP.md`.
 
-## 8. Offene Fragen
+## 8. Entscheidungen ab 17.12.2026
+
+1. **KI-Bilder im Social-Pilot von Anfang an (17.12.2026).** Vorher: KI-Bilder erst nach einer
+   Freigabe durch den Kunden einschalten (`docs/DEPLOYMENT.md`, Kostenbremse). **Entscheidung
+   des Product Owners:** KI-Bilder sind beim Pilotkunden ab dem Start eingeschaltet
+   (`IMAGE_GENERATION_ENABLED=true`, `IMAGE_PROVIDER=openai`, derselbe Schlüssel wie für Text).
+   Die Schutzregeln (SPEC_social §13.5), die Kennzeichnung „KI-generiert“ und die Freigabe jedes
+   Beitrags durch einen Menschen gelten unverändert. Code ändert sich dadurch nicht.
+
+   **Annahmen (Vorschlag, im Smoke-Test zu bestätigen, keine Entscheidung):**
+
+   | Einstellung | Wert | Begründung |
+   |---|---|---|
+   | `IMAGE_MODEL` | `gpt-image-2` | unterstützt die Parameter, die der Anbieter-Code sendet (`quality=medium`, Größen 1024×1024 und 1024×1536); die Preise der neueren Varianten 2.5 und 2.6 sind gleich, ihre Parameter weichen teils ab. Vor dem Start mit `python -m app.cli image-models` prüfen, ob das Konto es anbietet |
+   | `IMAGE_VARIANTS` | `2` | spart ein Drittel gegenüber 3 |
+   | `IMAGE_MAX_PER_POST` | `3` | Empfehlung aus `docs/DEPLOYMENT.md` |
+   | `IMAGE_MAX_PER_DAY` | `10` | ein kleiner Betrieb plant wenige Beiträge pro Woche |
+   | `IMAGE_COST_PER_IMAGE_EUR` | `0.05` | grobe Schätzung für mittlere Qualität; mit der ersten Monatsrechnung abgleichen |
+   | Ausgabenlimit beim Anbieter | 50 € pro Monat, Warnungen bei 50 % und 80 % | liegt über der Bildbremse, damit die App zuerst bremst |
+
+   Obergrenze für Bilder pro Monat nach der Formel in `docs/DEPLOYMENT.md`:
+   10 × 30 × 2 × 0,05 € = 30 €. Voraussetzung beim Anbieter: Die Organisation muss für die
+   Bildmodelle verifiziert sein; vorher meldet die App beim Erzeugen den Grund des Anbieters, und
+   eigene Fotos oder Info-Grafiken gehen weiter.
+
+## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?
-- Welches Bildmodell als Standard; Kostenrahmen für Bilder je Monat
-  (`IMAGE_COST_PER_IMAGE_EUR=0.05` ist eine Annahme, `docs/ROADMAP_social.md`).
+- Bildmodell und Kostenrahmen für Bilder je Monat: Vorschlag in Abschnitt 8.1
+  (`gpt-image-2`, höchstens etwa 30 € im Monat); mit dem Kunden bestätigen und nach der ersten
+  Monatsrechnung `IMAGE_COST_PER_IMAGE_EUR` anpassen (`docs/ROADMAP_social.md`).

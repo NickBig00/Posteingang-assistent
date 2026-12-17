@@ -525,9 +525,9 @@ In `.env.production` (Neustart nötig, Werte sichtbar unter **Einstellungen**):
 
 | Variable | Bedeutung | Pilot-Empfehlung |
 |---|---|---|
-| `IMAGE_GENERATION_ENABLED` | KI-Bilder überhaupt erlauben | erst `false`, nach Freigabe durch den Kunden `true` |
+| `IMAGE_GENERATION_ENABLED` | KI-Bilder überhaupt erlauben | im Social-Pilot von Anfang an `true` (`docs/ENTSCHEIDUNGEN.md` 8.1); sonst erst nach Freigabe durch den Kunden |
 | `IMAGE_MAX_PER_POST` | Aufrufe (Erzeugen und Bearbeiten) je Briefing | `3` |
-| `IMAGE_MAX_PER_DAY` | Aufrufe aller Briefings in 24 Stunden | `20` |
+| `IMAGE_MAX_PER_DAY` | Aufrufe aller Briefings in 24 Stunden | `10` bis `20` (Pilot: `10`) |
 | `IMAGE_VARIANTS` | Varianten je Aufruf (2–3) | `2` spart ein Drittel |
 | `IMAGE_COST_PER_IMAGE_EUR` | Schätzung je Bild für Audit und Kennzahlen | aktuelle Preisliste des Anbieters |
 | `LLM_COST_PER_CALL_EUR` | Schätzung je Text-KI-Aufruf für die Kennzahlen | aus der ersten Monatsrechnung ableiten |
