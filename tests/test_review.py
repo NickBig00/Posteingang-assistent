@@ -268,7 +268,7 @@ def test_full_ui_flow_load_review_approve_execute(
     assert AI_LABEL in detail.text
     audit = client.get(f"/items/{item_id}/audit")
     assert audit.status_code == 200
-    assert "classify_v1" in audit.text and "extract_v2" in audit.text and "draft_v1" in audit.text
+    assert "classify_v3" in audit.text and "extract_v2" in audit.text and "draft_v1" in audit.text
     assert re.search(r"Eingabe-Hash: [0-9a-f]{64}", audit.text)
 
     edited = "Guten Tag,\n\nwir bestätigen Ihre Kündigung.\n\nIhr FitDemo-Team"

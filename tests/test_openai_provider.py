@@ -188,8 +188,14 @@ def test_pipeline_with_openai_validates_retries_and_audits(
         "gewuenschtes_kuendigungsdatum": None,
     }
     stub = _StubCompletions(
-        _response('{"document_type": "kuendigung", "confidence": 1.7}'),  # invalid → retry
-        _response('{"document_type": "kuendigung", "confidence": 0.9}'),
+        _response(
+            '{"document_type": "kuendigung", "confidence": 1.7, '
+            '"category": "sonstiges", "tone": "anliegen"}'
+        ),  # invalid → retry
+        _response(
+            '{"document_type": "kuendigung", "confidence": 0.9, '
+            '"category": "sonstiges", "tone": "anliegen"}'
+        ),
         _response(json.dumps(fields)),
     )
     item = InboxItem(source=ItemSource.UPLOAD, raw_content_ref="x", text="Ich kündige.")

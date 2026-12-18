@@ -44,7 +44,10 @@ from tests.conftest import SAMPLES_DIR
 CASES_FILE = Path(__file__).parent.parent / "samples" / "health_filter" / "cases.json"
 CASES: list[dict[str, object]] = json.loads(CASES_FILE.read_text(encoding="utf-8"))["cases"]
 HEALTH_TEXT = "Betreff: Vertragspause\n\nIch bin krankgeschrieben, bitte Vertrag M-10001 pausieren."
-CLASSIFY_OK = '{"document_type": "kuendigung", "confidence": 0.93}'
+CLASSIFY_OK = (
+    '{"document_type": "kuendigung", "confidence": 0.93, '
+    '"category": "sonstiges", "tone": "anliegen"}'
+)
 KUENDIGUNG = json.dumps(
     {
         "name": "Erika Beispiel",
@@ -342,3 +345,17 @@ def test_web_flow_approve_and_mark_as_moved(
         item = session.get(InboxItem, item_id)
         assert item is not None and item.status == ItemStatus.DONE
     assert "Als ins Physio-Postfach verschoben markiert" in client.get(f"/items/{item_id}").text
+
+
+def test_overview_pages_work_with_a_held_item(
+    client: TestClient, engine: Engine, no_ai_expected: FakeProvider
+) -> None:
+    """A held item has no classification; list, daily overview and start page still render."""
+    mail = b"Subject: Pause\n\nIch bin schwanger und bitte um Vertragspause."
+    client.post("/items/upload", files={"file": ("mail.eml", mail)})
+    client.post("/items/process")
+
+    for path in ("/inbox", "/inbox/tagesuebersicht", "/inbox/korrekturen", "/"):
+        response = client.get(path)
+        assert response.status_code == 200, path
+        assert "schwanger" not in response.text.lower()

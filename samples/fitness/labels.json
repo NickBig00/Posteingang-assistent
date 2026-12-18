@@ -12,6 +12,10 @@
         "eingangsdatum": "2026-09-14",
         "gewuenschtes_kuendigungsdatum": "2026-10-31"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -24,6 +28,10 @@
         "eingangsdatum": "2026-09-21",
         "gewuenschtes_kuendigungsdatum": null
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "Kein konkretes Datum: 'zum nächstmöglichen Zeitpunkt'."
     },
@@ -36,6 +44,10 @@
         "eingangsdatum": "2026-09-25",
         "gewuenschtes_kuendigungsdatum": "2026-11-30"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Mitgliedsnummer fehlt."
     },
@@ -48,6 +60,10 @@
         "eingangsdatum": "2026-10-02",
         "gewuenschtes_kuendigungsdatum": null
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Unklare Kündigung: Wunsch, den Vertrag zu beenden, ohne das Wort 'kündigen'."
     },
@@ -60,6 +76,10 @@
         "eingangsdatum": "2026-09-20",
         "gewuenschtes_kuendigungsdatum": "2026-12-31"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "Brief als PDF; Eingangsdatum = Briefdatum."
     },
@@ -72,6 +92,10 @@
         "eingangsdatum": "2026-09-18",
         "gewuenschtes_kuendigungsdatum": "2026-12-31"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Inhalt steht nur im PDF-Anhang."
     },
@@ -84,6 +108,10 @@
         "eingangsdatum": "2026-09-30",
         "gewuenschtes_kuendigungsdatum": "2026-10-31"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "Grenzfall Kündigungsfrist: Eingang genau einen Monat vor Wunschtermin."
     },
@@ -96,6 +124,10 @@
         "eingangsdatum": "2026-10-05",
         "gewuenschtes_kuendigungsdatum": "2026-11-30"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Mischform: Kündigung plus Frage zur letzten Abbuchung."
     },
@@ -108,6 +140,10 @@
         "wunschtermin": "2026-10-20",
         "interesse": "Krafttraining"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -120,6 +156,10 @@
         "wunschtermin": null,
         "interesse": "Kurse"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Relativer Wunschtermin ('nächsten Samstag') wird nicht als Datum erwartet; Rückruf ausdrücklich per Telefon gewünscht."
     },
@@ -132,6 +172,10 @@
         "wunschtermin": "2026-10-24",
         "interesse": "Yoga"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Ausdruck Kontaktformular, Kontaktangabe fehlt."
     },
@@ -144,6 +188,10 @@
         "wunschtermin": "2026-10-15",
         "interesse": "Ausdauertraining"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Mischform: Probetraining plus Frage nach Preisen."
     },
@@ -156,6 +204,10 @@
         "wunschtermin": null,
         "interesse": null
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "Sehr kurze Anfrage ohne Termin und Interesse."
     },
@@ -169,6 +221,10 @@
         "zeitraum_bis": "2027-01-31",
         "grund_kategorie": "beruflich"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "vertragspause",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -182,6 +238,10 @@
         "zeitraum_bis": "2026-12-31",
         "grund_kategorie": "reise"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "vertragspause",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -195,6 +255,10 @@
         "zeitraum_bis": "2027-06-30",
         "grund_kategorie": "reise"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "vertragspause",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Zeitraum von 8 Monaten überschreitet voraussichtlich die Maximaldauer."
     },
@@ -208,6 +272,10 @@
         "zeitraum_bis": null,
         "grund_kategorie": "sonstiges"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "vertragspause",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Zeitraum unklar ('ab nächsten Monat für eine Weile')."
     },
@@ -221,6 +289,10 @@
         "zeitraum_bis": "2027-02-28",
         "grund_kategorie": "beruflich"
       },
+      "expected_category": "mitglieder",
+      "expected_subcategory": "vertragspause",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Mitgliedsnummer fehlt."
     },
@@ -232,8 +304,19 @@
         "rechnungsnummer": "RE-2026-0815",
         "rechnungsdatum": "2026-09-10",
         "betrag": "499.80",
+        "netto": "420.00",
+        "umsatzsteuer": "79.80",
+        "steuersatz": "19.00",
+        "positionen": [
+          "300.00",
+          "120.00"
+        ],
         "e_rechnung": false
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -245,8 +328,19 @@
         "rechnungsnummer": "BB-2026-09-77",
         "rechnungsdatum": "2026-09-30",
         "betrag": "1428.00",
+        "netto": "1200.00",
+        "umsatzsteuer": "228.00",
+        "steuersatz": "19.00",
+        "positionen": [
+          "1000.00",
+          "200.00"
+        ],
         "e_rechnung": false
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -258,8 +352,19 @@
         "rechnungsnummer": "SE-55012",
         "rechnungsdatum": "2026-09-17",
         "betrag": "416.50",
+        "netto": "350.00",
+        "umsatzsteuer": "66.50",
+        "steuersatz": "19.00",
+        "positionen": [
+          "200.00",
+          "100.00"
+        ],
         "e_rechnung": false
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Summen nicht plausibel: Positionen ergeben 300.00, Netto ausgewiesen 350.00."
     },
@@ -271,8 +376,19 @@
         "rechnungsnummer": "GW-2026-117",
         "rechnungsdatum": "2026-09-22",
         "betrag": "535.50",
+        "netto": "450.00",
+        "umsatzsteuer": "85.50",
+        "steuersatz": "19.00",
+        "positionen": [
+          "360.00",
+          "90.00"
+        ],
         "e_rechnung": false
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "Rechnung als PDF-Anhang einer E-Mail."
     },
@@ -284,8 +400,18 @@
         "rechnungsnummer": "HT-2026-0042",
         "rechnungsdatum": "2026-10-01",
         "betrag": "297.50",
+        "netto": "250.00",
+        "umsatzsteuer": "47.50",
+        "steuersatz": null,
+        "positionen": [
+          "250.00"
+        ],
         "e_rechnung": true
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "E-Rechnung im XRechnung-Format (XML-Anhang)."
     },
@@ -297,8 +423,18 @@
         "rechnungsnummer": null,
         "rechnungsdatum": "2026-10-04",
         "betrag": "178.50",
+        "netto": "150.00",
+        "umsatzsteuer": "28.50",
+        "steuersatz": "19.00",
+        "positionen": [
+          "150.00"
+        ],
         "e_rechnung": false
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Pflichtangabe Rechnungsnummer fehlt."
     },
@@ -306,6 +442,10 @@
       "file": "025_sonstiges_lob.eml",
       "expected_type": "sonstiges",
       "expected_fields": {},
+      "expected_category": "mitglieder",
+      "expected_subcategory": "lob_kritik",
+      "expected_tone": "info",
+      "expected_relevance": "info",
       "difficulty": "normal",
       "notes": ""
     },
@@ -313,6 +453,10 @@
       "file": "026_sonstiges_newsletter.eml",
       "expected_type": "sonstiges",
       "expected_fields": {},
+      "expected_category": "werbung_newsletter",
+      "expected_subcategory": "newsletter",
+      "expected_tone": "werbung",
+      "expected_relevance": "unwichtig",
       "difficulty": "normal",
       "notes": "Werbe-Newsletter eines Lieferanten, keine Rechnung."
     },
@@ -320,6 +464,10 @@
       "file": "027_sonstiges_oeffnungszeiten.eml",
       "expected_type": "sonstiges",
       "expected_fields": {},
+      "expected_category": "mitglieder",
+      "expected_subcategory": "frage",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "Frage nach Öffnungszeiten und Parkplätzen."
     }

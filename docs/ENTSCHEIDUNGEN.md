@@ -84,7 +84,7 @@ Antwortentwürfen):
   `positionen`; `invoice_totals` stützt sich nur auf extrahierte Felder (Befund: echte PDFs trennen
   Beschriftung und Betrag). Dazu eine deterministische Gegenprobe: Jeder extrahierte Betrag muss
   im ausgelesenen Text vorkommen (Formatvarianten wie `362,00` / `362.00` berücksichtigen), sonst
-  Hinweis „nicht prüfbar“. **Entschieden (7.3)**, **offen:** M21.
+  Hinweis „nicht prüfbar“. **Entschieden (7.3)**, **umgesetzt:** M21 (8.11).
 - OCR für Scans per Vision-Modell über das LLM-Interface. **Umgesetzt** (PR #16,
   `prompts/ocr_v1.md`). `docs/SPEC.md` §11 führt OCR noch als offene Entscheidung (Vorschlag in
   `docs/STATUS.md`). Bild-Anhänge in E-Mails werden noch nicht per OCR gelesen (Annahme aus PR #16).
@@ -300,10 +300,10 @@ entschieden.
    (`app/inbox/health_filter.py`, Version `health_filter_v1`). Bei einem Treffer gibt es keinen
    KI-Aufruf: kein Typ, keine Felder, kein Entwurf. Der Eingang geht in die manuelle Prüfung mit
    dem Vorschlag „Ins Physio-Postfach verschieben“, den ein Mensch freigeben oder verwerfen muss.
-   Jede Prüfung erzeugt einen Audit-Eintrag ohne Inhalt. Keine Migration nötig. Der Abschnitt
-   ist eine Annahme und wartet auf die Bestätigung des Product Owners (Datenschutz, PR zu M17).
+   Jede Prüfung erzeugt einen Audit-Eintrag ohne Inhalt. Keine Migration nötig. **Vom Product
+   Owner am 18.12.2026 freigegeben** (PR #57).
 
-   **Annahmen (konservativ, offen zur Bestätigung):**
+   **Vorgaben:**
 
    | Punkt | Annahme | Grund |
    |---|---|---|
@@ -320,6 +320,78 @@ entschieden.
    | Aufbewahrung | Eingänge mit Treffer folgen der normalen Aufbewahrungsfrist; sofortiges Löschen nach „verschoben“ ist nicht umgesetzt | Löschen ist nicht umkehrbar; offene Frage an den Product Owner |
    | Testsatz | `samples/health_filter/cases.json`: 35 Fälle mit Gesundheitsbezug, 27 ohne (davon 3 bewusst in Kauf genommene Fehlalarme) | Akzeptanz M17; Ergebnis v1: 35/35 erkannt, 0 unerwartete Fehlalarme |
 
+9. **Überblick mit Kategorie und Relevanz (M19, 18.12.2026, Annahmen, offen für den Product
+   Owner).** (Abschnitte 8.6 und 8.8 stehen in den offenen PRs zu M16 und M18.) Die KI schlägt
+   bei der Klassifizierung zusätzlich Kategorie, Unterkategorie und Ton vor (ein Aufruf,
+   Prompt `classify_v3`, Spalten in `classification`, Migration `0005`). Die Relevanz (Heute,
+   Diese Woche, Nur Info, Unwichtig) berechnet deterministischer Code beim Anzeigen
+   (`app/inbox/relevance.py`), damit eine Frist ohne Neuverarbeitung von „Diese Woche“ auf
+   „Heute“ rückt. Werbung und Newsletter stehen in einer eigenen Ansicht; nichts wird gelöscht
+   oder verschoben.
+
+   **Annahmen:**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | Kategorien | Vorschlag aus der Roadmap im Profil (`categories`), mit Unterkategorien; endgültig mit der Büro-Mitarbeiterin | Branche gehört in die Konfiguration, nicht in den Code (SPEC 4) |
+   | Ein KI-Aufruf | Kategorie und Ton kommen mit dem Dokumenttyp im selben Aufruf | kein zusätzlicher Datenfluss; Gesundheits-Vorfilter (M17) und Pseudonymisierung (M18) gelten damit automatisch |
+   | Ungültige Kategorie | unbekannte Kategorie oder Unterkategorie, fehlender Ton: Ausgabe ungültig, ein Retry, sonst manuelle Prüfung | Regel „nicht reparieren“ aus CLAUDE.md |
+   | Harte Dringlichkeit (Code) | Mahnung, Zahlungserinnerung, Inkasso, Mahnbescheid, „letzte Erinnerung“ → Heute; Frist (Datum nach „spätestens“, „fällig“, „Frist“, „zahlbar“, „bis zum“ mit Zahlungs-/Antwortbezug; „innerhalb von N Tagen“ ab Eingang) ≤ 1 Tag oder abgelaufen → Heute, ≤ 7 Tage → Diese Woche | Roadmap: Fristen und Mahnungen per Code |
+   | Notfall-Stichwörter | Profil-Liste `urgent_keywords` (Handwerk: Notfall, Rohrbruch, Wasserschaden …) → Heute, per Code | ein Heizungsausfall ist ohne Frist dringend; die KI darf allein nicht „Heute“ setzen |
+   | Werktage | „innerhalb von 5 Werktagen“ zählt als 5 Kalendertage | das frühere Datum ist die strengere Annahme |
+   | Rolle der KI | Ton „dringlich“ und „anliegen“ → Diese Woche, „info“ → Nur Info, „werbung“ oder Werbe-Kategorie → Unwichtig; die KI senkt nie eine harte Dringlichkeit und hebt nie auf „Heute“ | Roadmap: die KI nur Kategorie und Ton |
+   | Untergrenze | Eingänge in manueller Prüfung, noch nicht verarbeitete und nicht eingestufte sind mindestens „Diese Woche“ | nichts, was ein Mensch ansehen muss, verschwindet unter „Unwichtig“ |
+   | Werbe-Ansicht | nur Werbe-Kategorie und Relevanz „Unwichtig“; Mahnungen, Fristen und manuelle Prüfung bleiben im Posteingang | eine als Werbung getarnte Mahnung bleibt sichtbar |
+   | Abgeschlossene Eingänge | erledigt und verworfen haben keine Relevanz | nichts mehr zu tun |
+   | Zeitzone | „Heute“ ist der Kalendertag in Europe/Berlin | wie die übrige Oberfläche |
+   | Evaluation | Kategorie und Relevanz am Eingangstag in den Beispiel-Labels; dazu ein Testsatz `samples/relevance/cases.json` für die harte Dringlichkeit (27 Fälle) | Akzeptanz M19 |
+
+10. **Tagesübersicht, Zuständigkeit und Korrekturen (M20, 18.12.2026, Annahmen, offen für
+   den Product Owner).** Die Seite „Tagesübersicht“ (`/inbox/tagesuebersicht`, Knopf im
+   Posteingang) zeigt die offenen Eingänge aller Postfächer je Relevanz, je Postfach und je
+   Zuständigkeit sowie die Liste „Heute zu erledigen“. Jede Zahl ist ein Link auf die Liste
+   mit genau diesen Filtern und wird mit denselben Funktionen berechnet wie die Liste. Die
+   Zuständigkeit (Inhaber oder Büro) schlägt deterministischer Code aus dem Profil vor. Ein
+   Mensch kann Kategorie, Unterkategorie, Ton und Zuständigkeit korrigieren; die Korrektur
+   wird neben dem KI-Ergebnis gespeichert (Migration `0006`), im Audit protokolliert und
+   unter `/inbox/korrekturen` ausgewertet.
+
+   **Annahmen:**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | „Am Morgen“ | eine Seite in der App, die man morgens öffnet; kein E-Mail-Versand und keine Push-Nachricht | nichts verlässt die App ohne Freigabe; Datensparsamkeit |
+   | Startseite | bleibt unverändert, der Posteingang verlinkt die Tagesübersicht | die Kacheln der Startseite zählen nach Status; eine zweite Zählweise dort wäre doppelt |
+   | Welche Eingänge zählen | nur offene (erledigt und verworfen haben keine Relevanz), Werbung und Newsletter getrennt | wie die Liste aus M19 |
+   | Eingänge ohne Postfach (Upload) | eigene Zeile „Ohne Postfach“, Filter `?mailbox=ohne` | jede Zahl braucht eine passende Liste |
+   | Zuständigkeit | Vorschlag per Code: Mahnung (Regel aus M19) → Inhaber; sonst `responsible` der Unterkategorie, dann der Kategorie, sonst `default_responsible` (Büro) | Zuständigkeit ist Organisation, keine KI-Aufgabe; die KI liefert nur die Kategorie |
+   | Vorschlag in den Profilen | Inhaber: Behörden und Versicherungen, Mahnungen, Lob und Kritik, Kooperationen (Fitness); Behörden, Mahnungen, Reklamationen, Bewerbungen (Handwerk); alles andere Büro | Vorschlag; endgültig mit der Büro-Mitarbeiterin (offene Frage) |
+   | Wirkung der Zuständigkeit | nur Anzeige und Filter; nichts wird zugewiesen, weitergeleitet oder benachrichtigt | Mensch in der Schleife |
+   | Was korrigiert werden kann | Kategorie, Unterkategorie, Ton und Zuständigkeit; nicht die Relevanz selbst | die Relevanz rechnet der Code aus Kategorie, Ton, Fristen und Mahnungen neu; eine Korrektur kann eine Frist oder Mahnung nie unter „Heute“ drücken |
+   | Speicherung | eigene Tabelle `classificationcorrection` mit Profil-Schlüsseln (keine Inhalte); das KI-Ergebnis in `classification` bleibt unverändert; es gilt die jüngste Korrektur je Feld, ältere sind als ersetzt markiert | Nachvollziehbarkeit: KI-Vorschlag und menschliche Entscheidung bleiben getrennt |
+   | Kennzeichnung | korrigierte Werte tragen „von Mensch korrigiert“ statt „KI-Vorschlag“ | ab dann verantwortet der Mensch den Wert |
+   | Audit | je geändertem Feld ein Eintrag `correct_categorisation` (Mensch, Feld, alter und neuer Schlüssel); unveränderte Felder erzeugen nichts | Akzeptanz M20; Eingriffe von Menschen in die KI-Verarbeitung werden protokolliert |
+   | Status | eine Korrektur ändert keinen Status und löst nichts aus | Mensch in der Schleife |
+   | Wer darf korrigieren | jeder angemeldete Benutzer, wie bei Freigabe und Neu verarbeiten | gleiche Regel wie die übrigen Eingriffe |
+   | Neu verarbeiten und Löschen | Korrekturen bleiben für die Auswertung erhalten, werden aber vom Eingang gelöst (`item_id` und `classification_id` leer) und gelten nicht für das neue KI-Ergebnis | SQLite kann IDs wiederverwenden; eine neue Einstufung prüft der Mensch neu |
+   | Auswertung | je Feld: ursprünglicher Vorschlag → aktuelle Korrektur, Anzahl; Korrekturquote je KI-Kategorie; ab 2 gleichen Korrekturen der Hinweis „Profil prüfen“. Eine Korrektur, die zum Vorschlag zurückkehrt, zählt nicht | Grundlage, um Beschreibungen und Stichwörter im Profil zu verbessern; das Profil ändert sich nie automatisch |
+   | Wer korrigiert hat | steht nur im Audit, nicht in der Korrektur-Tabelle | Datensparsamkeit; die Auswertung braucht keine Personen |
+
+11. **Rechnungsprüfung auf extrahierten Feldern (M21, 18.12.2026, Annahmen, offen für den
+   Product Owner).** Umsetzung von 7.3. Die Muster (`*_patterns`) im Profil entfallen.
+
+   | Punkt | Umsetzung | Begründung |
+   |---|---|---|
+   | Neue Felder (Fitness, Handwerk) | `netto`, `umsatzsteuer`, `steuersatz` (Prozent, z. B. `19.00`), `positionen` (neuer Feldtyp `decimal_list`, Liste von Nettobeträgen); alle optional, `betrag` bleibt Pflicht | Akzeptanz M21; optional, weil Kleinbetragsrechnungen Netto und Steuer nicht immer getrennt ausweisen |
+   | Gegenprobe | jeder extrahierte Betrag (`betrag`, `netto`, `umsatzsteuer`, jede Position) und der Steuersatz muss im ausgelesenen Text stehen; Schreibweisen `1.362,00`, `1362,00`, `1362.00`, `1,362.00`, `1 362,00`, `1362`, `362,5`, mit oder ohne `€`/`EUR`; ein Betrag zählt nicht, wenn er nur Teil einer größeren Zahl ist (`362,00` in `1.362,00`) | Entscheidung 7.3; deterministischer Code (`app/inbox/rules/amounts.py`) |
+   | Fehlt ein Betrag im Text | Warnung „nicht prüfbar“ mit Nennung des Felds, z. B. `positionen[2] (999.00 EUR)`; keine Summenprüfung, also auch kein Fehler und keine Rückfrage beim Lieferanten | ein erfundener oder verlesener Betrag darf keine Rückfrage auslösen |
+   | Netto oder Steuer nicht extrahiert | Warnung „Summen nicht prüfbar“ | wie bisher, wenn die Muster nichts fanden |
+   | Summen | Positionen = Netto (exakt), Netto + Steuer = Betrag (± 1 Cent), Steuer = Netto × Steuersatz (± 1 Cent); zulässige Sätze im Profil in Prozent (`vat_rates: ["19", "7"]`) | Beträge bleiben deterministischer Code |
+   | Steuersatz nicht extrahiert | passt die Steuer zu einem zulässigen Satz: in Ordnung; sonst Warnung „bitte prüfen“ statt Fehler | **Annahme:** Rechnungen mit mehreren Steuersätzen sollen keine Rückfrage beim Lieferanten auslösen |
+   | Steuersatz extrahiert, aber nicht zulässig (z. B. 0 %) | Fehler | **Annahme**, konservativ; Kleinunternehmer- oder Reverse-Charge-Rechnungen landen damit in der manuellen Prüfung |
+   | Prompt | unverändert (`extract_v2`); Format der Liste steht in der Feldbeschreibung | vermeidet eine Kollision mit `extract_v3` aus dem offenen M18-PR |
+   | Evaluation | Labels um die neuen Felder ergänzt; Klassifizierung, Status und Treffer der bisherigen Felder unverändert (Fake-Anbieter); die Quote sinkt nur, weil der Fake-Anbieter die neuen Felder nicht liest | Akzeptanz M21; Evaluation mit dem echten Modell steht aus |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
@@ -328,12 +400,20 @@ entschieden.
   der Betreiber an.
 - Mehrere Postfächer (8.5): Bei der Einrichtung bestätigen, dass jeder Login ein
   Rollen-Postfach ist (keine persönliche Adresse).
-- Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
+- Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen
+  (Vorschlag in den Profilen, 8.9 und 8.10).
+- Tagesübersicht (8.10): Soll sie zusätzlich auf der Startseite erscheinen oder morgens als
+  Nachricht kommen? Soll eine Mahnung immer beim Inhaber landen?
+- Überblick (8.9): Sind die Schwellen (Heute ≤ 1 Tag, Diese Woche ≤ 7 Tage) und die
+  Notfall-Stichwörter richtig? Evaluation der Einstufung mit dem echten Modell (Bedrock) steht
+  aus.
 - Gesundheits-Vorfilter (8.7): Eingänge mit Treffer nach „Als verschoben markieren“ sofort
   löschen statt nach der Aufbewahrungsfrist? Liste der Begriffe mit der Büro-Mitarbeiterin
   gegen echte Fehlalarme prüfen (z. B. Signatur mit „Physio“ im Namen des Studios).
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?
+- Rechnungsprüfung (8.11): Soll ein Steuersatz von 0 % (Kleinunternehmer, Reverse Charge)
+  zulässig sein? Sollen Rechnungen mit mehreren Steuersätzen je Satz geprüft werden?
 - Bildmodell und Kostenrahmen für Bilder je Monat: Vorschlag in Abschnitt 8.1
   (`gpt-image-2`, höchstens etwa 30 € im Monat); mit dem Kunden bestätigen und nach der ersten
   Monatsrechnung `IMAGE_COST_PER_IMAGE_EUR` anpassen (`docs/ROADMAP_social.md`).

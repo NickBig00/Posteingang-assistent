@@ -13,6 +13,10 @@
         "einsatzort": "Musterstadt",
         "wunschtermin": "2026-11-09"
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -26,6 +30,10 @@
         "einsatzort": "Beispielhausen",
         "wunschtermin": null
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -39,6 +47,10 @@
         "einsatzort": "Musterstadt",
         "wunschtermin": null
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "Rückruf ausdrücklich per Telefon gewünscht."
     },
@@ -52,6 +64,10 @@
         "einsatzort": "Musterdorf",
         "wunschtermin": "2026-11-20"
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Ausdruck Kontaktformular, Kontaktangabe fehlt."
     },
@@ -65,6 +81,10 @@
         "einsatzort": "Musterstadt",
         "wunschtermin": null
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Mischform: Angebot plus Frage nach Förderung."
     },
@@ -79,6 +99,10 @@
         "dringend": true,
         "wunschtermin": null
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "auftrag",
+      "expected_tone": "dringlich",
+      "expected_relevance": "heute",
       "difficulty": "normal",
       "notes": ""
     },
@@ -93,6 +117,10 @@
         "dringend": false,
         "wunschtermin": "2026-10-22"
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "auftrag",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -107,6 +135,10 @@
         "dringend": false,
         "wunschtermin": null
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "auftrag",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Relativer Termin ('Anfang nächster Woche') wird nicht als Datum erwartet."
     },
@@ -121,6 +153,10 @@
         "dringend": false,
         "wunschtermin": null
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "auftrag",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Einsatzort fehlt."
     },
@@ -135,6 +171,10 @@
         "dringend": false,
         "wunschtermin": "2026-10-28"
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "auftrag",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Mischform: Lob für letzten Einsatz plus neuer Reparaturauftrag."
     },
@@ -147,6 +187,10 @@
         "auftragsnummer": "A-2026-104",
         "auftragsdatum": "2026-09-03"
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "reklamation",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -159,6 +203,10 @@
         "auftragsnummer": "A-2026-118",
         "auftragsdatum": "2026-09-15"
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "reklamation",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "Reklamation als Brief (PDF)."
     },
@@ -171,6 +219,10 @@
         "auftragsnummer": null,
         "auftragsdatum": null
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "reklamation",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Auftragsnummer und Auftragsdatum fehlen."
     },
@@ -183,6 +235,10 @@
         "auftragsnummer": "A-2026-118",
         "auftragsdatum": "2026-09-15"
       },
+      "expected_category": "kunden",
+      "expected_subcategory": "reklamation",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Inhalt nur im PDF-Anhang (gleiches Schreiben wie 112, andere Datei)."
     },
@@ -194,8 +250,19 @@
         "rechnungsnummer": "RG-2026-3310",
         "rechnungsdatum": "2026-09-21",
         "betrag": "476.00",
+        "netto": "400.00",
+        "umsatzsteuer": "76.00",
+        "steuersatz": "19.00",
+        "positionen": [
+          "240.00",
+          "160.00"
+        ],
         "e_rechnung": false
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -207,8 +274,18 @@
         "rechnungsnummer": "WV-881",
         "rechnungsdatum": "2026-09-30",
         "betrag": "214.20",
+        "netto": "180.00",
+        "umsatzsteuer": "34.20",
+        "steuersatz": "19.00",
+        "positionen": [
+          "180.00"
+        ],
         "e_rechnung": false
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": ""
     },
@@ -220,8 +297,19 @@
         "rechnungsnummer": "FF-2026-77",
         "rechnungsdatum": "2026-10-02",
         "betrag": "952.00",
+        "netto": "800.00",
+        "umsatzsteuer": "152.00",
+        "steuersatz": "19.00",
+        "positionen": [
+          "500.00",
+          "200.00"
+        ],
         "e_rechnung": false
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Summen nicht plausibel: Positionen 700.00, Netto ausgewiesen 800.00."
     },
@@ -233,8 +321,18 @@
         "rechnungsnummer": null,
         "rechnungsdatum": "2026-10-08",
         "betrag": "119.00",
+        "netto": "100.00",
+        "umsatzsteuer": "19.00",
+        "steuersatz": "19.00",
+        "positionen": [
+          "100.00"
+        ],
         "e_rechnung": false
       },
+      "expected_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "hard",
       "notes": "Pflichtangabe Rechnungsnummer fehlt."
     },
@@ -242,6 +340,10 @@
       "file": "119_sonstiges_bewerbung_ausbildung.eml",
       "expected_type": "sonstiges",
       "expected_fields": {},
+      "expected_category": "personal",
+      "expected_subcategory": null,
+      "expected_tone": "anliegen",
+      "expected_relevance": "woche",
       "difficulty": "normal",
       "notes": "Frage nach Ausbildungsplätzen, keine Kundenanfrage."
     },
@@ -249,6 +351,10 @@
       "file": "120_sonstiges_newsletter.eml",
       "expected_type": "sonstiges",
       "expected_fields": {},
+      "expected_category": "werbung_newsletter",
+      "expected_subcategory": "newsletter",
+      "expected_tone": "werbung",
+      "expected_relevance": "unwichtig",
       "difficulty": "normal",
       "notes": "Werbe-Newsletter eines Lieferanten."
     },
@@ -256,6 +362,10 @@
       "file": "121_sonstiges_lob.eml",
       "expected_type": "sonstiges",
       "expected_fields": {},
+      "expected_category": "kunden",
+      "expected_subcategory": "lob_kritik",
+      "expected_tone": "info",
+      "expected_relevance": "info",
       "difficulty": "normal",
       "notes": ""
     }

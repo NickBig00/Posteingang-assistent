@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Korrekturen der Einstufung – {{ app_title }}{% endblock %}
+{% block content %}
+{% call ui.page_header("Korrekturen der Einstufung", "Wie oft Menschen Kategorie, Ton oder Zuständigkeit geändert haben – Grundlage, um das Profil zu verbessern.", "/inbox/tagesuebersicht", "Tagesübersicht") %}{% endcall %}
+
+<section class="card mb-6" id="corrections-summary">
+  <div class="card-body text-sm">
+    <p><strong data-corrected-items>{{ report.corrected_items }}</strong> von <strong data-categorised>{{ report.categorised }}</strong> eingestuften Eingängen korrigiert ({{ "%.0f"|format(report.correction_rate * 100) }} %).</p>
+    <ul class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-ink-muted">
+      {% for name, count in report.by_field.items() %}<li data-field="{{ name.value }}">{{ field_labels[name] }}: {{ count }}</li>{% endfor %}
+    </ul>
+  </div>
+</section>
+
+{% if report.pairs %}
+<section class="card mb-6" aria-labelledby="pairs-title" id="corrections-pairs">
+  <div class="card-header"><h2 class="card-title" id="pairs-title">Vorschlag → Korrektur</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Feld</th><th scope="col">Vorschlag</th><th scope="col">Korrigiert zu</th><th scope="col" class="text-right">Anzahl</th></tr></thead>
+      <tbody>
+        {% for pair in report.pairs %}
+        <tr data-pair="{{ pair.field.value }}:{{ pair.suggested or '' }}:{{ pair.corrected or '' }}">
+          <td>{{ field_labels[pair.field] }}</td><td>{{ label(pair.field, pair.suggested) }}</td><td>{{ label(pair.field, pair.corrected) }}</td>
+          <td class="text-right tabular-nums">{{ pair.count }}{% if pair.count >= hint_threshold %} {{ ui.badge("Profil prüfen", "warning") }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if report.by_category %}
+<section class="card mb-6" aria-labelledby="bycat-title" id="corrections-categories">
+  <div class="card-header"><h2 class="card-title" id="bycat-title">Nach Kategorie der KI</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">Kategorie (KI)</th><th scope="col" class="text-right">korrigiert</th><th scope="col" class="text-right">eingestuft (gespeichert)</th></tr></thead>
+      <tbody>
+        {% for key, (corrected, stored) in report.by_category.items() %}
+        <tr data-category-row="{{ key }}"><td>{{ category_label(key) }}</td><td class="text-right tabular-nums">{{ corrected }}</td><td class="text-right tabular-nums">{{ stored }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if not report.pairs %}
+{{ ui.empty_state("Noch keine Korrekturen.", "Korrekturen nehmen Sie in der Detailansicht eines Eingangs unter „Kategorie und Relevanz“ vor.", "clock") }}
+{% endif %}
+<p class="mt-4 text-xs text-ink-subtle">Gespeichert werden nur die Schlüssel aus dem Profil (keine Inhalte). Wer korrigiert hat, steht im Audit-Verlauf des Eingangs. Korrekturen gelöschter Eingänge bleiben für diese Auswertung erhalten. Befehl: <code>python -m app.cli corrections</code>.</p>
+{% endblock %}

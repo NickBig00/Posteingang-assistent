@@ -136,7 +136,12 @@ def process_item(
     result: ClassificationOutput = classification.output
     session.add(
         Classification(
-            item_id=item_id, document_type=result.document_type, confidence=result.confidence
+            item_id=item_id,
+            document_type=result.document_type,
+            confidence=result.confidence,
+            category=result.category,
+            subcategory=result.subcategory,
+            tone=result.tone,
         )
     )
     session.commit()
