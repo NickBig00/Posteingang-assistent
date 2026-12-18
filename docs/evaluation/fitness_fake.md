@@ -1,11 +1,13 @@
 # Evaluationsbericht – Profil `fitness`
 
 - Anbieter: `fake`, Modell: `fake-heuristic-v1`
-- Erstellt: 2026-10-15 18:16 UTC
+- Erstellt: 2026-12-18 15:33 UTC
 - Eingänge: 27
 - **Klassifizierungsgenauigkeit: 96.3 %** (Ziel ≥ 90.0 %: erreicht)
 - **Feld-Trefferquote: 22.4 %** (24/107 Felder)
 - Status: needs_manual_review 24, processed 3
+- **Kategorie (Überblick): 96.3 %**, mit Unterkategorie 88.9 %
+- **Relevanz am Eingangstag: 100.0 %** (harte Dringlichkeit per Regel, Kategorie und Ton von der KI)
 
 ## Genauigkeit je Typ
 
@@ -39,6 +41,15 @@
 | vertragspause.name | 5 | 0 | 0.0 % |
 | vertragspause.zeitraum_bis | 5 | 1 | 20.0 % |
 | vertragspause.zeitraum_von | 5 | 1 | 20.0 % |
+
+## Relevanz: erwartet (Zeile) gegen berechnet (Spalte)
+
+| erwartet | heute | woche | info | unwichtig | – |
+|---|---:|---:|---:|---:|---:|
+| heute | 0 | 0 | 0 | 0 | 0 |
+| woche | 0 | 25 | 0 | 0 | 0 |
+| info | 0 | 0 | 1 | 0 | 0 |
+| unwichtig | 0 | 0 | 0 | 1 | 0 |
 
 ## Fehlerliste
 
@@ -196,6 +207,7 @@
 
 ### 016_vertragspause_zu_lang.eml (schwieriger Fall)
 
+- Kategorie: erwartet `mitglieder`, erkannt `sonstiges`
 - Status: `needs_manual_review` – Regelprüfung mit Fehler
 
 | Feld | erwartet | extrahiert |

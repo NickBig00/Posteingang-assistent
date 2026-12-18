@@ -294,6 +294,32 @@ entschieden.
    | Ein Postfach nicht erreichbar | die anderen werden trotzdem abgerufen, die Meldung nennt das Postfach | ein Ausfall blockiert nicht den ganzen Posteingang |
    | Gleiche Mail in zwei Postfächern | der Inhalts-Hash verhindert eine Dublette; der Eingang behält das Postfach des ersten Abrufs | wie bisher (8.4) |
 
+9. **Überblick mit Kategorie und Relevanz (M19, 18.12.2026, Annahmen, offen für den Product
+   Owner).** (Abschnitte 8.6 bis 8.8 stehen in den offenen PRs zu M16 bis M18.) Die KI schlägt
+   bei der Klassifizierung zusätzlich Kategorie, Unterkategorie und Ton vor (ein Aufruf,
+   Prompt `classify_v3`, Spalten in `classification`, Migration `0005`). Die Relevanz (Heute,
+   Diese Woche, Nur Info, Unwichtig) berechnet deterministischer Code beim Anzeigen
+   (`app/inbox/relevance.py`), damit eine Frist ohne Neuverarbeitung von „Diese Woche“ auf
+   „Heute“ rückt. Werbung und Newsletter stehen in einer eigenen Ansicht; nichts wird gelöscht
+   oder verschoben.
+
+   **Annahmen:**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | Kategorien | Vorschlag aus der Roadmap im Profil (`categories`), mit Unterkategorien; endgültig mit der Büro-Mitarbeiterin | Branche gehört in die Konfiguration, nicht in den Code (SPEC 4) |
+   | Ein KI-Aufruf | Kategorie und Ton kommen mit dem Dokumenttyp im selben Aufruf | kein zusätzlicher Datenfluss; Gesundheits-Vorfilter (M17) und Pseudonymisierung (M18) gelten damit automatisch |
+   | Ungültige Kategorie | unbekannte Kategorie oder Unterkategorie, fehlender Ton: Ausgabe ungültig, ein Retry, sonst manuelle Prüfung | Regel „nicht reparieren“ aus CLAUDE.md |
+   | Harte Dringlichkeit (Code) | Mahnung, Zahlungserinnerung, Inkasso, Mahnbescheid, „letzte Erinnerung“ → Heute; Frist (Datum nach „spätestens“, „fällig“, „Frist“, „zahlbar“, „bis zum“ mit Zahlungs-/Antwortbezug; „innerhalb von N Tagen“ ab Eingang) ≤ 1 Tag oder abgelaufen → Heute, ≤ 7 Tage → Diese Woche | Roadmap: Fristen und Mahnungen per Code |
+   | Notfall-Stichwörter | Profil-Liste `urgent_keywords` (Handwerk: Notfall, Rohrbruch, Wasserschaden …) → Heute, per Code | ein Heizungsausfall ist ohne Frist dringend; die KI darf allein nicht „Heute“ setzen |
+   | Werktage | „innerhalb von 5 Werktagen“ zählt als 5 Kalendertage | das frühere Datum ist die strengere Annahme |
+   | Rolle der KI | Ton „dringlich“ und „anliegen“ → Diese Woche, „info“ → Nur Info, „werbung“ oder Werbe-Kategorie → Unwichtig; die KI senkt nie eine harte Dringlichkeit und hebt nie auf „Heute“ | Roadmap: die KI nur Kategorie und Ton |
+   | Untergrenze | Eingänge in manueller Prüfung, noch nicht verarbeitete und nicht eingestufte sind mindestens „Diese Woche“ | nichts, was ein Mensch ansehen muss, verschwindet unter „Unwichtig“ |
+   | Werbe-Ansicht | nur Werbe-Kategorie und Relevanz „Unwichtig“; Mahnungen, Fristen und manuelle Prüfung bleiben im Posteingang | eine als Werbung getarnte Mahnung bleibt sichtbar |
+   | Abgeschlossene Eingänge | erledigt und verworfen haben keine Relevanz | nichts mehr zu tun |
+   | Zeitzone | „Heute“ ist der Kalendertag in Europe/Berlin | wie die übrige Oberfläche |
+   | Evaluation | Kategorie und Relevanz am Eingangstag in den Beispiel-Labels; dazu ein Testsatz `samples/relevance/cases.json` für die harte Dringlichkeit (27 Fälle) | Akzeptanz M19 |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
@@ -302,7 +328,11 @@ entschieden.
   der Betreiber an.
 - Mehrere Postfächer (8.5): Bei der Einrichtung bestätigen, dass jeder Login ein
   Rollen-Postfach ist (keine persönliche Adresse).
-- Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
+- Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen
+  (Vorschlag in den Profilen, 8.9).
+- Überblick (8.9): Sind die Schwellen (Heute ≤ 1 Tag, Diese Woche ≤ 7 Tage) und die
+  Notfall-Stichwörter richtig? Evaluation der Einstufung mit dem echten Modell (Bedrock) steht
+  aus.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?
 - Bildmodell und Kostenrahmen für Bilder je Monat: Vorschlag in Abschnitt 8.1

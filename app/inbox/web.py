@@ -1,6 +1,7 @@
 """Web routes of the inbox module (start page `/`, detail views under `/items/`)."""
 
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Annotated
 
@@ -44,7 +45,17 @@ from app.inbox.models import (
     RuleResult,
 )
 from app.inbox.pipeline import process_new_items
-from app.inbox.profiles import Profile, load_active_profile
+from app.inbox.profiles import CategorySpec, Profile, load_active_profile
+from app.inbox.relevance import (
+    RELEVANCE_LABELS,
+    RELEVANCE_ORDER,
+    RELEVANCE_TONES,
+    Assessment,
+    Relevance,
+    assess_item,
+    in_advertising_view,
+    local_today,
+)
 from app.inbox.retention import delete_item
 from app.inbox.review import (
     ItemDetails,
@@ -73,6 +84,8 @@ templates.env.globals["status_labels"] = STATUS_LABELS
 templates.env.globals["status_tones"] = STATUS_TONES
 templates.env.globals["decision_labels"] = DECISION_LABELS
 templates.env.globals["mailbox_label"] = mailbox_label
+templates.env.globals["relevance_labels"] = RELEVANCE_LABELS
+templates.env.globals["relevance_tones"] = RELEVANCE_TONES
 
 
 def get_samples_dir() -> Path:
@@ -81,6 +94,11 @@ def get_samples_dir() -> Path:
 
 def get_llm_client() -> LLMClient:
     return LLMClient(get_provider())
+
+
+def get_today() -> date:
+    """Today in local time; relevance of deadlines is measured against it."""
+    return local_today()
 
 
 def get_profile() -> Profile:
@@ -115,6 +133,7 @@ ClientDep = Annotated[LLMClient, Depends(get_llm_client)]
 ProfileDep = Annotated[Profile, Depends(get_profile)]
 StorageDep = Annotated[Path, Depends(get_storage_dir)]
 SamplesDep = Annotated[Path, Depends(get_samples_dir)]
+TodayDep = Annotated[date, Depends(get_today)]
 
 
 def parse_status_filter(raw: str | None) -> list[ItemStatus]:
@@ -129,9 +148,66 @@ def parse_mailbox_filter(raw: str | None) -> str | None:
     return value if value in ALLOWED_MAILBOX_NAMES else None
 
 
+def parse_relevance_filter(raw: str | None) -> Relevance | None:
+    """`?relevanz=heute` → Relevance.TODAY; unknown values are ignored."""
+    value = (raw or "").strip().lower()
+    return next((r for r in Relevance if r.value == value), None)
+
+
+def parse_category_filter(raw: str | None, profile: Profile) -> str | None:
+    """`?kategorie=finanzen` → "finanzen" if the profile knows the category."""
+    value = (raw or "").strip().lower()
+    return value if profile.category(value) is not None else None
+
+
+ADVERTISING_VIEW = "werbung"
+
+
+@dataclass(frozen=True)
+class InboxRow:
+    """One line of the inbox list with its category (AI) and relevance (computed)."""
+
+    item: InboxItem
+    classification: Classification | None
+    light: str | None
+    category: CategorySpec | None
+    subcategory_label: str | None
+    assessment: Assessment | None
+    advertising: bool
+
+
+def inbox_row(
+    item: InboxItem,
+    classification: Classification | None,
+    light: str | None,
+    profile: Profile,
+    today: date,
+) -> InboxRow:
+    category, assessment = assess_item(item, classification, profile, today)
+    sub_label = None
+    if category is not None and classification and classification.subcategory:
+        sub_label = next(
+            (s.label for s in category.subcategories if s.key == classification.subcategory),
+            None,
+        )
+    return InboxRow(
+        item=item,
+        classification=classification,
+        light=light,
+        category=category,
+        subcategory_label=sub_label,
+        assessment=assessment,
+        advertising=in_advertising_view(category, assessment),
+    )
+
+
 def _inbox_items(
-    session: Session, statuses: list[ItemStatus] | None = None, mailbox: str | None = None
-) -> list[tuple[InboxItem, Classification | None, str | None]]:
+    session: Session,
+    profile: Profile,
+    today: date,
+    statuses: list[ItemStatus] | None = None,
+    mailbox: str | None = None,
+) -> list[InboxRow]:
     statement = (
         select(InboxItem, Classification)
         .join(Classification, isouter=True)
@@ -145,9 +221,47 @@ def _inbox_items(
     for result in session.exec(select(RuleResult)).all():
         rules.setdefault(result.item_id, []).append(result)
     return [
-        (item, classification, traffic_light(rules.get(item.id or 0, [])))
+        inbox_row(item, classification, traffic_light(rules.get(item.id or 0, [])), profile, today)
         for item, classification in session.exec(statement).all()
     ]
+
+
+@dataclass(frozen=True)
+class ListView:
+    """Rows of the selected view plus the counts for the view and relevance switches."""
+
+    rows: list[InboxRow]
+    advertising_count: int
+    relevance_counts: dict[Relevance, int]
+
+
+def select_view(
+    rows: list[InboxRow],
+    advertising_view: bool,
+    relevance: Relevance | None,
+    category: str | None,
+) -> ListView:
+    """Split off advertising (own view, nothing is deleted or moved) and apply filters."""
+    advertising_count = sum(row.advertising for row in rows)
+    in_view = [row for row in rows if row.advertising == advertising_view]
+    if category:
+        in_view = [row for row in in_view if row.category and row.category.key == category]
+    counts = dict.fromkeys(RELEVANCE_ORDER, 0)
+    for row in in_view:
+        if row.assessment is not None:
+            counts[row.assessment.relevance] += 1
+    if relevance is not None:
+        in_view = [
+            row for row in in_view if row.assessment and row.assessment.relevance == relevance
+        ]
+    return ListView(in_view, advertising_count, counts)
+
+
+def filter_url(params: dict[str, str], **changes: str) -> str:
+    """`/inbox` with the current filters, some of them changed ("" removes a filter)."""
+    merged = {**params, **changes}
+    query = "&".join(f"{key}={value}" for key, value in merged.items() if value)
+    return "/inbox" + (f"?{query}" if query else "")
 
 
 def _mailbox_options(session: Session, mailboxes: MailboxSetup) -> list[str]:
@@ -162,10 +276,12 @@ def _mailbox_options(session: Session, mailboxes: MailboxSetup) -> list[str]:
 def _render_inbox(
     request: Request, session: Session, message: str | None = None, error: bool = False
 ) -> HTMLResponse:
+    rows = _inbox_items(session, get_profile(), get_today())
+    view = select_view(rows, advertising_view=False, relevance=None, category=None)
     return templates.TemplateResponse(
         request,
         "_inbox.html",
-        {"items": _inbox_items(session), "message": message, "error": error},
+        {"items": view.rows, "message": message, "error": error},
     )
 
 
@@ -174,17 +290,45 @@ def index(
     request: Request,
     session: SessionDep,
     mailboxes: MailboxDep,
+    profile: ProfileDep,
+    today: TodayDep,
     status: str | None = None,
     mailbox: str | None = None,
+    relevanz: str | None = None,
+    kategorie: str | None = None,
+    ansicht: str | None = None,
 ) -> HTMLResponse:
-    """Render the inbox list, optionally filtered by status and mailbox."""
+    """Render the inbox list, filtered by status, mailbox, relevance and category.
+
+    Advertising and newsletters are shown in their own view (`?ansicht=werbung`).
+    """
     statuses = parse_status_filter(status)
     mailbox_filter = parse_mailbox_filter(mailbox)
+    relevance_filter = parse_relevance_filter(relevanz)
+    category_filter = parse_category_filter(kategorie, profile)
+    advertising_view = (ansicht or "").strip().lower() == ADVERTISING_VIEW
+    rows = _inbox_items(session, profile, today, statuses, mailbox_filter)
+    view = select_view(rows, advertising_view, relevance_filter, category_filter)
+    params = {
+        "status": ",".join(s.value for s in statuses),
+        "mailbox": mailbox_filter or "",
+        "relevanz": relevance_filter.value if relevance_filter else "",
+        "kategorie": category_filter or "",
+        "ansicht": ADVERTISING_VIEW if advertising_view else "",
+    }
     return templates.TemplateResponse(
         request,
         "index.html",
         {
-            "items": _inbox_items(session, statuses, mailbox_filter),
+            "items": view.rows,
+            "view": view,
+            "advertising_view": advertising_view,
+            "relevance_filter": relevance_filter,
+            "category_filter": category_filter,
+            "categories": [c for c in profile.categories if not c.advertising],
+            "has_advertising": any(c.advertising for c in profile.categories),
+            "filter_params": params,
+            "filter_url": lambda **changes: filter_url(params, **changes),
             "status_filter": statuses,
             "status_param": ",".join(s.value for s in statuses),
             "mailbox_filter": mailbox_filter,
@@ -253,10 +397,18 @@ def _render_detail(
     request: Request, session: Session, item_id: int, error: str | None = None, status: int = 200
 ) -> HTMLResponse:
     details = _details_or_404(session, item_id)
+    row = inbox_row(
+        details.item, details.classification, details.traffic_light, get_profile(), get_today()
+    )
     return templates.TemplateResponse(
         request,
         "detail.html",
-        {"d": details, "error": error, "final_text": final_text(session, details.item)},
+        {
+            "d": details,
+            "row": row,
+            "error": error,
+            "final_text": final_text(session, details.item),
+        },
         status_code=status,
     )
 

@@ -2,9 +2,12 @@
   "profile": "handwerk",
   "provider": "fake",
   "model": "fake-heuristic-v1",
-  "created_at": "2026-10-15 18:27 UTC",
+  "created_at": "2026-12-18 15:33 UTC",
   "accuracy": 1.0,
   "field_hit_rate": 0.17582417582417584,
+  "category_accuracy": 0.9047619047619048,
+  "subcategory_accuracy": 0.9047619047619048,
+  "relevance_accuracy": 1.0,
   "per_type": {
     "angebotsanfrage": {
       "total": 5,
@@ -67,7 +70,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "predicted_subcategory": "anfrage",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "102_angebot_heizung.eml",
@@ -108,7 +118,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "predicted_subcategory": "anfrage",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "103_angebot_elektro_telefon.eml",
@@ -149,7 +166,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "predicted_subcategory": "anfrage",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "104_angebot_kontaktformular.pdf",
@@ -190,7 +214,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "predicted_subcategory": "anfrage",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "105_angebot_mit_rueckfrage.eml",
@@ -231,7 +262,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "anfrage",
+      "predicted_subcategory": "anfrage",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "106_reparatur_heizung_notfall.eml",
@@ -278,7 +316,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "sonstiges",
+      "expected_subcategory": "auftrag",
+      "predicted_subcategory": null,
+      "expected_relevance": "heute",
+      "relevance": "heute",
+      "relevance_reason": "Stichwort „komplett ausgefallen“"
     },
     {
       "file": "107_reparatur_wasserhahn.eml",
@@ -325,7 +370,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "sonstiges",
+      "expected_subcategory": "auftrag",
+      "predicted_subcategory": null,
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "108_reparatur_steckdose_relativ.eml",
@@ -372,7 +424,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "auftrag",
+      "predicted_subcategory": "auftrag",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "109_reparatur_ohne_ort.eml",
@@ -419,7 +478,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "auftrag",
+      "predicted_subcategory": "auftrag",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "110_reparatur_mit_bewertung.eml",
@@ -466,7 +532,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "auftrag",
+      "predicted_subcategory": "auftrag",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "111_reklamation_heizkoerper.eml",
@@ -501,7 +574,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "reklamation",
+      "predicted_subcategory": "reklamation",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "112_reklamation_brief.pdf",
@@ -536,7 +616,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "reklamation",
+      "predicted_subcategory": "reklamation",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "113_reklamation_ohne_auftragsnummer.eml",
@@ -571,7 +658,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "reklamation",
+      "predicted_subcategory": "reklamation",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "114_reklamation_als_anhang.eml",
@@ -606,7 +700,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "reklamation",
+      "predicted_subcategory": "reklamation",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "115_rechnung_material.eml",
@@ -647,7 +748,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "116_rechnung_werkzeug.pdf",
@@ -688,7 +796,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "117_rechnung_summe_falsch.pdf",
@@ -729,7 +844,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "118_rechnung_ohne_nummer.pdf",
@@ -770,7 +892,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "119_sonstiges_bewerbung_ausbildung.eml",
@@ -780,7 +909,14 @@
       "status": "processed",
       "reason": null,
       "difficulty": "normal",
-      "fields": []
+      "fields": [],
+      "expected_category": "personal",
+      "predicted_category": "personal",
+      "expected_subcategory": null,
+      "predicted_subcategory": null,
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "Antwort oder Handlung erbeten"
     },
     {
       "file": "120_sonstiges_newsletter.eml",
@@ -790,7 +926,14 @@
       "status": "processed",
       "reason": null,
       "difficulty": "normal",
-      "fields": []
+      "fields": [],
+      "expected_category": "werbung_newsletter",
+      "predicted_category": "werbung_newsletter",
+      "expected_subcategory": "newsletter",
+      "predicted_subcategory": "newsletter",
+      "expected_relevance": "unwichtig",
+      "relevance": "unwichtig",
+      "relevance_reason": "Werbung oder Newsletter"
     },
     {
       "file": "121_sonstiges_lob.eml",
@@ -800,7 +943,14 @@
       "status": "processed",
       "reason": null,
       "difficulty": "normal",
-      "fields": []
+      "fields": [],
+      "expected_category": "kunden",
+      "predicted_category": "kunden",
+      "expected_subcategory": "lob_kritik",
+      "predicted_subcategory": "lob_kritik",
+      "expected_relevance": "info",
+      "relevance": "info",
+      "relevance_reason": "reine Mitteilung"
     }
   ]
 }

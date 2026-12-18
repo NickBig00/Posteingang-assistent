@@ -45,6 +45,21 @@
       </div>
     </section>
 
+    <section class="card" aria-labelledby="relevance-title" id="relevance">
+      <div class="card-header"><h2 class="card-title" id="relevance-title">Kategorie und Relevanz</h2></div>
+      <div class="card-body space-y-2 text-sm">
+        <p class="flex flex-wrap items-center gap-2"><span class="text-ink-muted">Kategorie</span>
+          {% if row.category %}<span class="font-semibold">{{ row.category.label }}{% if row.subcategory_label %} · {{ row.subcategory_label }}{% endif %}</span>{{ ui.ai_badge() }}
+          {% else %}<span class="text-ink-subtle">nicht eingestuft</span>{% endif %}</p>
+        <p class="flex flex-wrap items-center gap-2"><span class="text-ink-muted">Relevanz</span>
+          {% if row.assessment %}{{ ui.badge(row.assessment.label, row.assessment.tone) }}
+          <span>{{ row.assessment.reason }}</span>
+          {% if row.assessment.by_code %}<span class="text-xs text-ink-subtle">(geprüft per Regel, nicht per KI)</span>{% else %}{{ ui.ai_badge() }}{% endif %}
+          {% else %}<span class="text-ink-subtle">– (abgeschlossen)</span>{% endif %}</p>
+        <p class="text-xs text-ink-subtle">Fristen und Mahnungen erkennt die Anwendung per Regel; die KI schlägt nur Kategorie und Ton vor. Eingänge werden dadurch nie gelöscht oder verschoben.</p>
+      </div>
+    </section>
+
     <section class="card" aria-labelledby="fields-title">
       <div class="card-header"><h2 class="card-title" id="fields-title">Extrahierte Felder</h2>{{ ui.ai_badge() }}</div>
       <div class="card-body">

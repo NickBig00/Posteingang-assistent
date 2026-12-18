@@ -29,7 +29,10 @@ from app.inbox.suggestions import (
 )
 from tests.conftest import SAMPLES_DIR
 
-CLASSIFY = '{"document_type": "kuendigung", "confidence": 0.95}'
+CLASSIFY = (
+    '{"document_type": "kuendigung", "confidence": 0.95, '
+    '"category": "sonstiges", "tone": "anliegen"}'
+)
 FIELDS = {
     "name": "Erika Beispiel",
     "mitgliedsnummer": "M-10001",

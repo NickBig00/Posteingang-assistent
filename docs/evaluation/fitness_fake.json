@@ -2,9 +2,12 @@
   "profile": "fitness",
   "provider": "fake",
   "model": "fake-heuristic-v1",
-  "created_at": "2026-10-15 18:16 UTC",
+  "created_at": "2026-12-18 15:33 UTC",
   "accuracy": 0.9629629629629629,
   "field_hit_rate": 0.22429906542056074,
+  "category_accuracy": 0.9629629629629629,
+  "subcategory_accuracy": 0.8888888888888888,
+  "relevance_accuracy": 1.0,
   "per_type": {
     "kuendigung": {
       "total": 8,
@@ -61,7 +64,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "predicted_subcategory": "kuendigung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "002_kuendigung_naechstmoeglich.eml",
@@ -96,7 +106,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "predicted_subcategory": "kuendigung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "003_kuendigung_ohne_mitgliedsnummer.eml",
@@ -131,7 +148,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "predicted_subcategory": "kuendigung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "004_kuendigung_unklar.eml",
@@ -166,7 +190,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "predicted_subcategory": "kuendigung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "005_kuendigung_brief.pdf",
@@ -201,7 +232,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "predicted_subcategory": "kuendigung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "006_kuendigung_als_anhang.eml",
@@ -236,7 +274,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "predicted_subcategory": "kuendigung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "007_kuendigung_frist_knapp.eml",
@@ -271,7 +316,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "predicted_subcategory": "kuendigung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "008_kuendigung_mit_rechnungsfrage.eml",
@@ -306,7 +358,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "kuendigung",
+      "predicted_subcategory": "kuendigung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "009_probetraining_standard.eml",
@@ -341,7 +400,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "predicted_subcategory": "probetraining",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "010_probetraining_telefon_relativer_termin.eml",
@@ -376,7 +442,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "predicted_subcategory": "frage",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "011_probetraining_kontaktformular.pdf",
@@ -411,7 +484,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "predicted_subcategory": "probetraining",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "012_probetraining_mit_preisfrage.eml",
@@ -446,7 +526,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "predicted_subcategory": "probetraining",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "013_probetraining_kurz.eml",
@@ -481,7 +568,14 @@
           "actual": null,
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "probetraining",
+      "predicted_subcategory": "probetraining",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "014_vertragspause_beruflich.eml",
@@ -522,7 +616,14 @@
           "actual": "beruflich",
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "vertragspause",
+      "predicted_subcategory": "vertragspause",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "015_vertragspause_reise.eml",
@@ -563,7 +664,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "vertragspause",
+      "predicted_subcategory": "vertragspause",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "016_vertragspause_zu_lang.eml",
@@ -604,7 +712,14 @@
           "actual": "reise",
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "sonstiges",
+      "expected_subcategory": "vertragspause",
+      "predicted_subcategory": null,
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "017_vertragspause_ohne_zeitraum.eml",
@@ -645,7 +760,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "vertragspause",
+      "predicted_subcategory": null,
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "018_vertragspause_ohne_mitgliedsnummer.eml",
@@ -686,7 +808,14 @@
           "actual": "beruflich",
           "hit": true
         }
-      ]
+      ],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "vertragspause",
+      "predicted_subcategory": "vertragspause",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "019_rechnung_getraenke.pdf",
@@ -727,7 +856,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "020_rechnung_reinigung.pdf",
@@ -768,7 +904,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "021_rechnung_summe_falsch.pdf",
@@ -809,7 +952,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "022_rechnung_als_anhang.eml",
@@ -850,7 +1000,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "023_rechnung_xrechnung.eml",
@@ -891,7 +1048,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "024_rechnung_ohne_nummer.pdf",
@@ -932,7 +1096,14 @@
           "actual": null,
           "hit": false
         }
-      ]
+      ],
+      "expected_category": "finanzen",
+      "predicted_category": "finanzen",
+      "expected_subcategory": "eingangsrechnung",
+      "predicted_subcategory": "eingangsrechnung",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "manuelle Prüfung nötig"
     },
     {
       "file": "025_sonstiges_lob.eml",
@@ -942,7 +1113,14 @@
       "status": "processed",
       "reason": null,
       "difficulty": "normal",
-      "fields": []
+      "fields": [],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "lob_kritik",
+      "predicted_subcategory": "lob_kritik",
+      "expected_relevance": "info",
+      "relevance": "info",
+      "relevance_reason": "reine Mitteilung"
     },
     {
       "file": "026_sonstiges_newsletter.eml",
@@ -952,7 +1130,14 @@
       "status": "processed",
       "reason": null,
       "difficulty": "normal",
-      "fields": []
+      "fields": [],
+      "expected_category": "werbung_newsletter",
+      "predicted_category": "werbung_newsletter",
+      "expected_subcategory": "newsletter",
+      "predicted_subcategory": "newsletter",
+      "expected_relevance": "unwichtig",
+      "relevance": "unwichtig",
+      "relevance_reason": "Werbung oder Newsletter"
     },
     {
       "file": "027_sonstiges_oeffnungszeiten.eml",
@@ -962,7 +1147,14 @@
       "status": "processed",
       "reason": null,
       "difficulty": "normal",
-      "fields": []
+      "fields": [],
+      "expected_category": "mitglieder",
+      "predicted_category": "mitglieder",
+      "expected_subcategory": "frage",
+      "predicted_subcategory": "frage",
+      "expected_relevance": "woche",
+      "relevance": "woche",
+      "relevance_reason": "Antwort oder Handlung erbeten"
     }
   ]
 }

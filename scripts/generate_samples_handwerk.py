@@ -10,7 +10,7 @@ Usage: uv run python scripts/generate_samples_handwerk.py
 import json
 from pathlib import Path
 
-from generate_samples import Attachment, Sample, _dt, make_eml, make_pdf
+from generate_samples import Attachment, Overview, Sample, _dt, make_eml, make_pdf, overview_label
 
 OUT_DIR = Path(__file__).resolve().parent.parent / "samples" / "handwerk"
 COMPANY = "Muster Haustechnik GmbH"
@@ -473,6 +473,22 @@ SAMPLES: list[Sample] = [
 ]
 
 
+# Expected overview categorisation (ROADMAP M19), see generate_samples.py.
+OVERVIEW_BY_TYPE: dict[str, Overview] = {
+    "angebotsanfrage": ("kunden", "anfrage", "anliegen", "woche"),
+    "reparaturauftrag": ("kunden", "auftrag", "anliegen", "woche"),
+    "reklamation": ("kunden", "reklamation", "anliegen", "woche"),
+    "rechnung": ("finanzen", "eingangsrechnung", "anliegen", "woche"),
+}
+OVERVIEW_BY_FILE: dict[str, Overview] = {
+    # "komplett ausgefallen" is an urgent keyword of the profile: today by rule.
+    "106_reparatur_heizung_notfall.eml": ("kunden", "auftrag", "dringlich", "heute"),
+    "119_sonstiges_bewerbung_ausbildung.eml": ("personal", None, "anliegen", "woche"),
+    "120_sonstiges_newsletter.eml": ("werbung_newsletter", "newsletter", "werbung", "unwichtig"),
+    "121_sonstiges_lob.eml": ("kunden", "lob_kritik", "info", "info"),
+}
+
+
 def write_all(out_dir: Path = OUT_DIR) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     for stale in out_dir.glob("*"):
@@ -490,6 +506,7 @@ def write_all(out_dir: Path = OUT_DIR) -> None:
                 "file": sample.file,
                 "expected_type": sample.expected_type,
                 "expected_fields": sample.expected_fields,
+                **overview_label(sample, OVERVIEW_BY_TYPE, OVERVIEW_BY_FILE),
                 "difficulty": sample.difficulty,
                 "notes": sample.notes,
             }
