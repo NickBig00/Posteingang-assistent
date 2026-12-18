@@ -60,7 +60,8 @@ private):
   manuelle Bearbeitung, mit Vorschlag „ins Physio-Postfach verschieben“. **Umgesetzt:** M17
   (Abschnitt 8.7).
 - Pseudonymisierung als zweite Sicherung (Muster per Regeln, Namen per lokalem Modell plus
-  Abgleich mit Mitgliederliste), mit eigener Evaluation. **Offen:** M18.
+  Abgleich mit Mitgliederliste), mit eigener Evaluation. **Umgesetzt** (M18, Abschnitt 8.8);
+  ein statistisches lokales Namensmodell ist offen.
 - Prüfen, ob im Rechnungspostfach Post von Krankenkassen oder Abrechnungsstellen landet.
   **Offen:** Frage an den Kunden (Abschnitt 9).
 
@@ -347,8 +348,34 @@ entschieden.
    | Aufbewahrung | Eingänge mit Treffer folgen der normalen Aufbewahrungsfrist; sofortiges Löschen nach „verschoben“ ist nicht umgesetzt | Löschen ist nicht umkehrbar; offene Frage an den Product Owner |
    | Testsatz | `samples/health_filter/cases.json`: 35 Fälle mit Gesundheitsbezug, 27 ohne (davon 3 bewusst in Kauf genommene Fehlalarme) | Akzeptanz M17; Ergebnis v1: 35/35 erkannt, 0 unerwartete Fehlalarme |
 
+8. **Pseudonymisierung vor jedem KI-Aufruf des Posteingangs (M18, 18.12.2026).** Zweite
+   Sicherung nach dem Gesundheits-Vorfilter (M17). Der Posteingangs-Client
+   (`app/inbox/llm/client.py`) ersetzt vor Klassifizierung, Extraktion und Antwortentwurf
+   E-Mail-Adressen, Telefonnummern, IBANs und Namen durch Platzhalter wie `[NAME_1]`
+   (`app/core/pseudonymization.py`). Die Zuordnung Platzhalter → Original bleibt nur im
+   Arbeitsspeicher der Anwendung; die Antwort der KI wird dort zurückübersetzt, bevor sie geprüft
+   und gespeichert wird. Der Audit-Eintrag nennt nur die Anzahl ersetzter Werte je Typ. Neue
+   Prompt-Versionen `extract_v3` und `draft_v2` erklären der KI die Platzhalter; die
+   Klassifizierung nutzt `classify_v3` aus M19, das den Hinweis schon enthält.
+   Evaluation: `docs/evaluation/pseudonymisierung.md` (`python -m app.cli
+   evaluate-pseudonymization`, synthetischer Testsatz `samples/pseudonymization/cases.json`).
+
+   **Annahmen (konservativ, offen zur Bestätigung):**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | „Lokales Modell“ für Namen | regelbasierte Namenserkennung in der Anwendung (Anrede „Herr/Frau“, „mein Name ist“, Begrüßung, Absender-Zeile, Formularfeld „Name:“, Name nach Grußformel) hinter dem Interface `NameRecognizer`; kein statistisches Modell | ein statistisches Modell (z. B. spaCy oder Flair, deutsch) braucht ein Modell-Download auf dem Server, Speicher und eine eigene Prüfung; als offene Frage notiert. Die Evaluation zeigt die Lücke: Namen ohne Kontext im Fließtext werden nur über die Mitgliederliste erkannt |
+   | Mitgliederliste | exakter Abgleich des vollen Namens aus der Tabelle `member`, nicht einzelner Vor- oder Nachnamen | Nachnamen wie „Beispiel“ oder „Demo“ sind auch normale Wörter; „Herr/Frau Nachname“ fängt die Regel ab |
+   | Was ersetzt wird | E-Mail, Telefon (deutsche Formate, mind. 7 Ziffern), IBAN (Länderkürzel + Prüfziffern + 11–30 Zeichen, ohne Prüfsummen-Test), Namen | eine falsche Prüfziffer soll die Nummer trotzdem schützen; Fehlalarme kosten nur Qualität, nicht Datenschutz |
+   | Was nicht ersetzt wird | Mitgliedsnummer, Rechnungs- und Auftragsnummern, Beträge, Datumsangaben, Postleitzahl und Straße | die Regeln und die Extraktion brauchen sie; eine Mitgliedsnummer allein ist beim Anbieter keiner Person zuzuordnen. Adressen sind eine mögliche Erweiterung (offene Frage) |
+   | OCR (Vision-Modell) | das Bild oder PDF selbst geht unverändert an die KI; der erkannte Text wird bei allen weiteren Aufrufen pseudonymisiert | ein Bild lässt sich nicht deterministisch schwärzen; Scans sind im Echtbetrieb selten (Mails mit Text) |
+   | Unbekannter Platzhalter in der Antwort | gilt als ungültige Ausgabe: einmal neu versuchen, dann manuelle Prüfung | keine Reparatur (CLAUDE.md); die KI hat dann etwas erfunden |
+   | Abschalten | nicht möglich, gilt immer für den Posteingang | zweite Sicherung soll nicht versehentlich fehlen |
+   | Social-Media-Modul | unverändert, nicht pseudonymisiert | Briefings enthalten keine Mitgliederdaten; dort prüft schon die Namensprüfung (SPEC_social) |
+   | Gleiche Werte | bekommen innerhalb eines Aufrufs denselben Platzhalter, auch über Vorlage und Dokument hinweg | der Antwortentwurf bleibt stimmig |
+
 9. **Überblick mit Kategorie und Relevanz (M19, 18.12.2026, Annahmen, offen für den Product
-   Owner).** (Abschnitt 8.8 steht im offenen PR zu M18.) Die KI schlägt
+   Owner).** Die KI schlägt
    bei der Klassifizierung zusätzlich Kategorie, Unterkategorie und Ton vor (ein Aufruf,
    Prompt `classify_v3`, Spalten in `classification`, Migration `0005`). Die Relevanz (Heute,
    Diese Woche, Nur Info, Unwichtig) berechnet deterministischer Code beim Anzeigen
@@ -428,6 +455,9 @@ entschieden.
   der Betreiber an.
 - Mehrere Postfächer (8.5): Bei der Einrichtung bestätigen, dass jeder Login ein
   Rollen-Postfach ist (keine persönliche Adresse).
+- Pseudonymisierung (8.8): Reicht die regelbasierte Namenserkennung, oder soll ein
+  statistisches lokales Modell (z. B. spaCy, deutsch) auf dem Server ergänzt werden? Sollen
+  auch Anschriften (Straße, Hausnummer) ersetzt werden?
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen
   (Vorschlag in den Profilen, 8.9 und 8.10).
 - Tagesübersicht (8.10): Soll sie zusätzlich auf der Startseite erscheinen oder morgens als

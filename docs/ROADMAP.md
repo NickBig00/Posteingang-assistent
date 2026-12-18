@@ -204,13 +204,19 @@ Arbeitsspeicher. Keine Änderung am Datenmodell, daher keine Migration. Einricht
 
 **Akzeptanz:** Gelabelter synthetischer Testsatz; Test, dass bei Treffer kein KI-Aufruf erfolgt.
 
-## [ ] M18 – Pseudonymisierung als zweite Sicherung
+## [x] M18 – Pseudonymisierung als zweite Sicherung
 
 - Muster per Regeln (z. B. Telefon, IBAN, E-Mail), Namen per lokalem Modell plus Abgleich mit der
   Mitgliederliste; Rückübersetzung nur in der Anwendung
 - Eigene Evaluation (Erkennungsrate, Fehlalarme) mit Bericht unter `docs/evaluation/`
 
 **Akzeptanz:** Bericht erzeugt; Tests, dass pseudonymisierte Daten an das LLM gehen.
+
+Umgesetzt (Dezember 2026): `app/core/pseudonymization.py` ersetzt E-Mail, Telefon, IBAN und
+Namen (regelbasierte lokale Namenserkennung plus Mitgliederliste) vor jedem KI-Aufruf des
+Posteingangs durch Platzhalter; zurückübersetzt wird nur in der Anwendung. Bericht:
+`docs/evaluation/pseudonymisierung.md`. Annahmen und offene Fragen (statistisches Namensmodell,
+Anschriften, OCR-Bilder): `docs/ENTSCHEIDUNGEN.md` 8.8.
 
 ## [x] M19 – Überblick: Kategorie und Relevanz
 

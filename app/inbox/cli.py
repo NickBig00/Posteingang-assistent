@@ -27,6 +27,12 @@ from app.inbox.llm.client import LLMClient
 from app.inbox.models import ItemStatus
 from app.inbox.pipeline import process_new_items
 from app.inbox.profiles import load_active_profile
+from app.inbox.pseudonymization_eval import (
+    DEFAULT_CASES,
+    evaluate_pseudonymization,
+    load_cases,
+    write_pseudonymization_report,
+)
 from app.inbox.retention import purge_expired
 from app.inbox.rules import validate_profile_rules
 
@@ -47,8 +53,23 @@ def main(argv: list[str] | None = None) -> int:
     eval_cmd = commands.add_parser("evaluate", help="Pipeline gegen labels.json messen")
     eval_cmd.add_argument("--samples", type=Path, default=None)
     eval_cmd.add_argument("--out", type=Path, default=Path("docs/evaluation"))
+    pseudo_cmd = commands.add_parser(
+        "evaluate-pseudonymization", help="Pseudonymisierung gegen den Testsatz messen"
+    )
+    pseudo_cmd.add_argument("--cases", type=Path, default=DEFAULT_CASES)
+    pseudo_cmd.add_argument("--out", type=Path, default=Path("docs/evaluation"))
     args = parser.parse_args(argv)
     setup_logging()
+
+    if args.command == "evaluate-pseudonymization":
+        pseudo_report = evaluate_pseudonymization(load_cases(args.cases))
+        markdown_path, _ = write_pseudonymization_report(pseudo_report, args.out, args.cases)
+        total = pseudo_report.total
+        print(
+            f"Erkennungsrate {total.detection_rate:.1%}, Fehlalarme {total.false_alarms} "
+            f"– Bericht: {markdown_path}"
+        )
+        return 0
 
     if args.command == "evaluate":
         profile = load_active_profile()

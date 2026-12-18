@@ -39,7 +39,7 @@ def profile() -> Profile:
 
 
 @pytest.mark.parametrize(
-    ("task", "version"), [("classify", "v3"), ("extract", "v2"), ("draft", "v1"), ("ocr", "v1")]
+    ("task", "version"), [("classify", "v3"), ("extract", "v3"), ("draft", "v2"), ("ocr", "v1")]
 )
 def test_prompt_files_exist_with_version(task: LLMTask, version: str) -> None:
     template = load_prompt(task)

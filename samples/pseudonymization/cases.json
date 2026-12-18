@@ -1,0 +1,188 @@
+{
+  "synthetic": true,
+  "description": "Gelabelter synthetischer Testsatz für die Pseudonymisierung (M18). Alle Namen, Adressen, Nummern und IBANs sind erfunden; E-Mail-Domains sind example.*-Domains, Telefonnummern aus fiktiven Bereichen.",
+  "member_names": ["Erika Beispiel", "Max Mustermann", "Ben Beispielmann", "Jonas Demo", "Lina Probe"],
+  "cases": [
+    {
+      "id": "p01_kuendigung_signatur",
+      "text": "Betreff: Kündigung M-10001\nVon: Erika Beispiel <erika.beispiel@example.com>\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich meine Mitgliedschaft zum 31.10.2026.\n\nMit freundlichen Grüßen\nErika Beispiel",
+      "entities": [
+        {"type": "NAME", "value": "Erika Beispiel"},
+        {"type": "EMAIL", "value": "erika.beispiel@example.com"}
+      ]
+    },
+    {
+      "id": "p02_telefon_mobil",
+      "text": "Hallo,\n\nich möchte ein Probetraining machen. Erreichbar bin ich unter 0151 23456789.\n\nViele Grüße\nTom Testmann",
+      "entities": [
+        {"type": "TELEFON", "value": "0151 23456789"},
+        {"type": "NAME", "value": "Tom Testmann"}
+      ]
+    },
+    {
+      "id": "p03_telefon_international",
+      "text": "Guten Tag, bitte rufen Sie mich zurück: +49 (0)30 1234567. Danke! Frau Musterfrau",
+      "entities": [
+        {"type": "TELEFON", "value": "+49 (0)30 1234567"},
+        {"type": "NAME", "value": "Musterfrau"}
+      ]
+    },
+    {
+      "id": "p04_iban_rueckerstattung",
+      "text": "Bitte überweisen Sie die Rückerstattung auf DE89 3704 0044 0532 0130 00.\n\nGruß\nMax Mustermann",
+      "entities": [
+        {"type": "IBAN", "value": "DE89 3704 0044 0532 0130 00"},
+        {"type": "NAME", "value": "Max Mustermann"}
+      ]
+    },
+    {
+      "id": "p05_iban_ohne_leerzeichen",
+      "text": "Neue Bankverbindung für die Lastschrift: IBAN DE02120300000000202051, Kontoinhaber Ben Beispielmann.",
+      "entities": [
+        {"type": "IBAN", "value": "DE02120300000000202051"},
+        {"type": "NAME", "value": "Ben Beispielmann"}
+      ]
+    },
+    {
+      "id": "p06_kontaktformular",
+      "text": "Kontaktformular\nName: Sara Fiktiv\nE-Mail: sara.fiktiv@example.org\nTelefon: 0170-1234567\nNachricht: Ich interessiere mich für einen Kurs am Abend.",
+      "entities": [
+        {"type": "NAME", "value": "Sara Fiktiv"},
+        {"type": "EMAIL", "value": "sara.fiktiv@example.org"},
+        {"type": "TELEFON", "value": "0170-1234567"}
+      ]
+    },
+    {
+      "id": "p07_vorstellung",
+      "text": "Hallo zusammen, mein Name ist Paula Platzhalter und ich möchte meinen Vertrag pausieren. Liebe Grüße",
+      "entities": [
+        {"type": "NAME", "value": "Paula Platzhalter"}
+      ]
+    },
+    {
+      "id": "p08_anrede_vorname",
+      "text": "Hallo Jonas,\n\ndanke für die schnelle Antwort. Ich komme am Montag vorbei.\n\nLG\nLina",
+      "entities": [
+        {"type": "NAME", "value": "Jonas"},
+        {"type": "NAME", "value": "Lina"}
+      ]
+    },
+    {
+      "id": "p09_herr_nachname",
+      "text": "Sehr geehrter Herr Demo,\n\nanbei die Rechnung für die Getränkelieferung.\n\nIhr Getränkehandel Beispiel GmbH",
+      "entities": [
+        {"type": "NAME", "value": "Demo"}
+      ]
+    },
+    {
+      "id": "p10_lieferant_ohne_person",
+      "text": "Rechnung RE-2026-0042 vom 01.12.2026\nNetto 300,00 EUR, Umsatzsteuer 19 % 57,00 EUR, Brutto 357,00 EUR.\nZahlbar bis 15.12.2026.\n\nMit freundlichen Grüßen\nReinigungsservice Muster GmbH",
+      "entities": []
+    },
+    {
+      "id": "p11_nur_zahlen",
+      "text": "Mitgliedsnummer M-10004, Beitrag 39,90 EUR monatlich, Vertragsbeginn 2023-06-01, Laufzeit 12 Monate, PLZ 01234.",
+      "entities": []
+    },
+    {
+      "id": "p12_zum_beispiel",
+      "text": "Gibt es zum Beispiel auch Kurse am Wochenende? Und was kostet die Mitgliedschaft im Jahr? Vielen Dank im Voraus.",
+      "entities": []
+    },
+    {
+      "id": "p13_studio_team",
+      "text": "Liebe Grüße\nIhr FitDemo Team\ninfo@fitdemo.example.com",
+      "entities": [
+        {"type": "EMAIL", "value": "info@fitdemo.example.com"}
+      ]
+    },
+    {
+      "id": "p14_mehrere_personen",
+      "text": "Hallo,\n\nmeine Frau Anna Muster und ich möchten gemeinsam starten. Ich bin Karl Muster, erreichbar unter karl.muster@example.net oder 089 12345678.\n\nBeste Grüße\nKarl Muster",
+      "entities": [
+        {"type": "NAME", "value": "Anna Muster"},
+        {"type": "NAME", "value": "Karl Muster"},
+        {"type": "EMAIL", "value": "karl.muster@example.net"},
+        {"type": "TELEFON", "value": "089 12345678"}
+      ]
+    },
+    {
+      "id": "p15_name_im_fliesstext",
+      "text": "Mein Trainer Felix hat mir gesagt, dass ich mich wegen der Pause per Mail melden soll. Gruß aus dem Kursraum",
+      "entities": [
+        {"type": "NAME", "value": "Felix"}
+      ]
+    },
+    {
+      "id": "p16_mitglied_im_fliesstext",
+      "text": "Ich trainiere oft mit Lina Probe zusammen und würde gern in denselben Kurs wechseln.",
+      "entities": [
+        {"type": "NAME", "value": "Lina Probe"}
+      ]
+    },
+    {
+      "id": "p17_handwerk_angebot",
+      "text": "Von: Hans Handwerkskunde <hans.kunde@example.de>\n\nGuten Tag, wir brauchen ein Angebot für ein neues Bad, Adresse Musterweg 1, 12345 Beispielstadt. Rückruf bitte unter 0221 9876543.\n\nFreundliche Grüße\nHans Handwerkskunde",
+      "entities": [
+        {"type": "NAME", "value": "Hans Handwerkskunde"},
+        {"type": "EMAIL", "value": "hans.kunde@example.de"},
+        {"type": "TELEFON", "value": "0221 9876543"}
+      ]
+    },
+    {
+      "id": "p18_telefon_schraegstrich",
+      "text": "Tel. 030/1234567, Fax 030-123 45 68",
+      "entities": [
+        {"type": "TELEFON", "value": "030/1234567"},
+        {"type": "TELEFON", "value": "030-123 45 68"}
+      ]
+    },
+    {
+      "id": "p19_doppelname",
+      "text": "Sehr geehrte Frau Meyer-Beispiel,\n\nvielen Dank für Ihre Nachricht.",
+      "entities": [
+        {"type": "NAME", "value": "Meyer-Beispiel"}
+      ]
+    },
+    {
+      "id": "p20_beträge_und_daten",
+      "text": "Die Summe von 1.362,00 EUR wurde am 2026-11-30 gebucht. Positionen: 362,00 und 1000,00. Aktenzeichen A-2026-001.",
+      "entities": []
+    },
+    {
+      "id": "p21_unterschrift_ohne_grussformel",
+      "text": "Bitte kündigen Sie meinen Vertrag zum nächstmöglichen Zeitpunkt.\n\nJonas Demo\nM-10004",
+      "entities": [
+        {"type": "NAME", "value": "Jonas Demo"}
+      ]
+    },
+    {
+      "id": "p22_unterschrift_unbekannt_ohne_gruss",
+      "text": "Bitte pausieren Sie meinen Vertrag für zwei Monate.\n\nClara Erfunden",
+      "entities": [
+        {"type": "NAME", "value": "Clara Erfunden"}
+      ]
+    },
+    {
+      "id": "p23_ich_bin",
+      "text": "Hi, ich bin Mia Testfall und war letzte Woche beim Probetraining. Wie geht es weiter?",
+      "entities": [
+        {"type": "NAME", "value": "Mia Testfall"}
+      ]
+    },
+    {
+      "id": "p24_newsletter",
+      "text": "Neu im Shop: Proteinriegel zum Aktionspreis! Jetzt bestellen unter shop.example.com. Abmelden: newsletter@example.com",
+      "entities": [
+        {"type": "EMAIL", "value": "newsletter@example.com"}
+      ]
+    },
+    {
+      "id": "p25_wochentag_gross",
+      "text": "Hallo Team,\n\nkönnen wir den Termin auf Dienstag verschieben?\n\nDanke\nOle Ausgedacht",
+      "entities": [
+        {"type": "NAME", "value": "Ole Ausgedacht"}
+      ]
+    }
+  ]
+}

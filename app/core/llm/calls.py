@@ -26,6 +26,8 @@ class LLMCall[T]:
     error: str | None = None
     # SHA-256 of an image/PDF sent along (OCR); part of the hashed audit input.
     visual_hash: str | None = None
+    # Number of pseudonymised values per type (M18), never the values themselves.
+    pseudonymized: dict[str, int] | None = None
 
     @property
     def ok(self) -> bool:
@@ -91,6 +93,8 @@ def audit_llm_call(
     completion = call.completion
     params: dict[str, JsonValue] = dict(completion.params) if completion else {"provider": provider}
     params["attempt"] = attempt
+    if call.pseudonymized is not None:
+        params["pseudonymized"] = dict(call.pseudonymized)
     params.update(context or {})
     write_audit_entry(
         session,

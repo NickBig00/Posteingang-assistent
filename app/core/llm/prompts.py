@@ -13,8 +13,8 @@ PROMPTS_DIR = PROJECT_ROOT / "prompts"
 USER_SEPARATOR = "=== USER ==="
 DEFAULT_VERSIONS: dict[LLMTask, str] = {
     "classify": "v3",
-    "extract": "v2",
-    "draft": "v1",
+    "extract": "v3",
+    "draft": "v2",
     "ocr": "v1",
 }
 # Exact answer of the OCR prompt when a document contains no readable text.

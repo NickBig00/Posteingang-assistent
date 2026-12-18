@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from app.core.llm.base import VisualInput
 from app.core.llm.calls import LLMCall, audit_llm_call, call_with_retry
+from app.core.members import member_names
 from app.inbox.health_filter import HOLD_REASON, physio_suggestion, screen
 from app.inbox.llm.client import LLMClient
 from app.inbox.llm.schemas import ClassificationOutput
@@ -110,6 +111,8 @@ def process_item(
     # Health pre-filter (M17): runs before every AI call; a hit never reaches the LLM.
     if screen(session, item_id, item.text, item.filename).hit:
         return _health_hold(session, item, item_id)
+    # Second safeguard (M18): names from the member list are pseudonymised in every prompt.
+    client.use_member_names(member_names(session))
     if not item.text:
         if item.source == ItemSource.IMAP:
             # A mail without text cannot be pre-filtered, so it is not sent to OCR.

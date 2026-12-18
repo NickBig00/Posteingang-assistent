@@ -7,7 +7,7 @@ member is named in a post.
 from datetime import date
 from decimal import Decimal
 
-from sqlmodel import Field, SQLModel
+from sqlmodel import Field, Session, SQLModel, col, select
 
 
 class Member(SQLModel, table=True):
@@ -22,3 +22,8 @@ class Member(SQLModel, table=True):
     notice_period_months: int = Field(ge=0)
     renewal_period_months: int = Field(ge=1)
     monthly_fee_eur: Decimal = Field(max_digits=8, decimal_places=2)
+
+
+def member_names(session: Session) -> list[str]:
+    """Names of all members (exact-match list for the pseudonymisation, M18)."""
+    return list(session.exec(select(Member.name).order_by(col(Member.id))).all())
