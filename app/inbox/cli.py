@@ -14,6 +14,7 @@ from app.core.logging_config import setup_logging
 from app.core.production import demo_features_enabled
 from app.core.profiles import active_profile_key
 from app.core.storage import storage_dir
+from app.inbox.corrections import correction_report, render_report_lines
 from app.inbox.evaluation import evaluate, write_report
 from app.inbox.ingest.imap import (
     ImapNotConfiguredError,
@@ -40,6 +41,9 @@ def main(argv: list[str] | None = None) -> int:
         "fetch-mail", help="Neue E-Mails aus den konfigurierten Postfächern abrufen"
     )
     commands.add_parser("purge", help="Eingänge nach Ablauf der Aufbewahrungsfrist löschen")
+    commands.add_parser(
+        "corrections", help="Korrekturen der Einstufung auswerten (Kategorie, Ton, Zuständigkeit)"
+    )
     eval_cmd = commands.add_parser("evaluate", help="Pipeline gegen labels.json messen")
     eval_cmd.add_argument("--samples", type=Path, default=None)
     eval_cmd.add_argument("--out", type=Path, default=Path("docs/evaluation"))
@@ -92,6 +96,10 @@ def main(argv: list[str] | None = None) -> int:
                 f"{len(summary.deleted_item_ids)} Eingänge gelöscht "
                 f"(eingegangen vor {summary.cutoff:%d.%m.%Y %H:%M} UTC)."
             )
+        elif args.command == "corrections":
+            profile = load_active_profile()
+            for line in render_report_lines(correction_report(session, profile), profile):
+                print(line)
         elif args.command == "process":
             client = LLMClient(get_provider())
             profile = load_active_profile()

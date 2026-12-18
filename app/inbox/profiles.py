@@ -30,6 +30,9 @@ ADDITIONAL_REQUESTS_KEY = "weitere_anliegen"
 
 FieldType = Literal["string", "date", "decimal", "boolean", "integer"]
 
+# Who should handle an item (ROADMAP M20): the owner ("Inhaber") or the office ("Büro").
+ResponsibleName = Literal["inhaber", "buero"]
+
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -117,6 +120,8 @@ class SubcategorySpec(_Strict):
     label: str = Field(min_length=1)
     # Words that point to this subcategory (prompt hint and offline fake heuristic).
     keywords: list[str] = Field(default_factory=list)
+    # Suggested responsibility (M20); None: the category's responsibility applies.
+    responsible: ResponsibleName | None = None
 
 
 class CategorySpec(_Strict):
@@ -130,6 +135,8 @@ class CategorySpec(_Strict):
     subcategories: list[SubcategorySpec] = Field(default_factory=list)
     # Advertising and newsletters: shown in their own view, never deleted or moved.
     advertising: bool = False
+    # Suggested responsibility (M20); None: the profile's `default_responsible` applies.
+    responsible: ResponsibleName | None = None
 
     @model_validator(mode="after")
     def _unique_subcategories(self) -> Self:
@@ -157,6 +164,8 @@ class Profile(_Strict):
     # Words that make an item "today" by deterministic code (M19), e.g. "Notfall" for a
     # trade business. Deadlines and dunning letters are recognised for every profile.
     urgent_keywords: list[str] = Field(default_factory=list)
+    # Responsibility suggested when neither category nor subcategory names one (M20).
+    default_responsible: ResponsibleName = "buero"
 
     @model_validator(mode="after")
     def _check_profile(self) -> Self:

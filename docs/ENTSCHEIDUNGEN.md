@@ -320,6 +320,37 @@ entschieden.
    | Zeitzone | „Heute“ ist der Kalendertag in Europe/Berlin | wie die übrige Oberfläche |
    | Evaluation | Kategorie und Relevanz am Eingangstag in den Beispiel-Labels; dazu ein Testsatz `samples/relevance/cases.json` für die harte Dringlichkeit (27 Fälle) | Akzeptanz M19 |
 
+10. **Tagesübersicht, Zuständigkeit und Korrekturen (M20, 18.12.2026, Annahmen, offen für
+   den Product Owner).** Die Seite „Tagesübersicht“ (`/inbox/tagesuebersicht`, Knopf im
+   Posteingang) zeigt die offenen Eingänge aller Postfächer je Relevanz, je Postfach und je
+   Zuständigkeit sowie die Liste „Heute zu erledigen“. Jede Zahl ist ein Link auf die Liste
+   mit genau diesen Filtern und wird mit denselben Funktionen berechnet wie die Liste. Die
+   Zuständigkeit (Inhaber oder Büro) schlägt deterministischer Code aus dem Profil vor. Ein
+   Mensch kann Kategorie, Unterkategorie, Ton und Zuständigkeit korrigieren; die Korrektur
+   wird neben dem KI-Ergebnis gespeichert (Migration `0006`), im Audit protokolliert und
+   unter `/inbox/korrekturen` ausgewertet.
+
+   **Annahmen:**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | „Am Morgen“ | eine Seite in der App, die man morgens öffnet; kein E-Mail-Versand und keine Push-Nachricht | nichts verlässt die App ohne Freigabe; Datensparsamkeit |
+   | Startseite | bleibt unverändert, der Posteingang verlinkt die Tagesübersicht | die Kacheln der Startseite zählen nach Status; eine zweite Zählweise dort wäre doppelt |
+   | Welche Eingänge zählen | nur offene (erledigt und verworfen haben keine Relevanz), Werbung und Newsletter getrennt | wie die Liste aus M19 |
+   | Eingänge ohne Postfach (Upload) | eigene Zeile „Ohne Postfach“, Filter `?mailbox=ohne` | jede Zahl braucht eine passende Liste |
+   | Zuständigkeit | Vorschlag per Code: Mahnung (Regel aus M19) → Inhaber; sonst `responsible` der Unterkategorie, dann der Kategorie, sonst `default_responsible` (Büro) | Zuständigkeit ist Organisation, keine KI-Aufgabe; die KI liefert nur die Kategorie |
+   | Vorschlag in den Profilen | Inhaber: Behörden und Versicherungen, Mahnungen, Lob und Kritik, Kooperationen (Fitness); Behörden, Mahnungen, Reklamationen, Bewerbungen (Handwerk); alles andere Büro | Vorschlag; endgültig mit der Büro-Mitarbeiterin (offene Frage) |
+   | Wirkung der Zuständigkeit | nur Anzeige und Filter; nichts wird zugewiesen, weitergeleitet oder benachrichtigt | Mensch in der Schleife |
+   | Was korrigiert werden kann | Kategorie, Unterkategorie, Ton und Zuständigkeit; nicht die Relevanz selbst | die Relevanz rechnet der Code aus Kategorie, Ton, Fristen und Mahnungen neu; eine Korrektur kann eine Frist oder Mahnung nie unter „Heute“ drücken |
+   | Speicherung | eigene Tabelle `classificationcorrection` mit Profil-Schlüsseln (keine Inhalte); das KI-Ergebnis in `classification` bleibt unverändert; es gilt die jüngste Korrektur je Feld, ältere sind als ersetzt markiert | Nachvollziehbarkeit: KI-Vorschlag und menschliche Entscheidung bleiben getrennt |
+   | Kennzeichnung | korrigierte Werte tragen „von Mensch korrigiert“ statt „KI-Vorschlag“ | ab dann verantwortet der Mensch den Wert |
+   | Audit | je geändertem Feld ein Eintrag `correct_categorisation` (Mensch, Feld, alter und neuer Schlüssel); unveränderte Felder erzeugen nichts | Akzeptanz M20; Eingriffe von Menschen in die KI-Verarbeitung werden protokolliert |
+   | Status | eine Korrektur ändert keinen Status und löst nichts aus | Mensch in der Schleife |
+   | Wer darf korrigieren | jeder angemeldete Benutzer, wie bei Freigabe und Neu verarbeiten | gleiche Regel wie die übrigen Eingriffe |
+   | Neu verarbeiten und Löschen | Korrekturen bleiben für die Auswertung erhalten, werden aber vom Eingang gelöst (`item_id` und `classification_id` leer) und gelten nicht für das neue KI-Ergebnis | SQLite kann IDs wiederverwenden; eine neue Einstufung prüft der Mensch neu |
+   | Auswertung | je Feld: ursprünglicher Vorschlag → aktuelle Korrektur, Anzahl; Korrekturquote je KI-Kategorie; ab 2 gleichen Korrekturen der Hinweis „Profil prüfen“. Eine Korrektur, die zum Vorschlag zurückkehrt, zählt nicht | Grundlage, um Beschreibungen und Stichwörter im Profil zu verbessern; das Profil ändert sich nie automatisch |
+   | Wer korrigiert hat | steht nur im Audit, nicht in der Korrektur-Tabelle | Datensparsamkeit; die Auswertung braucht keine Personen |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
@@ -329,7 +360,9 @@ entschieden.
 - Mehrere Postfächer (8.5): Bei der Einrichtung bestätigen, dass jeder Login ein
   Rollen-Postfach ist (keine persönliche Adresse).
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen
-  (Vorschlag in den Profilen, 8.9).
+  (Vorschlag in den Profilen, 8.9 und 8.10).
+- Tagesübersicht (8.10): Soll sie zusätzlich auf der Startseite erscheinen oder morgens als
+  Nachricht kommen? Soll eine Mahnung immer beim Inhaber landen?
 - Überblick (8.9): Sind die Schwellen (Heute ≤ 1 Tag, Diese Woche ≤ 7 Tage) und die
   Notfall-Stichwörter richtig? Evaluation der Einstufung mit dem echten Modell (Bedrock) steht
   aus.

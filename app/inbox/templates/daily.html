@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui with context %}
+{% block title %}Tagesübersicht – {{ app_title }}{% endblock %}
+{% block content %}
+{% call ui.page_header("Tagesübersicht", "Offene Eingänge aller Postfächer am " ~ o.day.strftime("%d.%m.%Y") ~ ". Jede Zahl führt zur passenden Liste.", "/inbox", "Posteingang") %}
+  <a href="/inbox/korrekturen" class="btn btn-secondary">Korrekturen auswerten</a>
+{% endcall %}
+
+<section aria-labelledby="totals-title" class="mb-6" id="daily-totals">
+  <h2 class="sr-only" id="totals-title">Alle Postfächer</h2>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    {% for r, f in o.totals.items() %}
+    {{ ui.stat(f.count, relevance_labels[r], f.href, relevance_tones[r]) }}
+    {% endfor %}
+    {{ ui.stat(o.advertising.count, "Werbung und Newsletter", o.advertising.href, "neutral", "eigene Ansicht, nichts wird gelöscht") }}
+  </div>
+</section>
+
+{% macro figure_table(id, title, first_column, rows, label) -%}
+<section class="card mb-6" aria-labelledby="{{ id }}-title" id="{{ id }}">
+  <div class="card-header"><h2 class="card-title" id="{{ id }}-title">{{ title }}</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th scope="col">{{ first_column }}</th>{% for r in o.totals %}<th scope="col" class="text-right">{{ relevance_labels[r] }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr data-row="{{ row.key }}">
+          <th scope="row" class="font-medium">{{ label(row.key) }}</th>
+          {% for r, f in row.cells.items() %}
+          <td class="text-right tabular-nums"><a href="{{ f.href }}" data-figure="{{ row.key }}-{{ r.value }}" aria-label="{{ label(row.key) }}, {{ relevance_labels[r] }}: {{ f.count }}" class="{{ 'font-semibold' if f.count else 'text-ink-subtle' }}">{{ f.count }}</a></td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{%- endmacro %}
+
+{% if o.by_mailbox %}
+{{ figure_table("daily-mailboxes", "Nach Postfach", "Postfach", o.by_mailbox, mailbox_label) }}
+{% endif %}
+{{ figure_table("daily-responsible", "Nach Zuständigkeit (Vorschlag)", "Zuständig", o.by_responsible, responsible_label) }}
+
+<section class="card mb-6" aria-labelledby="today-title" id="daily-today">
+  <div class="card-header"><h2 class="card-title" id="today-title">Heute zu erledigen ({{ o.today_rows|length }})</h2></div>
+  {% if o.today_rows %}
+  <ul class="divide-y divide-line">
+    {% for row in o.today_rows %}
+    <li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-today-item="{{ row.item.id }}">
+      <div class="min-w-0">
+        <a href="/items/{{ row.item.id }}" class="font-medium">Eingang {{ row.item.id }}: {{ row.item.filename or "ohne Dateiname" }}</a>
+        <p class="text-xs text-ink-subtle">{{ row.assessment.reason }}{% if row.item.mailbox %} · Postfach {{ mailbox_label(row.item.mailbox) }}{% endif %}{% if row.category %} · {{ row.category.label }}{% endif %}</p>
+      </div>
+      {% if row.responsibility %}{{ ui.badge(row.responsibility.label, "brand" if row.responsibility.responsible.value == "inhaber" else "neutral") }}{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="card-body text-sm text-ink-muted">Heute ist nichts dringend.</div>
+  {% endif %}
+</section>
+
+<p class="text-xs text-ink-subtle">Relevanz per Regel (Fristen, Mahnungen, Notfall-Stichwörter) und aus der Kategorie oder dem Ton (KI-Vorschlag, von Menschen korrigierbar). Die Zuständigkeit ist ein Vorschlag aus dem Profil; Mahnungen schlägt die Anwendung immer dem Inhaber vor. Nichts wird automatisch zugewiesen, versendet, gelöscht oder verschoben.</p>
+<div class="mt-6">{% include "_ai_notice.html" %}</div>
+{% endblock %}

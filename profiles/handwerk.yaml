@@ -11,6 +11,9 @@ fallback_type: sonstiges
 fallback_category: sonstiges
 # Stichwörter, die einen Eingang per Regel auf „Heute“ setzen (nicht per KI).
 urgent_keywords: [notfall, notdienst, rohrbruch, wasserschaden, gasgeruch, stromausfall, komplett ausgefallen, heizung ausgefallen]
+# Zuständigkeit (ROADMAP M20): Vorschlag „inhaber“ oder „buero“ je Kategorie oder
+# Unterkategorie, sonst default_responsible. Mahnungen schlägt der Code immer dem Inhaber vor.
+default_responsible: buero
 categories:
   - key: kunden
     label: Kunden
@@ -19,7 +22,7 @@ categories:
     subcategories:
       - {key: anfrage, label: Anfrage und Angebot, keywords: [angebot, anfrage, kostenvoranschlag]}
       - {key: auftrag, label: Auftrag und Reparatur, keywords: [reparatur, defekt, notdienst, kaputt]}
-      - {key: reklamation, label: Reklamation, keywords: [reklamation, mangel, nachbesserung]}
+      - {key: reklamation, label: Reklamation, keywords: [reklamation, mangel, nachbesserung], responsible: inhaber}
       - {key: lob_kritik, label: Lob und Kritik, keywords: [lob, danke, zufrieden]}
   - key: finanzen
     label: Finanzen
@@ -27,7 +30,7 @@ categories:
     keywords: [rechnung, betrag, zahlung, überweisung]
     subcategories:
       - {key: eingangsrechnung, label: Eingangsrechnung, keywords: [rechnung, rechnungsnummer, xrechnung]}
-      - {key: mahnung, label: Mahnung und Zahlungserinnerung, keywords: [mahnung, zahlungserinnerung]}
+      - {key: mahnung, label: Mahnung und Zahlungserinnerung, keywords: [mahnung, zahlungserinnerung], responsible: inhaber}
       - {key: zahlung, label: Zahlung und Bank, keywords: [lastschrift, kontoauszug, gutschrift]}
   - key: lieferanten_partner
     label: Lieferanten und Partner
@@ -39,6 +42,7 @@ categories:
     label: Behörden und Versicherungen
     description: Schreiben von Ämtern, Kammern, Finanzamt und Versicherungen.
     keywords: [finanzamt, behörde, amt, handwerkskammer, versicherung, bescheid]
+    responsible: inhaber
     subcategories:
       - {key: behoerde, label: Behörde und Kammer, keywords: [finanzamt, bescheid, handwerkskammer]}
       - {key: versicherung, label: Versicherung, keywords: [versicherung, police, schadensmeldung]}
@@ -46,6 +50,7 @@ categories:
     label: Bewerbungen und Ausbildung
     description: Bewerbungen und Fragen zu Ausbildung oder Praktikum (ohne Bewertung der Person).
     keywords: [bewerbung, ausbildung, praktikum]
+    responsible: inhaber
   - key: werbung_newsletter
     label: Werbung und Newsletter
     description: Werbung, Newsletter, Rundschreiben und Angebote ohne konkreten Anlass.

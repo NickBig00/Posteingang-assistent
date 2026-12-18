@@ -3,6 +3,7 @@
 {% block title %}Posteingang – {{ app_title }}{% endblock %}
 {% block content %}
 {% call ui.page_header("Posteingang", "E-Mails und Dokumente: KI-Vorschläge prüfen, freigeben oder verwerfen") %}
+  <a href="/inbox/tagesuebersicht" class="btn btn-secondary" id="daily-link">{{ ui.icon("clock") }}Tagesübersicht</a>
   {% if imap_enabled %}
   <button hx-post="/mail/fetch" hx-target="#inbox" hx-indicator="#inbox-loading" hx-disabled-elt="this" class="btn btn-secondary">Postfach abrufen</button>
   {% endif %}
@@ -38,9 +39,18 @@
   {% endfor %}
 </nav>
 {% endif %}
+{% if not advertising_view %}
+<nav class="mb-3 flex flex-wrap items-center gap-2 text-sm" id="responsible-filter" aria-label="Zuständigkeit">
+  <span class="text-ink-muted">Zuständig (Vorschlag)</span>
+  <a href="{{ filter_url(zustaendig='') }}" class="btn btn-sm {{ 'btn-secondary' if responsible_filter else 'btn-primary' }}">Alle</a>
+  {% for r, label in responsible_labels.items() %}
+  <a href="{{ filter_url(zustaendig=r.value) }}" data-responsible-filter="{{ r.value }}" class="btn btn-sm {{ 'btn-primary' if responsible_filter == r else 'btn-secondary' }}"{% if responsible_filter == r %} aria-current="true"{% endif %}>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
 {% if categories and not advertising_view %}
 <form method="get" action="/inbox" class="mb-3 flex flex-wrap items-center gap-2 text-sm" id="category-filter">
-  {% for key in ("status", "mailbox", "relevanz") %}{% if filter_params[key] %}<input type="hidden" name="{{ key }}" value="{{ filter_params[key] }}">{% endif %}{% endfor %}
+  {% for key in ("status", "mailbox", "relevanz", "zustaendig") %}{% if filter_params[key] %}<input type="hidden" name="{{ key }}" value="{{ filter_params[key] }}">{% endif %}{% endfor %}
   <label for="category-select" class="text-ink-muted">Kategorie</label>
   <select id="category-select" name="kategorie" class="input w-auto">
     <option value="">Alle Kategorien</option>
@@ -52,7 +62,7 @@
 {% endif %}
 {% if mailbox_options %}
 <form method="get" action="/inbox" class="mb-3 flex flex-wrap items-center gap-2 text-sm" id="mailbox-filter">
-  {% for key in ("status", "relevanz", "kategorie", "ansicht") %}{% if filter_params[key] %}<input type="hidden" name="{{ key }}" value="{{ filter_params[key] }}">{% endif %}{% endfor %}
+  {% for key in ("status", "relevanz", "kategorie", "ansicht", "zustaendig") %}{% if filter_params[key] %}<input type="hidden" name="{{ key }}" value="{{ filter_params[key] }}">{% endif %}{% endfor %}
   <label for="mailbox-select" class="text-ink-muted">Postfach</label>
   <select id="mailbox-select" name="mailbox" class="input w-auto">
     <option value="">Alle Postfächer</option>

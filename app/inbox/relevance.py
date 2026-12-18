@@ -136,6 +136,8 @@ class Assessment:
     # True if the level comes from code (deadline, dunning, manual review), False if it
     # follows the AI's category or tone (shown with the AI label).
     by_code: bool
+    # True if it follows a category or tone corrected by a person (M20), not the AI.
+    by_human: bool = False
 
     @property
     def label(self) -> str:
