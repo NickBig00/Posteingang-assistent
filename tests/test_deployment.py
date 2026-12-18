@@ -180,6 +180,8 @@ def test_guide_uses_only_placeholders() -> None:
     hosts = set(re.findall(r"\b[a-z0-9.-]+\.(?:de|com|net|org|io)\b", GUIDE))
     # Package names and official sources only; the installation itself uses placeholders.
     allowed = {"download.docker.com", "github.com", "docker.io", "containerd.io", "restic.net"}
+    # Microsoft 365 (M16): fixed endpoints of the sign-in and the documentation.
+    allowed |= {"outlook.office365.com", "login.microsoftonline.com", "learn.microsoft.com"}
     assert hosts <= allowed, hosts - allowed
     addresses = set(re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", GUIDE))
     assert addresses <= {"0.0.0.0"}, addresses  # noqa: S104 - only the "any" address

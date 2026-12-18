@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 18.12.2026 (M18 Pseudonymisierung gemergt, PR #58; davor M17 Gesundheits-Vorfilter, PR #57, und M21 Rechnungsprüfung, PR #62; M16 als offener PR #56). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 18.12.2026 (M18 Pseudonymisierung gemergt, PR #58; davor M16 Microsoft-365-OAuth, PR #56, M17 Gesundheits-Vorfilter, PR #57, und M19–M21, PR #60–#62). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -13,8 +13,9 @@ Stand: 18.12.2026 (M18 Pseudonymisierung gemergt, PR #58; davor M17 Gesundheits-
   Stichtag für den ersten Abruf, PR #55), M17 (Gesundheits-Vorfilter vor jedem KI-Aufruf,
   PR #57), M18 (Pseudonymisierung vor jedem KI-Aufruf, PR #58), M19 (Überblick mit Kategorie
   und Relevanz, PR #60), M20 (Tagesübersicht, Zuständigkeit, Korrekturen, PR #61) und M21
-  (Rechnungsprüfung auf extrahierten Feldern mit Gegenprobe im Text, PR #62) sind gemergt.
-  Offen ist nur noch die Freigabe für M16 (Microsoft-365-OAuth, PR #56).
+  (Rechnungsprüfung auf extrahierten Feldern mit Gegenprobe im Text, PR #62) sind gemergt,
+  ebenso M16 (Microsoft-365-Anmeldung per OAuth, vorsorglich, PR #56). Damit sind alle
+  Posteingang-Meilensteine M13–M21 umgesetzt.
 - Drei Widersprüche zwischen Planung und Repository hat der Product Owner am 16.12.2026
   entschieden (unten); der Social-Pilot nutzt OpenAI für Text und Bilder.
 
@@ -26,10 +27,10 @@ Stand: 18.12.2026 (M18 Pseudonymisierung gemergt, PR #58; davor M17 Gesundheits-
 | Umbau | S0 modularer Monolith | PR #20 |
 | Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
-| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`); M17 Gesundheits-Vorfilter vor jedem KI-Aufruf (Treffer → manuelle Prüfung mit Vorschlag „Ins Physio-Postfach verschieben“, Audit ohne Inhalt, Testsatz `samples/health_filter/`); M18 Pseudonymisierung von E-Mail, Telefon, IBAN und Namen vor jedem KI-Aufruf, Rückübersetzung nur in der Anwendung, Evaluation `docs/evaluation/pseudonymisierung.md`; M19 Kategorie und Ton per KI, Relevanz (Heute/Diese Woche/Nur Info/Unwichtig) per Code aus Mahnungen, Fristen und Notfall-Stichwörtern, Filter, eigene Werbe-Ansicht (Migration `0005`); M20 Tagesübersicht je Relevanz, Postfach und Zuständigkeit (jede Zahl = Link auf die Liste), Zuständigkeit Inhaber/Büro als Vorschlag per Code aus dem Profil, Korrekturen von Kategorie, Ton und Zuständigkeit mit Audit und Auswertung (Migration `0006`); M21 Rechnungsprüfung nur auf extrahierten Feldern (Netto, Steuer, Steuersatz, Positionen) mit deterministischer Gegenprobe jedes Betrags im Text, sonst „nicht prüfbar“ | `docs/ROADMAP.md`, PR #53, PR #54, PR #55, PR #57, PR #58, PR #60, PR #61, PR #62 |
+| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`); M16 Anmeldung an Microsoft 365 per OAuth als App (`IMAP_AUTH=m365`, Token nur im Arbeitsspeicher, keine Migration); M17 Gesundheits-Vorfilter vor jedem KI-Aufruf (Treffer → manuelle Prüfung mit Vorschlag „Ins Physio-Postfach verschieben“, Audit ohne Inhalt, Testsatz `samples/health_filter/`); M18 Pseudonymisierung von E-Mail, Telefon, IBAN und Namen vor jedem KI-Aufruf, Rückübersetzung nur in der Anwendung, Evaluation `docs/evaluation/pseudonymisierung.md`; M19 Kategorie und Ton per KI, Relevanz (Heute/Diese Woche/Nur Info/Unwichtig) per Code aus Mahnungen, Fristen und Notfall-Stichwörtern, Filter, eigene Werbe-Ansicht (Migration `0005`); M20 Tagesübersicht je Relevanz, Postfach und Zuständigkeit (jede Zahl = Link auf die Liste), Zuständigkeit Inhaber/Büro als Vorschlag per Code aus dem Profil, Korrekturen von Kategorie, Ton und Zuständigkeit mit Audit und Auswertung (Migration `0006`); M21 Rechnungsprüfung nur auf extrahierten Feldern (Netto, Steuer, Steuersatz, Positionen) mit deterministischer Gegenprobe jedes Betrags im Text, sonst „nicht prüfbar“ | `docs/ROADMAP.md`, PR #53, PR #54, PR #55, PR #56, PR #57, PR #58, PR #60, PR #61, PR #62 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
-Tests nach M18 (auf Stand M21): 1857, grün.
+Tests nach M18 (alle Meilensteine M13–M21): 1912, grün.
 
 ## Offen
 
@@ -38,7 +39,6 @@ Tests nach M18 (auf Stand M21): 1857, grün.
 - U8 – Usability-Test mit mindestens einer Person, die die App nicht kennt (Feinschliff erledigt,
   Test fehlt)
 - B11 – Medienbibliothek (neu aus der Planung)
-- M16 – als PR #56 umgesetzt, wartet auf die Freigabe des Product Owners
 - Pseudonymisierung (M18): statistisches lokales Namensmodell und Anschriften bleiben offen
   (`docs/ENTSCHEIDUNGEN.md` 8.8)
 
@@ -104,6 +104,11 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 **Offen zu M15 (mehrere Postfächer)**
 
 - Ist jeder Login ein Rollen-Postfach? Bei der Einrichtung vom Betreiber zu bestätigen.
+
+**Offen zu M16 (Microsoft 365)**
+
+- Liegen die Postfächer des Kunden bei Microsoft 365? Nur dann richtet der Administrator des
+  Kunden die App ein (`docs/DEPLOYMENT.md`, Abschnitt „Postfächer bei Microsoft 365 (OAuth)“).
 
 **Offen zu M17 (Gesundheits-Vorfilter)**
 
