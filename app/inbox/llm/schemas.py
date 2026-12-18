@@ -19,12 +19,22 @@ from pydantic import (
 
 from app.inbox.profiles import ADDITIONAL_REQUESTS_KEY, DocumentType, FieldSpec
 
+# Tone of a message as judged by the AI (ROADMAP M19). It only softens or raises the
+# relevance within limits; hard urgency (deadlines, dunning) is deterministic code.
+Tone = Literal["dringlich", "anliegen", "info", "werbung"]
+TONES: tuple[Tone, ...] = ("dringlich", "anliegen", "info", "werbung")
+
 
 class ClassificationOutput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     document_type: str
     confidence: float = Field(ge=0, le=1)
+    # Overview categorisation (M19). Required by the client when the profile defines
+    # categories; absent for profiles without categories.
+    category: str | None = None
+    subcategory: str | None = None
+    tone: Tone | None = None
 
 
 def _matches(pattern: str) -> AfterValidator:
@@ -45,6 +55,8 @@ def _require_string(value: object) -> object:
 
 _StrictDate = Annotated[date, BeforeValidator(_require_string)]
 _Amount = Annotated[Decimal, BeforeValidator(_require_string), Field(decimal_places=2)]
+MAX_AMOUNT_LIST = 100
+_AmountList = Annotated[list[_Amount], Field(max_length=MAX_AMOUNT_LIST)]
 
 
 def _python_type(spec: FieldSpec) -> object:
@@ -57,6 +69,7 @@ def _python_type(spec: FieldSpec) -> object:
     return {
         "date": _StrictDate,
         "decimal": _Amount,
+        "decimal_list": _AmountList,
         "boolean": StrictBool,
         "integer": StrictInt,
     }[spec.type]

@@ -53,6 +53,8 @@ class LLMClient:
             profile_name=profile.name,
             fallback_type=profile.fallback_type,
             document_types_json=json.dumps(types, ensure_ascii=False, indent=2),
+            fallback_category=profile.fallback_category or "",
+            categories_json=_categories_json(profile),
             text=pseudo.texts[0],
         )
         completion, error, duration = timed_complete(self.provider, "classify", prompt)
@@ -75,7 +77,9 @@ class LLMClient:
         if output.document_type not in profile.type_keys:
             call.error = f"invalid output: unknown document type {output.document_type!r}"
             return call
-        call.output = output
+        call.error = _category_error(output, profile)
+        if call.error is None:
+            call.output = output
         return call
 
     def extract(self, text: str, doc_type: DocumentType) -> LLMCall[BaseModel]:
@@ -171,3 +175,41 @@ class LLMClient:
             else:
                 call.error = "invalid output: empty transcription"
         return call
+
+
+def _categories_json(profile: Profile) -> str:
+    """Categories for the classify prompt; "" when the profile has none (M19)."""
+    if not profile.categories:
+        return ""
+    categories = [
+        {
+            "kategorie": c.key,
+            "beschreibung": c.description,
+            "hinweise": c.keywords,
+            "unterkategorien": [
+                {"unterkategorie": s.key, "bezeichnung": s.label, "hinweise": s.keywords}
+                for s in c.subcategories
+            ],
+        }
+        for c in profile.categories
+    ]
+    return json.dumps(categories, ensure_ascii=False, indent=2)
+
+
+def _category_error(output: ClassificationOutput, profile: Profile) -> str | None:
+    """Category, subcategory and tone must fit the profile; nothing is guessed or repaired."""
+    if not profile.categories:
+        if output.category or output.subcategory or output.tone:
+            return "invalid output: profile defines no categories"
+        return None
+    category = profile.category(output.category)
+    if category is None:
+        return f"invalid output: unknown category {output.category!r}"
+    if output.tone is None:
+        return "invalid output: tone missing"
+    sub_keys = [s.key for s in category.subcategories]
+    if output.subcategory is None:
+        return None
+    if output.subcategory not in sub_keys:
+        return f"invalid output: unknown subcategory {output.subcategory!r}"
+    return None

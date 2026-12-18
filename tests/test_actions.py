@@ -29,8 +29,13 @@ from app.inbox.review import ReviewNotAllowedError, reopen_item, reprocess_item,
 from app.inbox.web import get_llm_client
 from app.main import app
 
-LOW = '{"document_type": "sonstiges", "confidence": 0.3}'
-HIGH = '{"document_type": "sonstiges", "confidence": 0.95}'
+LOW = (
+    '{"document_type": "sonstiges", "confidence": 0.3, "category": "sonstiges", "tone": "anliegen"}'
+)
+HIGH = (
+    '{"document_type": "sonstiges", "confidence": 0.95, '
+    '"category": "sonstiges", "tone": "anliegen"}'
+)
 SONSTIGES = '{"kurzbeschreibung": "Lob"}'
 PNG = b"\x89PNG\r\n\x1a\n fiktives Bild"
 

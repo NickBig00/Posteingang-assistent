@@ -210,7 +210,7 @@ Posteingangs durch Platzhalter; zurückübersetzt wird nur in der Anwendung. Ber
 `docs/evaluation/pseudonymisierung.md`. Annahmen und offene Fragen (statistisches Namensmodell,
 Anschriften, OCR-Bilder): `docs/ENTSCHEIDUNGEN.md` 8.8.
 
-## [ ] M19 – Überblick: Kategorie und Relevanz
+## [x] M19 – Überblick: Kategorie und Relevanz
 
 - Kategorie mit Unterkategorien (Vorschlag: Mitglieder, Finanzen, Lieferanten und Partner,
   Behörden und Versicherungen, Physio-Hinweis, Werbung und Newsletter, Sonstiges; endgültig mit
@@ -221,7 +221,14 @@ Anschriften, OCR-Bilder): `docs/ENTSCHEIDUNGEN.md` 8.8.
 
 **Akzeptanz:** Tests für die deterministische Dringlichkeit; Evaluation der Einstufung.
 
-## [ ] M20 – Tagesübersicht, Zuständigkeit und Korrekturen
+Umgesetzt (Dezember 2026): Kategorien mit Unterkategorien im Profil; die KI liefert Kategorie,
+Unterkategorie und Ton im Klassifizierungs-Aufruf (`classify_v3`, Migration `0005`). Relevanz
+per Code beim Anzeigen (Mahnungen, Fristen, Notfall-Stichwörter des Profils), Filter nach
+Relevanz und Kategorie, eigene Ansicht für Werbung und Newsletter. Testsatz
+`samples/relevance/cases.json`, Evaluation um Kategorie und Relevanz erweitert. Annahmen:
+`docs/ENTSCHEIDUNGEN.md` 8.9.
+
+## [x] M20 – Tagesübersicht, Zuständigkeit und Korrekturen
 
 - Tagesübersicht am Morgen über alle angebundenen Postfächer
 - Vorschlag der Zuständigkeit (Inhaber oder Büro)
@@ -229,7 +236,17 @@ Anschriften, OCR-Bilder): `docs/ENTSCHEIDUNGEN.md` 8.8.
 
 **Akzeptanz:** Zahlen stimmen mit der Liste überein (Tests); Korrekturen im Audit.
 
-## [ ] M21 – Rechnungsprüfung auf extrahierten Feldern
+Umgesetzt (Dezember 2026): Seite `/inbox/tagesuebersicht` mit den offenen Eingängen je
+Relevanz, je Postfach und je Zuständigkeit; jede Zahl verlinkt auf die Liste mit genau diesen
+Filtern und wird mit denselben Funktionen berechnet (`app/inbox/triage.py`, Test über alle
+Links). Zuständigkeit als Vorschlag per Code aus dem Profil (`responsible` je Kategorie oder
+Unterkategorie, `default_responsible`; Mahnungen immer Inhaber), Filter `?zustaendig=`.
+Korrekturen von Kategorie, Unterkategorie, Ton und Zuständigkeit in der Detailansicht, getrennt
+vom KI-Ergebnis gespeichert (Tabelle `classificationcorrection`, Migration `0006`), je Feld ein
+Audit-Eintrag; Auswertung unter `/inbox/korrekturen` und mit `python -m app.cli corrections`.
+Annahmen: `docs/ENTSCHEIDUNGEN.md` 8.10.
+
+## [x] M21 – Rechnungsprüfung auf extrahierten Feldern
 
 Entscheidung des Product Owners (Dezember 2026, `docs/ENTSCHEIDUNGEN.md` 2). Kann unabhängig von
 M13–M20 umgesetzt werden.
@@ -245,6 +262,15 @@ M13–M20 umgesetzt werden.
 
 **Akzeptanz:** Tests für Formatvarianten, fehlenden Betrag im Text („nicht prüfbar“), PDFs mit
 getrennter Beschriftung und Betrag, XRechnung; Evaluation beider Profile unverändert oder besser.
+
+Umgesetzt (Dezember 2026): Felder `netto`, `umsatzsteuer`, `steuersatz` und `positionen` (neuer
+Feldtyp `decimal_list`) in beiden Profilen; `invoice_totals` rechnet nur mit diesen Feldern,
+die Muster entfallen. Vorher prüft `app/inbox/rules/amounts.py`, ob jeder Betrag in einer
+üblichen Schreibweise im Text steht; sonst Warnung „nicht prüfbar“ mit Nennung des Felds. Tests:
+`tests/test_invoice_amounts.py`, `tests/test_rules.py`, `tests/test_invoice_pipeline.py`
+(PDF mit getrennter Beschriftung, Beispiel-PDF, XRechnung). Evaluation (Fake): Klassifizierung,
+Status und bisherige Feldtreffer unverändert. Keine Migration (Felder liegen als JSON vor).
+Annahmen: `docs/ENTSCHEIDUNGEN.md` 8.11.
 
 ### Später (ohne Meilenstein)
 

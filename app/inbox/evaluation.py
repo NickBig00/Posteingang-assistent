@@ -22,6 +22,7 @@ from app.inbox.llm.client import LLMClient
 from app.inbox.models import Classification, Extraction, InboxItem
 from app.inbox.pipeline import process_new_items
 from app.inbox.profiles import Profile
+from app.inbox.relevance import RELEVANCE_ORDER, assess_item, local_date
 
 TARGET_ACCURACY = 0.9
 
@@ -44,10 +45,39 @@ class ItemResult:
     reason: str | None
     difficulty: str
     fields: list[FieldResult] = field(default_factory=list)
+    # Overview categorisation (M19); None where the label has no expectation.
+    expected_category: str | None = None
+    predicted_category: str | None = None
+    expected_subcategory: str | None = None
+    predicted_subcategory: str | None = None
+    expected_relevance: str | None = None
+    relevance: str | None = None
+    relevance_reason: str | None = None
 
     @property
     def type_correct(self) -> bool:
         return self.predicted_type == self.expected_type
+
+    @property
+    def category_correct(self) -> bool:
+        return self.expected_category is None or self.predicted_category == self.expected_category
+
+    @property
+    def subcategory_correct(self) -> bool:
+        return self.category_correct and self.predicted_subcategory == self.expected_subcategory
+
+    @property
+    def relevance_correct(self) -> bool:
+        return self.expected_relevance is None or self.relevance == self.expected_relevance
+
+    @property
+    def deviates(self) -> bool:
+        return (
+            not self.type_correct
+            or not all(f.hit for f in self.fields)
+            or not self.category_correct
+            or not self.relevance_correct
+        )
 
 
 @dataclass
@@ -100,6 +130,37 @@ class Report:
                 entry.correct += result.hit
         return dict(sorted(stats.items()))
 
+    def _share(self, attribute: str, labelled: str) -> float:
+        items = [i for i in self.items if getattr(i, labelled) is not None]
+        return sum(getattr(i, attribute) for i in items) / len(items) if items else 0.0
+
+    @property
+    def category_accuracy(self) -> float:
+        return self._share("category_correct", "expected_category")
+
+    @property
+    def subcategory_accuracy(self) -> float:
+        return self._share("subcategory_correct", "expected_category")
+
+    @property
+    def relevance_accuracy(self) -> float:
+        return self._share("relevance_correct", "expected_relevance")
+
+    @property
+    def has_categorisation(self) -> bool:
+        return any(i.expected_category is not None for i in self.items)
+
+    @property
+    def relevance_matrix(self) -> dict[tuple[str, str], int]:
+        """(expected, computed) → count, for items labelled with a relevance."""
+        return dict(
+            Counter(
+                (i.expected_relevance, i.relevance or "–")
+                for i in self.items
+                if i.expected_relevance is not None
+            )
+        )
+
     @property
     def statuses(self) -> Counter[str]:
         return Counter(item.status for item in self.items)
@@ -113,6 +174,8 @@ def normalize_value(value: JsonValue) -> JsonValue:
             return str(Decimal(text).quantize(Decimal("0.01")))
         except InvalidOperation:
             return text or None
+    if isinstance(value, list):
+        return [normalize_value(item) for item in value]
     return value
 
 
@@ -151,6 +214,9 @@ def evaluate(profile: Profile, client: LLMClient, samples_dir: Path) -> Report:
                 select(Extraction).where(Extraction.item_id == item.id)
             ).first()
             result = results.get(item.id or 0)
+            # Relevance as on the day of receipt, so the report does not depend on the date
+            # the evaluation runs.
+            _, assessment = assess_item(item, classification, profile, local_date(item.received_at))
             evaluated.append(
                 ItemResult(
                     file=label["file"],
@@ -163,6 +229,13 @@ def evaluate(profile: Profile, client: LLMClient, samples_dir: Path) -> Report:
                     fields=compare_fields(
                         label["expected_fields"], extraction.fields if extraction else {}
                     ),
+                    expected_category=label.get("expected_category"),
+                    predicted_category=classification.category if classification else None,
+                    expected_subcategory=label.get("expected_subcategory"),
+                    predicted_subcategory=classification.subcategory if classification else None,
+                    expected_relevance=label.get("expected_relevance"),
+                    relevance=assessment.relevance.value if assessment else None,
+                    relevance_reason=assessment.reason if assessment else None,
                 )
             )
     model = getattr(client.provider, "model", client.provider.name)
@@ -197,6 +270,15 @@ def render_markdown(report: Report) -> str:
         f"({sum(f.hit for f in report.field_results)}/{len(report.field_results)} Felder)",
         "- Status: "
         + ", ".join(f"{status} {count}" for status, count in sorted(report.statuses.items())),
+    ]
+    if report.has_categorisation:
+        lines += [
+            f"- **Kategorie (Überblick): {_pct(report.category_accuracy)}**, "
+            f"mit Unterkategorie {_pct(report.subcategory_accuracy)}",
+            f"- **Relevanz am Eingangstag: {_pct(report.relevance_accuracy)}** "
+            "(harte Dringlichkeit per Regel, Kategorie und Ton von der KI)",
+        ]
+    lines += [
         "",
         "## Genauigkeit je Typ",
         "",
@@ -218,8 +300,24 @@ def render_markdown(report: Report) -> str:
         f"| {key} | {s.total} | {s.correct} | {_pct(s.accuracy)} |"
         for key, s in report.per_field.items()
     ]
+    if report.has_categorisation:
+        levels = [r.value for r in RELEVANCE_ORDER] + ["–"]
+        matrix = report.relevance_matrix
+        lines += [
+            "",
+            "## Relevanz: erwartet (Zeile) gegen berechnet (Spalte)",
+            "",
+            "| erwartet | " + " | ".join(levels) + " |",
+            "|---|" + "---:|" * len(levels),
+        ]
+        lines += [
+            f"| {expected} | "
+            + " | ".join(str(matrix.get((expected, level), 0)) for level in levels)
+            + " |"
+            for expected in levels[:-1]
+        ]
     lines += ["", "## Fehlerliste", ""]
-    errors = [i for i in report.items if not i.type_correct or not all(f.hit for f in i.fields)]
+    errors = [i for i in report.items if i.deviates]
     if not errors:
         lines.append("Keine Abweichungen.")
     for item in errors:
@@ -231,6 +329,16 @@ def render_markdown(report: Report) -> str:
             lines.append(
                 f"- Typ: erwartet `{item.expected_type}`, erkannt `{item.predicted_type}` "
                 f"(Konfidenz {_cell(item.confidence)})"
+            )
+        if not item.category_correct:
+            lines.append(
+                f"- Kategorie: erwartet `{item.expected_category}`, "
+                f"erkannt `{item.predicted_category}`"
+            )
+        if not item.relevance_correct:
+            lines.append(
+                f"- Relevanz: erwartet `{item.expected_relevance}`, berechnet "
+                f"`{item.relevance}` ({_cell(item.relevance_reason)})"
             )
         lines.append(f"- Status: `{item.status}`" + (f" – {item.reason}" if item.reason else ""))
         misses = [f for f in item.fields if not f.hit]
@@ -254,6 +362,9 @@ def write_report(report: Report, out_dir: Path) -> tuple[Path, Path]:
         "created_at": report.created_at,
         "accuracy": report.accuracy,
         "field_hit_rate": report.field_hit_rate,
+        "category_accuracy": report.category_accuracy,
+        "subcategory_accuracy": report.subcategory_accuracy,
+        "relevance_accuracy": report.relevance_accuracy,
         "per_type": {k: asdict(v) for k, v in report.per_type.items()},
         "items": [asdict(i) for i in report.items],
     }

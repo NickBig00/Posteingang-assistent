@@ -51,7 +51,15 @@ def _oracle() -> FakeProvider:
         text = re.search(r"<dokument>\n(.*)\n</dokument>", user, re.S).group(1)  # type: ignore[union-attr]
         label = by_text[text]
         if task == "classify":
-            return json.dumps({"document_type": label["expected_type"], "confidence": 0.99})
+            return json.dumps(
+                {
+                    "document_type": label["expected_type"],
+                    "confidence": 0.99,
+                    "category": label["expected_category"],
+                    "subcategory": label["expected_subcategory"],
+                    "tone": label["expected_tone"],
+                }
+            )
         fields: dict[str, JsonValue] = dict(label["expected_fields"])
         if label["expected_type"] == "sonstiges":
             fields = {"kurzbeschreibung": "Sonstige Nachricht"}
@@ -136,3 +144,14 @@ def test_cli_evaluate(
     assert "Genauigkeit 100.0%" in capsys.readouterr().out
     assert (tmp_path / "fitness_fake.md").is_file()
     assert (tmp_path / "fitness_fake.json").is_file()
+
+
+def test_amount_lists_are_compared_entry_by_entry() -> None:
+    results = compare_fields(
+        {"positionen": ["300.00", "120.00"], "netto": "420.00"},
+        {"positionen": ["300.0", "120"], "netto": "420"},
+    )
+
+    assert [r.hit for r in results] == [True, True]
+    assert not compare_fields({"positionen": ["300.00"]}, {"positionen": ["120.00"]})[0].hit
+    assert normalize_value(["1.5"]) == ["1.50"]

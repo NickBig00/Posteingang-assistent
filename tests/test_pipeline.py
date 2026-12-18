@@ -37,7 +37,10 @@ KUENDIGUNG = json.dumps(
         "gewuenschtes_kuendigungsdatum": "2026-10-31",
     }
 )
-CLASSIFY_OK = '{"document_type": "kuendigung", "confidence": 0.93}'
+CLASSIFY_OK = (
+    '{"document_type": "kuendigung", "confidence": 0.93, '
+    '"category": "sonstiges", "tone": "anliegen"}'
+)
 
 
 @pytest.fixture
@@ -80,7 +83,7 @@ def test_every_llm_step_is_audited(session: Session, profile: Profile) -> None:
 
     entries = _audit(session)
     assert [e.step for e in entries] == ["classify", "extract"]
-    assert [e.prompt_version for e in entries] == ["classify_v2", "extract_v3"]
+    assert [e.prompt_version for e in entries] == ["classify_v3", "extract_v3"]
     for entry, (task, system, user) in zip(entries, fake.calls, strict=True):
         assert entry.item_id == item.id
         assert entry.model == "fake-scripted"
@@ -114,7 +117,15 @@ def test_twice_invalid_classification_needs_manual_review(
     session: Session, profile: Profile
 ) -> None:
     item = _item(session)
-    fake = FakeProvider(["kein JSON", '{"document_type": "mahnung", "confidence": 1}'])
+    fake = FakeProvider(
+        [
+            "kein JSON",
+            (
+                '{"document_type": "mahnung", "confidence": 1, '
+                '"category": "sonstiges", "tone": "anliegen"}'
+            ),
+        ]
+    )
 
     result = process_item(session, item, profile, LLMClient(fake))
 
@@ -167,7 +178,14 @@ def test_low_confidence_needs_manual_review_without_extraction(
     session: Session, profile: Profile
 ) -> None:
     item = _item(session)
-    fake = FakeProvider(['{"document_type": "kuendigung", "confidence": 0.5}'])
+    fake = FakeProvider(
+        [
+            (
+                '{"document_type": "kuendigung", "confidence": 0.5, '
+                '"category": "sonstiges", "tone": "anliegen"}'
+            )
+        ]
+    )
 
     result = process_item(session, item, profile, LLMClient(fake))
 
@@ -181,7 +199,13 @@ def test_low_confidence_needs_manual_review_without_extraction(
 def test_confidence_exactly_at_threshold_is_accepted(session: Session, profile: Profile) -> None:
     item = _item(session)
     threshold = json.dumps(
-        {"document_type": "kuendigung", "confidence": profile.confidence_threshold}
+        {
+            "document_type": "kuendigung",
+            "confidence": profile.confidence_threshold,
+            "category": "mitglieder",
+            "subcategory": "kuendigung",
+            "tone": "anliegen",
+        }
     )
 
     result = process_item(session, item, profile, LLMClient(FakeProvider([threshold, KUENDIGUNG])))

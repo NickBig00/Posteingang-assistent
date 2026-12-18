@@ -230,6 +230,27 @@ def test_multiple_mailboxes_migration_keeps_data(tmp_path: Path) -> None:
     assert _audit_is_protected(engine)
 
 
+def test_classification_category_migration_keeps_data(tmp_path: Path) -> None:
+    """M19: 0005 adds category, subcategory and tone and can be rolled back."""
+    engine = _engine(tmp_path)
+    migrate(engine, "0004")
+    _add_data(engine)
+
+    migrate(engine, "0005")
+
+    _assert_data(engine)
+    assert _audit_is_protected(engine)
+    columns = {c["name"] for c in inspect(engine).get_columns("classification")}
+    assert {"category", "subcategory", "tone"} <= columns
+
+    command.downgrade(alembic_config(engine), "0004")
+
+    columns = {c["name"] for c in inspect(engine).get_columns("classification")}
+    assert not {"category", "subcategory", "tone"} & columns
+    _assert_data(engine)
+    assert _audit_is_protected(engine)
+
+
 # --- schema check at start-up and in the CLI ---
 
 

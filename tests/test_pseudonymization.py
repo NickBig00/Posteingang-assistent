@@ -32,6 +32,15 @@ from app.inbox.pseudonymization_eval import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
+CLASSIFY_KUENDIGUNG = json.dumps(
+    {
+        "document_type": "kuendigung",
+        "confidence": 0.95,
+        "category": "mitglieder",
+        "subcategory": "kuendigung",
+        "tone": "anliegen",
+    }
+)
 
 
 @pytest.fixture
@@ -168,7 +177,7 @@ def _assert_pseudonymized(fake: FakeProvider) -> None:
 
 
 def test_classify_sends_only_pseudonymized_text(profile: Profile) -> None:
-    fake = FakeProvider(['{"document_type": "kuendigung", "confidence": 0.9}'])
+    fake = FakeProvider([CLASSIFY_KUENDIGUNG])
     call = LLMClient(fake).classify(DOCUMENT, profile)
     assert call.ok
     _assert_pseudonymized(fake)
@@ -256,7 +265,7 @@ def test_pipeline_sends_pseudonymized_data_and_audits_counts(
 
     def respond(task: LLMTask, system: str, user: str) -> str:
         if task == "classify":
-            return '{"document_type": "kuendigung", "confidence": 0.95}'
+            return CLASSIFY_KUENDIGUNG
         if task == "extract":
             return json.dumps(
                 {

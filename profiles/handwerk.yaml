@@ -7,6 +7,62 @@ version: 1
 confidence_threshold: 0.7
 fallback_type: sonstiges
 
+# Kategorien des Überblicks (ROADMAP M19). Vorschlag; endgültig mit dem Büro festlegen.
+fallback_category: sonstiges
+# Stichwörter, die einen Eingang per Regel auf „Heute“ setzen (nicht per KI).
+urgent_keywords: [notfall, notdienst, rohrbruch, wasserschaden, gasgeruch, stromausfall, komplett ausgefallen, heizung ausgefallen]
+# Zuständigkeit (ROADMAP M20): Vorschlag „inhaber“ oder „buero“ je Kategorie oder
+# Unterkategorie, sonst default_responsible. Mahnungen schlägt der Code immer dem Inhaber vor.
+default_responsible: buero
+categories:
+  - key: kunden
+    label: Kunden
+    description: Anfragen, Aufträge und Reklamationen von Kundinnen und Kunden.
+    keywords: [angebot, auftrag, reparatur, reklamation, termin]
+    subcategories:
+      - {key: anfrage, label: Anfrage und Angebot, keywords: [angebot, anfrage, kostenvoranschlag]}
+      - {key: auftrag, label: Auftrag und Reparatur, keywords: [reparatur, defekt, notdienst, kaputt]}
+      - {key: reklamation, label: Reklamation, keywords: [reklamation, mangel, nachbesserung], responsible: inhaber}
+      - {key: lob_kritik, label: Lob und Kritik, keywords: [lob, danke, zufrieden]}
+  - key: finanzen
+    label: Finanzen
+    description: Rechnungen, Mahnungen, Zahlungen, Bank und Steuerberatung.
+    keywords: [rechnung, betrag, zahlung, überweisung]
+    subcategories:
+      - {key: eingangsrechnung, label: Eingangsrechnung, keywords: [rechnung, rechnungsnummer, xrechnung]}
+      - {key: mahnung, label: Mahnung und Zahlungserinnerung, keywords: [mahnung, zahlungserinnerung], responsible: inhaber}
+      - {key: zahlung, label: Zahlung und Bank, keywords: [lastschrift, kontoauszug, gutschrift]}
+  - key: lieferanten_partner
+    label: Lieferanten und Partner
+    description: Großhandel, Lieferanten, Subunternehmer (Bestellungen, Lieferungen), keine Rechnungen.
+    keywords: [lieferung, bestellung, großhandel, material]
+    subcategories:
+      - {key: bestellung, label: Bestellung und Lieferung, keywords: [bestellung, lieferung, lieferschein]}
+  - key: behoerden_versicherungen
+    label: Behörden und Versicherungen
+    description: Schreiben von Ämtern, Kammern, Finanzamt und Versicherungen.
+    keywords: [finanzamt, behörde, amt, handwerkskammer, versicherung, bescheid]
+    responsible: inhaber
+    subcategories:
+      - {key: behoerde, label: Behörde und Kammer, keywords: [finanzamt, bescheid, handwerkskammer]}
+      - {key: versicherung, label: Versicherung, keywords: [versicherung, police, schadensmeldung]}
+  - key: personal
+    label: Bewerbungen und Ausbildung
+    description: Bewerbungen und Fragen zu Ausbildung oder Praktikum (ohne Bewertung der Person).
+    keywords: [bewerbung, ausbildung, praktikum]
+    responsible: inhaber
+  - key: werbung_newsletter
+    label: Werbung und Newsletter
+    description: Werbung, Newsletter, Rundschreiben und Angebote ohne konkreten Anlass.
+    keywords: [newsletter, abmelden, rabatt, aktion]
+    advertising: true
+    subcategories:
+      - {key: newsletter, label: Newsletter, keywords: [newsletter, abmelden]}
+      - {key: werbung, label: Werbung, keywords: [rabatt, aktion, gutschein]}
+  - key: sonstiges
+    label: Sonstiges
+    description: Alles, was in keine andere Kategorie passt.
+
 document_types:
   - key: angebotsanfrage
     label: Angebotsanfrage
@@ -143,23 +199,18 @@ document_types:
       - {name: rechnungsnummer, type: string, required: true, description: Rechnungsnummer}
       - {name: rechnungsdatum, type: date, required: true, description: Rechnungsdatum}
       - {name: betrag, type: decimal, required: true, description: Gesamtbetrag brutto in EUR}
+      - {name: netto, type: decimal, description: Nettobetrag (Summe ohne Umsatzsteuer) in EUR}
+      - {name: umsatzsteuer, type: decimal, description: Umsatzsteuerbetrag in EUR}
+      - {name: steuersatz, type: decimal, description: "Umsatzsteuersatz in Prozent, z. B. \"19.00\"; null bei mehreren Sätzen"}
+      - {name: positionen, type: decimal_list, description: "Nettobeträge der einzelnen Rechnungspositionen in EUR, je Eintrag wie \"120.00\"; ohne Zwischen- und Gesamtsummen"}
       - {name: e_rechnung, type: boolean, required: true, description: "true, wenn eine strukturierte E-Rechnung (XRechnung/ZUGFeRD) vorliegt"}
     rules:
       - {rule: required_fields}
       - rule: invoice_totals
         params:
-          vat_rates: ["0.19", "0.07"]
-          net_patterns:
-            - 'Nettobetrag: (?P<amount>\d+\.\d{2}) EUR'
-            - 'TaxExclusiveAmount currencyID="EUR">(?P<amount>\d+\.\d{2})<'
-          vat_patterns:
-            - 'Umsatzsteuer \d+ %: (?P<amount>\d+\.\d{2}) EUR'
-            - 'TaxAmount currencyID="EUR">(?P<amount>\d+\.\d{2})<'
-          gross_patterns:
-            - 'Gesamtbetrag: (?P<amount>\d+\.\d{2}) EUR'
-            - 'PayableAmount currencyID="EUR">(?P<amount>\d+\.\d{2})<'
-          position_patterns:
-            - '^(?!Nettobetrag|Umsatzsteuer|Gesamtbetrag)[^\n:]+: (?P<amount>\d+\.\d{2}) EUR$'
+          # Zulässige Steuersätze in Prozent. Die Prüfung rechnet nur mit den extrahierten
+          # Feldern; jeder Betrag muss zusätzlich im Dokumenttext stehen (ROADMAP M21).
+          vat_rates: ["19", "7"]
     actions:
       - key: rueckfrage_lieferant
         label: Rückfrage beim Lieferanten

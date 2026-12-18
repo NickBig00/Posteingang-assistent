@@ -12,7 +12,7 @@ from app.core.llm.base import LLMTask
 PROMPTS_DIR = PROJECT_ROOT / "prompts"
 USER_SEPARATOR = "=== USER ==="
 DEFAULT_VERSIONS: dict[LLMTask, str] = {
-    "classify": "v2",
+    "classify": "v3",
     "extract": "v3",
     "draft": "v2",
     "ocr": "v1",

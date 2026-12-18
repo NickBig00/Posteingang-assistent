@@ -2,7 +2,9 @@
 
 Deleting an item removes the raw file and every derived record with content
 (text, classification, extracted fields, rule results, suggestion, reviews and the
-raw model outputs). Audit entries stay – they only hold hashes and metadata.
+raw model outputs). Audit entries stay – they only hold hashes and metadata. Corrections of
+the categorisation (M20) hold only profile keys; they stay for the evaluation, detached
+from the deleted item.
 """
 
 import logging
@@ -14,6 +16,7 @@ from sqlmodel import Session, SQLModel, delete, select
 
 from app.core.models import AuditOutput
 from app.core.retention import retention_days
+from app.inbox.corrections import detach_corrections
 from app.inbox.models import (
     AdditionalRequest,
     Classification,
@@ -54,6 +57,7 @@ def delete_item(session: Session, item_id: int) -> bool:
         return False
     for model in _DERIVED:
         session.exec(delete(model).where(model.item_id == item_id))  # type: ignore[attr-defined,call-overload]
+    detach_corrections(session, item_id)
     raw_path = Path(item.raw_content_ref)
     session.delete(item)
     session.commit()
