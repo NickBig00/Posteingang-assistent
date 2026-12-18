@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 17.12.2026 (nach PR #50, Entscheidung KI-Bilder im Pilot). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 17.12.2026 (nach PR #51 und der Auswahl der Handlungsaufforderung je Beitrag). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -22,7 +22,7 @@ Stand: 17.12.2026 (nach PR #50, Entscheidung KI-Bilder im Pilot). Wird nach jede
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
-Tests laut PR #49: 1486, grün.
+Tests nach der Auswahl der Handlungsaufforderung: 1501, grün.
 
 ## Offen
 
@@ -71,6 +71,8 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 - KI-Bilder sind im Social-Pilot von Anfang an eingeschaltet. Vorschlag für Modell und
   Kostenbremse: `gpt-image-2`, 2 Varianten, höchstens 10 Aufrufe am Tag (etwa 30 € im Monat),
   im Smoke-Test zu bestätigen.
+- Ein Bereich darf mehrere Handlungsaufforderungen haben; beim Erstellen eines Briefings wird eine
+  ausgewählt (Migration `0002`, Abschnitt 8.2).
 
 ## Offene Fragen
 

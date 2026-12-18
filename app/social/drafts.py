@@ -55,6 +55,7 @@ def generate_draft(
             channel=channel,
             facts=facts,
             notes=briefing.notes,
+            call_to_action=briefing.call_to_action,
             campaign_step=campaign_step_label,
             missing_facts=missing,
         )

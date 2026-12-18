@@ -11,9 +11,9 @@ import re
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from app.core.profiles import (
     KEY_PATTERN,
@@ -29,6 +29,31 @@ SECTION = "social"
 DEFAULT_BRAND_PROFILE = "demo"
 DEFAULT_BRAND_PROFILES_DIR = PROFILES_DIR / "brand"
 HASHTAG_PATTERN = r"^#\w+$"
+# Calls to action a person can choose from per post (ENTSCHEIDUNGEN 8.2).
+MAX_CALLS_TO_ACTION = 5
+MAX_CALL_TO_ACTION_LENGTH = 300
+
+
+def _one_or_many(value: object) -> object:
+    """`call_to_action` may be a single text (as before) or a list of texts."""
+    return [value] if isinstance(value, str) else value
+
+
+def _check_calls_to_action(values: list[str]) -> list[str]:
+    if any(not v.strip() for v in values):
+        raise ValueError("empty call to action")
+    duplicates = _duplicates(values)
+    if duplicates:
+        raise ValueError(f"duplicate calls to action: {', '.join(duplicates)}")
+    return values
+
+
+# One text or a list of texts; the first one is preselected when creating a post.
+CallsToAction = Annotated[
+    list[Annotated[str, Field(min_length=1, max_length=MAX_CALL_TO_ACTION_LENGTH)]],
+    BeforeValidator(_one_or_many),
+    Field(min_length=1, max_length=MAX_CALLS_TO_ACTION),
+]
 
 
 class _Strict(BaseModel):
@@ -179,7 +204,8 @@ class Area(_Strict):
     channels: list[Channel] = Field(min_length=1)
     emojis: EmojiPolicy
     hashtags: list[str] = Field(default_factory=list)
-    call_to_action: str | None = None
+    # Replaces the brand's calls to action for this area (one text or a list).
+    call_to_action: CallsToAction | None = None
     examples: list[str] = Field(min_length=2, max_length=3)
     # Optional: style of AI images (only used when image generation is switched on).
     image_style: ImageStyle | None = None
@@ -190,6 +216,8 @@ class Area(_Strict):
         if duplicates:
             raise ValueError(f"duplicate channels: {', '.join(duplicates)}")
         _check_hashtags(self.hashtags)
+        if self.call_to_action is not None:
+            _check_calls_to_action(self.call_to_action)
         return self
 
     @property
@@ -232,7 +260,8 @@ class BrandProfile(_Strict):
     hashtags: list[str] = Field(default_factory=list)
     # Brand limit for hashtags per post (warning above it; platform limits give errors).
     max_hashtags: int = Field(ge=1, le=30)
-    call_to_action: str = Field(min_length=1)
+    # One text or a list of texts to choose from per post.
+    call_to_action: CallsToAction
     contact: Contact
     forbidden_terms: list[str] = Field(default_factory=list)
     # Optional: colours and font of graphics from templates (default: neutral design).
@@ -248,6 +277,7 @@ class BrandProfile(_Strict):
         if duplicates:
             raise ValueError(f"duplicate areas: {', '.join(duplicates)}")
         _check_hashtags(self.hashtags)
+        _check_calls_to_action(self.call_to_action)
         for area in self.areas:
             total = len(self.hashtags) + len(area.hashtags)
             if total > self.max_hashtags:
@@ -272,8 +302,16 @@ class BrandProfile(_Strict):
     def fixed_hashtags(self, area_key: str) -> list[str]:
         return [*self.hashtags, *self.area(area_key).hashtags]
 
-    def call_to_action_for(self, area_key: str) -> str:
-        return self.area(area_key).call_to_action or self.call_to_action
+    def calls_to_action(self, area_key: str) -> list[str]:
+        """Calls to action to choose from in an area; the first one is the default."""
+        return list(self.area(area_key).call_to_action or self.call_to_action)
+
+    def call_to_action_for(self, area_key: str, chosen: str | None = None) -> str:
+        """The call to action chosen for a post, or the area's default.
+
+        A stored choice is kept even if the profile no longer lists it: a person chose it.
+        """
+        return chosen or self.calls_to_action(area_key)[0]
 
 
 # --- loading ---

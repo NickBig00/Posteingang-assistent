@@ -214,6 +214,26 @@ entschieden.
    Bildmodelle verifiziert sein; vorher meldet die App beim Erzeugen den Grund des Anbieters, und
    eigene Fotos oder Info-Grafiken gehen weiter.
 
+2. **Mehrere Handlungsaufforderungen je Bereich, Auswahl je Beitrag (17.12.2026).** Vorher:
+   Das Markenprofil kannte je Marke und je Bereich genau eine Handlungsaufforderung
+   (`call_to_action`), die jeder Entwurf übernahm. Anlass: Der Pilotkunde möchte im Bereich
+   Fitness zwei Aufforderungen abwechselnd nutzen. **Entscheidung des Product Owners:** Die
+   Handlungsaufforderung wird beim Erstellen eines Briefings (auch einer Kampagne) ausgewählt.
+   Umsetzung:
+   - `call_to_action` darf in Marke und Bereich ein Text (wie bisher) oder eine Liste von
+     höchstens 5 Texten sein; bestehende Profile gelten unverändert. Der Bereich ersetzt die
+     Marke als Ganzes; der erste Eintrag ist vorausgewählt.
+   - Das Formular zeigt eine Auswahl nur, wenn der Bereich mehr als eine Aufforderung hat. Die
+     Auswahl muss aus der Liste des Bereichs stammen (deterministische Prüfung).
+   - Die gewählte Aufforderung wird am Briefing gespeichert (Migration `0002`) und auf der
+     Briefing-Seite angezeigt. Ältere Briefings ohne Auswahl nutzen weiter die erste.
+
+   **Annahmen (konservativ, offen zur Bestätigung):** Kein automatisches Abwechseln, ein Mensch
+   wählt je Beitrag. Kein Freitext im Formular, nur Texte aus dem Markenprofil. Eine gespeicherte
+   Auswahl bleibt gültig, auch wenn sie später aus dem Profil gestrichen wird, weil ein Mensch sie
+   gewählt hat. In `docs/SPEC_social.md` Abschnitt 4.2 heißt das Feld noch
+   „Standard-Handlungsaufforderung“; eine Anpassung ist im PR vorgeschlagen, nicht vorgenommen.
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
