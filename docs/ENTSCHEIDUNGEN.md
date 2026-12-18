@@ -93,7 +93,7 @@ Antwortentwürfen):
   **Offen:** M16, nur falls die Postfächer bei Microsoft 365 liegen (Frage in Abschnitt 9).
 - KI im Echtbetrieb mit Kundendaten: **Claude über AWS Bedrock in einer EU-Region** (laut Planung
   bietet die direkte Anthropic-API keine EU-Verarbeitung). **Umgesetzt:** M13
-  (`LLM_PROVIDER=bedrock`, Abschnitt 8.2). `docs/SPEC.md` §5 und §11 nennen den Anbieter noch
+  (`LLM_PROVIDER=bedrock`, Abschnitt 8.3). `docs/SPEC.md` §5 und §11 nennen den Anbieter noch
   als offen (Vorschlag in `docs/STATUS.md`).
 
 ## 3. Social Media
@@ -214,7 +214,27 @@ entschieden.
    Bildmodelle verifiziert sein; vorher meldet die App beim Erzeugen den Grund des Anbieters, und
    eigene Fotos oder Info-Grafiken gehen weiter.
 
-2. **Claude über AWS Bedrock in der EU für den Posteingang (M13, 18.12.2026).** Umsetzung der
+2. **Mehrere Handlungsaufforderungen je Bereich, Auswahl je Beitrag (17.12.2026).** Vorher:
+   Das Markenprofil kannte je Marke und je Bereich genau eine Handlungsaufforderung
+   (`call_to_action`), die jeder Entwurf übernahm. Anlass: Der Pilotkunde möchte im Bereich
+   Fitness zwei Aufforderungen abwechselnd nutzen. **Entscheidung des Product Owners:** Die
+   Handlungsaufforderung wird beim Erstellen eines Briefings (auch einer Kampagne) ausgewählt.
+   Umsetzung:
+   - `call_to_action` darf in Marke und Bereich ein Text (wie bisher) oder eine Liste von
+     höchstens 5 Texten sein; bestehende Profile gelten unverändert. Der Bereich ersetzt die
+     Marke als Ganzes; der erste Eintrag ist vorausgewählt.
+   - Das Formular zeigt eine Auswahl nur, wenn der Bereich mehr als eine Aufforderung hat. Die
+     Auswahl muss aus der Liste des Bereichs stammen (deterministische Prüfung).
+   - Die gewählte Aufforderung wird am Briefing gespeichert (Migration `0002`) und auf der
+     Briefing-Seite angezeigt. Ältere Briefings ohne Auswahl nutzen weiter die erste.
+
+   **Annahmen (konservativ, offen zur Bestätigung):** Kein automatisches Abwechseln, ein Mensch
+   wählt je Beitrag. Kein Freitext im Formular, nur Texte aus dem Markenprofil. Eine gespeicherte
+   Auswahl bleibt gültig, auch wenn sie später aus dem Profil gestrichen wird, weil ein Mensch sie
+   gewählt hat. In `docs/SPEC_social.md` Abschnitt 4.2 heißt das Feld noch
+   „Standard-Handlungsaufforderung“; eine Anpassung ist im PR vorgeschlagen, nicht vorgenommen.
+
+3. **Claude über AWS Bedrock in der EU für den Posteingang (M13, 18.12.2026).** Umsetzung der
    Entscheidung aus Abschnitt 2. Nick hat den Posteingang am 18.12.2026 wieder aufgenommen;
    M13 ist der erste Meilenstein der Ausbaustufe. Annahmen der Umsetzung (konservativ, im PR
    als offene Fragen markiert):
@@ -236,7 +256,7 @@ entschieden.
   `eu-central-1`), und ist Claude Opus 5.5 dort als EU-Inferenzprofil freigeschaltet? Vor dem
   ersten Echtbetrieb mit einem synthetischen Test-Aufruf prüfen (M13).
 - Reicht die Beschränkung auf EU-Mitgliedstaaten, oder sollen auch Regionen mit
-  Angemessenheitsbeschluss (London, Zürich) zulässig sein? Heute: nein (8.2).
+  Angemessenheitsbeschluss (London, Zürich) zulässig sein? Heute: nein (8.3).
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?

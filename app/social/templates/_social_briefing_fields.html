@@ -23,6 +23,22 @@
   </label>
 </div>
 
+{% if calls_to_action | length > 1 %}
+<label class="field mt-5 font-medium">Handlungsaufforderung
+  <select name="call_to_action" class="input mt-1" aria-describedby="cta-hint">
+    {% for text in calls_to_action %}
+    <option value="{{ text }}" {% if text == values.call_to_action %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  <span class="hint font-normal" id="cta-hint">Aus dem Markenprofil des Bereichs. Die KI schließt den Beitrag damit ab.</span>
+  {{ err("call_to_action") }}
+</label>
+{% else %}
+<input type="hidden" name="call_to_action" value="{{ values.call_to_action }}">
+<p class="hint mt-5">Handlungsaufforderung: {{ values.call_to_action }}</p>
+{{ err("call_to_action") }}
+{% endif %}
+
 <label class="field mt-5 font-medium">Stichpunkte
   <textarea name="notes" rows="4" maxlength="2000" class="input mt-1">{{ values.get("notes", "") }}</textarea>
   {{ err("notes") }}

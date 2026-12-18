@@ -121,6 +121,8 @@ class Briefing(SQLModel, table=True):
     campaign_id: int | None = Field(default=None, foreign_key="campaign.id", index=True)
     # Step of the campaign plan (e.g. `erinnerung`); None outside campaigns.
     campaign_step: str | None = None
+    # Call to action a person chose from the brand profile; None: the area's default.
+    call_to_action: str | None = None
 
 
 class PostDraft(SQLModel, table=True):

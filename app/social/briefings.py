@@ -37,6 +37,8 @@ class BriefingInput:
     channels: list[Channel]
     facts: BriefingFacts
     desired_date: date | None = None
+    # Chosen call to action (text from the brand profile); None: the area's default.
+    call_to_action: str | None = None
 
 
 class BriefingFormError(ValueError):
@@ -67,6 +69,12 @@ def parse_briefing_form(
     area = _value(form, "area")
     if area not in {a.key for a in config.brand.areas}:
         errors["area"] = "Bitte einen Bereich wählen."
+    call_to_action: str | None = None
+    if "area" not in errors:
+        options = config.brand.calls_to_action(area)
+        call_to_action = _value(form, "call_to_action") or options[0]
+        if call_to_action not in options:
+            errors["call_to_action"] = "Bitte eine Handlungsaufforderung des Bereichs wählen."
     occasion = _value(form, "occasion_type")
     if occasion not in {o.key for o in config.industry.occasion_types}:
         errors["occasion_type"] = "Bitte einen Anlass wählen."
@@ -131,6 +139,7 @@ def parse_briefing_form(
         channels=selected,
         facts=facts,
         desired_date=desired,
+        call_to_action=call_to_action,
     )
 
 
@@ -154,6 +163,7 @@ def create_briefing(
         facts=data.facts.to_json(),
         channels=[c.value for c in data.channels],
         desired_date=data.desired_date,
+        call_to_action=data.call_to_action,
         **extra,
     )
     session.add(briefing)

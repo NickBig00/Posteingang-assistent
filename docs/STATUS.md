@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR offen). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR offen; davor PR #51 und Auswahl der Handlungsaufforderung je Beitrag). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -24,7 +24,7 @@ Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR offen). Wird nach 
 | Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit) | `docs/ROADMAP.md`, PR offen |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
-Tests nach M13: 1531, grün.
+Tests nach M13: 1546, grün.
 
 ## Offen
 
@@ -68,7 +68,7 @@ Am 16.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7):
 - Der Mailabruf ändert den Gelesen-Status im Original-Postfach nicht (M14).
 - Die Rechnungsprüfung nutzt extrahierte Felder plus Gegenprobe im Text (M21).
 
-Am 18.12.2026 umgesetzt (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8.2): M13 mit konservativen
+Am 18.12.2026 umgesetzt (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8.3): M13 mit konservativen
 Annahmen (nur EU-Mitgliedstaaten, nur EU-Inferenzprofile, Endpunkt nur aus der geprüften Region,
 Posteingang im Produktivbetrieb nur mit Bedrock).
 
@@ -77,6 +77,8 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 - KI-Bilder sind im Social-Pilot von Anfang an eingeschaltet. Vorschlag für Modell und
   Kostenbremse: `gpt-image-2`, 2 Varianten, höchstens 10 Aufrufe am Tag (etwa 30 € im Monat),
   im Smoke-Test zu bestätigen.
+- Ein Bereich darf mehrere Handlungsaufforderungen haben; beim Erstellen eines Briefings wird eine
+  ausgewählt (Migration `0002`, Abschnitt 8.2).
 
 ## Offene Fragen
 

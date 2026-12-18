@@ -17,7 +17,9 @@ Die Administration setzt ein neues. Nach fünf Fehlversuchen ist das Konto 15 Mi
 
 1. **Social Media → „Neues Briefing“.**
 2. **Bereich** und **Anlass** wählen. Anrede und Ton kommen aus dem Bereich, die
-   Pflichtangaben aus dem Anlass (mit * markiert).
+   Pflichtangaben aus dem Anlass (mit * markiert). Hat der Bereich mehrere
+   **Handlungsaufforderungen**, wählen Sie eine aus; die erste ist vorausgewählt. Damit lassen
+   sich zum Beispiel zwei Aufforderungen von Beitrag zu Beitrag abwechseln.
 3. **Stichpunkte:** worum es geht, in ein paar Zeilen. **Keine Namen oder Daten von Mitgliedern,
    Patientinnen oder Patienten.** Die Stichpunkte gehen zur Formulierung an das KI-Modell.
 4. **Fakten** wie Datum, Uhrzeit, Preis und Ort genau eintragen. Sie werden wörtlich übernommen,

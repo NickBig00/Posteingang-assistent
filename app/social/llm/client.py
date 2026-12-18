@@ -50,11 +50,13 @@ class SocialLLMClient:
         channel: Channel,
         facts: BriefingFacts,
         notes: str,
+        call_to_action: str | None = None,
         campaign_step: str | None = None,
         missing_facts: list[FactKey] | None = None,
     ) -> LLMCall[DraftOutput]:
-        """Draft for one channel. `missing_facts`: facts the previous attempt dropped or
-        changed; the prompt names them explicitly (second attempt)."""
+        """Draft for one channel. `call_to_action`: the one a person chose (None: the area's
+        default). `missing_facts`: facts the previous attempt dropped or changed; the prompt
+        names them explicitly (second attempt)."""
         brand = config.brand
         area = brand.area(area_key)
         formatted = formatted_facts(facts)
@@ -78,7 +80,7 @@ class SocialLLMClient:
             facts=[(FACT_LABELS[key], value) for key, value in formatted.items()],
             missing_facts=[(FACT_LABELS[key], formatted[key]) for key in missing_facts or []],
             notes=notes,
-            call_to_action=brand.call_to_action_for(area_key),
+            call_to_action=brand.call_to_action_for(area_key, call_to_action),
             hashtags=brand.fixed_hashtags(area_key),
             examples=area.examples,
         )

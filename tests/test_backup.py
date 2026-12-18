@@ -23,7 +23,7 @@ from app.core.backup import (
 )
 from app.core.config import PROJECT_ROOT
 from app.core.db import make_engine
-from app.core.migrations import SchemaState, migrate, schema_state
+from app.core.migrations import SchemaState, head_revision, migrate, schema_state
 from app.core.models import AuditEntry
 from app.core.users import Role, User, create_user
 
@@ -58,7 +58,7 @@ def test_snapshot_contains_database_files_and_manifest(
     snapshot = _snapshot(installation, tmp_path / "snap")
 
     manifest = json.loads((snapshot / "manifest.json").read_text(encoding="utf-8"))
-    assert manifest["revision"] == "0001"
+    assert manifest["revision"] == head_revision(installation[0])
     assert manifest["created_at"] == "2026-12-14T02:15:00+00:00"
     assert manifest["file_count"] == 1
     assert set(manifest["sha256"]) == {"db/posteingang.db", "files/social/bild-1.png"}
@@ -91,7 +91,7 @@ def test_snapshot_is_consistent_while_the_application_writes(
     finally:
         stop.set()
         writer.join()
-    assert info.revision == "0001"
+    assert info.revision == head_revision(engine)
     verify_snapshot(tmp_path / "snap")  # includes PRAGMA integrity_check
 
 

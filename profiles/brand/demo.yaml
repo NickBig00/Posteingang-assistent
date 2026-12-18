@@ -33,6 +33,10 @@ areas:
     channels: [instagram_post, instagram_story, facebook]
     emojis: {allowed: true, max: 3}
     hashtags: ["#Fitness"]
+    # Mehrere Handlungsaufforderungen: beim Erstellen wählbar, die erste ist vorausgewählt.
+    call_to_action:
+      - 14 Tage kostenlos probetrainieren
+      - Schau vorbei und lerne unser Trainingsteam kennen
     examples:
       - >-
         Neue Woche, neue Runde! Unser Trainingsteam zeigt dir am Montag die neuen Geräte auf
