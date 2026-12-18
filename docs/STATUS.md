@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; davor M14 Mailabruf ohne Änderung am Postfach, PR #54). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 18.12.2026 (M18 Pseudonymisierung vor jedem KI-Aufruf; M16 und M17 liegen als PR #56 und #57 zur Freigabe; davor M15 mehrere Postfächer, PR #55). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -10,7 +10,10 @@ Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; d
 - Der Posteingang ist als Demo fertig (M0–M12) und im Pilot ausgeschaltet. Die Ausbaustufe für
   den Echtbetrieb (M13–M21) hat am 18.12.2026 begonnen: M13 (Claude über AWS Bedrock in der EU,
   PR #53), M14 (Mailabruf ändert nichts im Postfach, PR #54) und M15 (mehrere Postfächer,
-  Stichtag für den ersten Abruf) sind umgesetzt.
+  Stichtag für den ersten Abruf, PR #55) sind gemergt. M16 (Microsoft-365-OAuth, PR #56) und
+  M17 (Gesundheits-Vorfilter, PR #57) warten auf die Freigabe des Product Owners. M18
+  (Pseudonymisierung vor jedem KI-Aufruf) ist umgesetzt und wartet ebenfalls auf Freigabe
+  (Datenschutz).
 - Drei Widersprüche zwischen Planung und Repository hat der Product Owner am 16.12.2026
   entschieden (unten); der Social-Pilot nutzt OpenAI für Text und Bilder.
 
@@ -22,10 +25,10 @@ Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; d
 | Umbau | S0 modularer Monolith | PR #20 |
 | Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
-| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`) | `docs/ROADMAP.md`, PR #53, PR #54, PR #55 |
+| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`); M18 Pseudonymisierung von E-Mail, Telefon, IBAN und Namen vor jedem KI-Aufruf, Rückübersetzung nur in der Anwendung, Evaluation `docs/evaluation/pseudonymisierung.md` | `docs/ROADMAP.md`, PR #53, PR #54, PR #55, PR zu M18 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
-Tests nach M15: 1595, grün.
+Tests nach M18: 1639, grün (ohne M16/M17, die noch offen sind).
 
 ## Offen
 
@@ -34,10 +37,12 @@ Tests nach M15: 1595, grün.
 - U8 – Usability-Test mit mindestens einer Person, die die App nicht kennt (Feinschliff erledigt,
   Test fehlt)
 - B11 – Medienbibliothek (neu aus der Planung)
-- M16–M21 – Ausbaustufe Echtbetrieb Posteingang: nächster Schritt ggf. Microsoft-365-OAuth
-  (M16),
-  Gesundheits-Vorfilter, Pseudonymisierung, Überblick mit Kategorie und Relevanz,
-  Tagesübersicht, Rechnungsprüfung auf extrahierten Feldern (M21)
+- M16 (Microsoft-365-OAuth, PR #56) und M17 (Gesundheits-Vorfilter, PR #57): warten auf
+  Freigabe
+- M19–M21 – Ausbaustufe Echtbetrieb Posteingang: Überblick mit Kategorie und Relevanz (M19),
+  Tagesübersicht (M20), Rechnungsprüfung auf extrahierten Feldern (M21)
+- Pseudonymisierung (M18): statistisches lokales Namensmodell und Anschriften als offene Frage
+  (`docs/ENTSCHEIDUNGEN.md` 8.8)
 
 **Offene Punkte aus den Roadmaps** (Auswahl, vollständig in den Dateien)
 

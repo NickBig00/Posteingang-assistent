@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from app.core.llm.base import VisualInput
 from app.core.llm.calls import LLMCall, audit_llm_call, call_with_retry
+from app.core.members import member_names
 from app.inbox.llm.client import LLMClient
 from app.inbox.llm.schemas import ClassificationOutput
 from app.inbox.models import (
@@ -97,6 +98,8 @@ def process_item(
         raise ValueError("only persisted items with status 'new' can be processed")
     item_id = item.id
     provider = client.provider.name
+    # Second safeguard (M18): names from the member list are pseudonymised in every prompt.
+    client.use_member_names(member_names(session))
     if not item.text:
         visual = visual_input(item)
         if visual is None:

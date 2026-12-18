@@ -39,7 +39,7 @@ def profile() -> Profile:
 
 
 @pytest.mark.parametrize(
-    ("task", "version"), [("classify", "v1"), ("extract", "v2"), ("draft", "v1"), ("ocr", "v1")]
+    ("task", "version"), [("classify", "v2"), ("extract", "v3"), ("draft", "v2"), ("ocr", "v1")]
 )
 def test_prompt_files_exist_with_version(task: LLMTask, version: str) -> None:
     template = load_prompt(task)
@@ -79,7 +79,7 @@ def test_malformed_prompt_version_is_rejected() -> None:
 
 
 def test_prompt_without_separator_is_rejected(tmp_path: Path) -> None:
-    (tmp_path / "classify_v1.md").write_text("nur System", encoding="utf-8")
+    (tmp_path / "classify_v2.md").write_text("nur System", encoding="utf-8")
 
     with pytest.raises(PromptError, match="separator"):
         load_prompt("classify", prompts_dir=tmp_path)
@@ -147,7 +147,7 @@ def test_classify_valid_output(profile: Profile) -> None:
 
     assert call.ok
     assert call.output is not None and call.output.document_type == "kuendigung"
-    assert call.prompt_id == "classify_v1"
+    assert call.prompt_id == "classify_v2"
     assert call.completion is not None and call.completion.model == "fake-scripted"
     assert "Ich kündige." in call.prompt_text
     assert call.duration_ms >= 0

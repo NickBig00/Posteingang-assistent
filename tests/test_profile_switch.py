@@ -14,6 +14,7 @@ from sqlmodel import Session, select
 from app.core.llm.base import LLMTask
 from app.core.llm.fake import FakeProvider
 from app.core.profiles import PROFILES_DIR
+from app.core.pseudonymization import Pseudonymizer
 from app.inbox import cli
 from app.inbox.evaluation import evaluate
 from app.inbox.ingest.normalize import normalize
@@ -30,8 +31,12 @@ PROFILES = ["fitness", "handwerk"]
 
 def _oracle(samples_dir: Path, fallback_type: str) -> FakeProvider:
     labels = json.loads((samples_dir / "labels.json").read_text(encoding="utf-8"))["items"]
+    # The model only sees pseudonymised documents (M18).
+    pseudonymizer = Pseudonymizer()
     by_text = {
-        normalize(label["file"], (samples_dir / label["file"]).read_bytes()).text: label
+        pseudonymizer.pseudonymize(
+            normalize(label["file"], (samples_dir / label["file"]).read_bytes()).text
+        ).texts[0]: label
         for label in labels
     }
 

@@ -2,9 +2,9 @@
   "profile": "fitness",
   "provider": "fake",
   "model": "fake-heuristic-v1",
-  "created_at": "2026-10-15 18:16 UTC",
-  "accuracy": 0.9629629629629629,
-  "field_hit_rate": 0.22429906542056074,
+  "created_at": "2026-12-18 15:17 UTC",
+  "accuracy": 1.0,
+  "field_hit_rate": 0.24299065420560748,
   "per_type": {
     "kuendigung": {
       "total": 8,
@@ -24,7 +24,7 @@
     },
     "vertragspause": {
       "total": 5,
-      "correct": 4
+      "correct": 5
     }
   },
   "items": [
@@ -347,7 +347,7 @@
       "file": "010_probetraining_telefon_relativer_termin.eml",
       "expected_type": "probetraining_anfrage",
       "predicted_type": "probetraining_anfrage",
-      "confidence": 0.95,
+      "confidence": 0.8,
       "status": "needs_manual_review",
       "reason": "Regelprüfung mit Fehler",
       "difficulty": "hard",
@@ -527,8 +527,8 @@
     {
       "file": "015_vertragspause_reise.eml",
       "expected_type": "vertragspause",
-      "predicted_type": "probetraining_anfrage",
-      "confidence": 0.9,
+      "predicted_type": "vertragspause",
+      "confidence": 0.8,
       "status": "needs_manual_review",
       "reason": "Regelprüfung mit Fehler",
       "difficulty": "normal",
@@ -542,8 +542,8 @@
         {
           "name": "mitgliedsnummer",
           "expected": "M-10009",
-          "actual": null,
-          "hit": false
+          "actual": "M-10009",
+          "hit": true
         },
         {
           "name": "zeitraum_von",
@@ -560,8 +560,8 @@
         {
           "name": "grund_kategorie",
           "expected": "reise",
-          "actual": null,
-          "hit": false
+          "actual": "reise",
+          "hit": true
         }
       ]
     },

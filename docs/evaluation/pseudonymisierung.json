@@ -1,0 +1,163 @@
+{
+  "cases": 25,
+  "cases_with_leak": 2,
+  "detection_rate": 0.9429,
+  "false_alarms": 0,
+  "by_type": {
+    "NAME": {
+      "expected": 20,
+      "found": 18,
+      "detection_rate": 0.9,
+      "false_alarms": 0
+    },
+    "EMAIL": {
+      "expected": 6,
+      "found": 6,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    },
+    "TELEFON": {
+      "expected": 7,
+      "found": 7,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    },
+    "IBAN": {
+      "expected": 2,
+      "found": 2,
+      "detection_rate": 1.0,
+      "false_alarms": 0
+    }
+  },
+  "case_results": [
+    {
+      "id": "p01_kuendigung_signatur",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p02_telefon_mobil",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p03_telefon_international",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p04_iban_rueckerstattung",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p05_iban_ohne_leerzeichen",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p06_kontaktformular",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p07_vorstellung",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p08_anrede_vorname",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p09_herr_nachname",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p10_lieferant_ohne_person",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p11_nur_zahlen",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p12_zum_beispiel",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p13_studio_team",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p14_mehrere_personen",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p15_name_im_fliesstext",
+      "missed": [
+        "NAME"
+      ],
+      "false_alarms": []
+    },
+    {
+      "id": "p16_mitglied_im_fliesstext",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p17_handwerk_angebot",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p18_telefon_schraegstrich",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p19_doppelname",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p20_beträge_und_daten",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p21_unterschrift_ohne_grussformel",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p22_unterschrift_unbekannt_ohne_gruss",
+      "missed": [
+        "NAME"
+      ],
+      "false_alarms": []
+    },
+    {
+      "id": "p23_ich_bin",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p24_newsletter",
+      "missed": [],
+      "false_alarms": []
+    },
+    {
+      "id": "p25_wochentag_gross",
+      "missed": [],
+      "false_alarms": []
+    }
+  ]
+}

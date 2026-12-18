@@ -1,10 +1,10 @@
 # Evaluationsbericht – Profil `fitness`
 
 - Anbieter: `fake`, Modell: `fake-heuristic-v1`
-- Erstellt: 2026-10-15 18:16 UTC
+- Erstellt: 2026-12-18 15:17 UTC
 - Eingänge: 27
-- **Klassifizierungsgenauigkeit: 96.3 %** (Ziel ≥ 90.0 %: erreicht)
-- **Feld-Trefferquote: 22.4 %** (24/107 Felder)
+- **Klassifizierungsgenauigkeit: 100.0 %** (Ziel ≥ 90.0 %: erreicht)
+- **Feld-Trefferquote: 24.3 %** (26/107 Felder)
 - Status: needs_manual_review 24, processed 3
 
 ## Genauigkeit je Typ
@@ -15,7 +15,7 @@
 | probetraining_anfrage | 5 | 5 | 100.0 % |
 | rechnung | 6 | 6 | 100.0 % |
 | sonstiges | 3 | 3 | 100.0 % |
-| vertragspause | 5 | 4 | 80.0 % |
+| vertragspause | 5 | 5 | 100.0 % |
 
 ## Trefferquote je Feld
 
@@ -34,8 +34,8 @@
 | rechnung.lieferant | 6 | 0 | 0.0 % |
 | rechnung.rechnungsdatum | 6 | 0 | 0.0 % |
 | rechnung.rechnungsnummer | 6 | 1 | 16.7 % |
-| vertragspause.grund_kategorie | 5 | 3 | 60.0 % |
-| vertragspause.mitgliedsnummer | 5 | 4 | 80.0 % |
+| vertragspause.grund_kategorie | 5 | 4 | 80.0 % |
+| vertragspause.mitgliedsnummer | 5 | 5 | 100.0 % |
 | vertragspause.name | 5 | 0 | 0.0 % |
 | vertragspause.zeitraum_bis | 5 | 1 | 20.0 % |
 | vertragspause.zeitraum_von | 5 | 1 | 20.0 % |
@@ -183,16 +183,13 @@
 
 ### 015_vertragspause_reise.eml
 
-- Typ: erwartet `vertragspause`, erkannt `probetraining_anfrage` (Konfidenz 0.9)
 - Status: `needs_manual_review` – Regelprüfung mit Fehler
 
 | Feld | erwartet | extrahiert |
 |---|---|---|
 | name | Clara Probe | – |
-| mitgliedsnummer | M-10009 | – |
 | zeitraum_von | 2026-12-01 | – |
 | zeitraum_bis | 2026-12-31 | – |
-| grund_kategorie | reise | – |
 
 ### 016_vertragspause_zu_lang.eml (schwieriger Fall)
 

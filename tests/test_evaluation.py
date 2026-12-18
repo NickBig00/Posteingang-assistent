@@ -8,6 +8,7 @@ from pydantic import JsonValue
 from app.core.llm.base import LLMTask
 from app.core.llm.fake import FakeProvider
 from app.core.profiles import PROFILES_DIR
+from app.core.pseudonymization import Pseudonymizer
 from app.inbox import cli
 from app.inbox.evaluation import (
     compare_fields,
@@ -32,9 +33,15 @@ def _labels() -> list[dict]:
 
 
 def _oracle() -> FakeProvider:
-    """Answers exactly with the labels – the evaluation must then report 100 %."""
+    """Answers exactly with the labels – the evaluation must then report 100 %.
+
+    The model only sees pseudonymised documents (M18), so the oracle looks them up that way.
+    """
+    pseudonymizer = Pseudonymizer()
     by_text = {
-        normalize(label["file"], (SAMPLES_DIR / label["file"]).read_bytes()).text: label
+        pseudonymizer.pseudonymize(
+            normalize(label["file"], (SAMPLES_DIR / label["file"]).read_bytes()).text
+        ).texts[0]: label
         for label in _labels()
     }
 
@@ -126,6 +133,6 @@ def test_cli_evaluate(
 
     assert cli.main(["evaluate", "--out", str(tmp_path)]) == 0
 
-    assert "Genauigkeit 96.3%" in capsys.readouterr().out
+    assert "Genauigkeit 100.0%" in capsys.readouterr().out
     assert (tmp_path / "fitness_fake.md").is_file()
     assert (tmp_path / "fitness_fake.json").is_file()

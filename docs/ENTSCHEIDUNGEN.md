@@ -59,7 +59,8 @@ private):
 - Vorfilter vor jedem KI-Aufruf: Mails mit Gesundheitsbezug gehen nicht an die KI, sondern in die
   manuelle Bearbeitung, mit Vorschlag „ins Physio-Postfach verschieben“. **Offen:** M17.
 - Pseudonymisierung als zweite Sicherung (Muster per Regeln, Namen per lokalem Modell plus
-  Abgleich mit Mitgliederliste), mit eigener Evaluation. **Offen:** M18.
+  Abgleich mit Mitgliederliste), mit eigener Evaluation. **Umgesetzt** (M18, Abschnitt 8.8);
+  ein statistisches lokales Namensmodell ist offen.
 - Prüfen, ob im Rechnungspostfach Post von Krankenkassen oder Abrechnungsstellen landet.
   **Offen:** Frage an den Kunden (Abschnitt 9).
 
@@ -294,6 +295,31 @@ entschieden.
    | Ein Postfach nicht erreichbar | die anderen werden trotzdem abgerufen, die Meldung nennt das Postfach | ein Ausfall blockiert nicht den ganzen Posteingang |
    | Gleiche Mail in zwei Postfächern | der Inhalts-Hash verhindert eine Dublette; der Eingang behält das Postfach des ersten Abrufs | wie bisher (8.4) |
 
+8. **Pseudonymisierung vor jedem KI-Aufruf des Posteingangs (M18, 18.12.2026).** Zweite
+   Sicherung nach dem Gesundheits-Vorfilter (M17). Der Posteingangs-Client
+   (`app/inbox/llm/client.py`) ersetzt vor Klassifizierung, Extraktion und Antwortentwurf
+   E-Mail-Adressen, Telefonnummern, IBANs und Namen durch Platzhalter wie `[NAME_1]`
+   (`app/core/pseudonymization.py`). Die Zuordnung Platzhalter → Original bleibt nur im
+   Arbeitsspeicher der Anwendung; die Antwort der KI wird dort zurückübersetzt, bevor sie geprüft
+   und gespeichert wird. Der Audit-Eintrag nennt nur die Anzahl ersetzter Werte je Typ. Neue
+   Prompt-Versionen `classify_v2`, `extract_v3`, `draft_v2` erklären der KI die Platzhalter.
+   Evaluation: `docs/evaluation/pseudonymisierung.md` (`python -m app.cli
+   evaluate-pseudonymization`, synthetischer Testsatz `samples/pseudonymization/cases.json`).
+
+   **Annahmen (konservativ, offen zur Bestätigung):**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | „Lokales Modell“ für Namen | regelbasierte Namenserkennung in der Anwendung (Anrede „Herr/Frau“, „mein Name ist“, Begrüßung, Absender-Zeile, Formularfeld „Name:“, Name nach Grußformel) hinter dem Interface `NameRecognizer`; kein statistisches Modell | ein statistisches Modell (z. B. spaCy oder Flair, deutsch) braucht ein Modell-Download auf dem Server, Speicher und eine eigene Prüfung; als offene Frage notiert. Die Evaluation zeigt die Lücke: Namen ohne Kontext im Fließtext werden nur über die Mitgliederliste erkannt |
+   | Mitgliederliste | exakter Abgleich des vollen Namens aus der Tabelle `member`, nicht einzelner Vor- oder Nachnamen | Nachnamen wie „Beispiel“ oder „Demo“ sind auch normale Wörter; „Herr/Frau Nachname“ fängt die Regel ab |
+   | Was ersetzt wird | E-Mail, Telefon (deutsche Formate, mind. 7 Ziffern), IBAN (Länderkürzel + Prüfziffern + 11–30 Zeichen, ohne Prüfsummen-Test), Namen | eine falsche Prüfziffer soll die Nummer trotzdem schützen; Fehlalarme kosten nur Qualität, nicht Datenschutz |
+   | Was nicht ersetzt wird | Mitgliedsnummer, Rechnungs- und Auftragsnummern, Beträge, Datumsangaben, Postleitzahl und Straße | die Regeln und die Extraktion brauchen sie; eine Mitgliedsnummer allein ist beim Anbieter keiner Person zuzuordnen. Adressen sind eine mögliche Erweiterung (offene Frage) |
+   | OCR (Vision-Modell) | das Bild oder PDF selbst geht unverändert an die KI; der erkannte Text wird bei allen weiteren Aufrufen pseudonymisiert | ein Bild lässt sich nicht deterministisch schwärzen; Scans sind im Echtbetrieb selten (Mails mit Text) |
+   | Unbekannter Platzhalter in der Antwort | gilt als ungültige Ausgabe: einmal neu versuchen, dann manuelle Prüfung | keine Reparatur (CLAUDE.md); die KI hat dann etwas erfunden |
+   | Abschalten | nicht möglich, gilt immer für den Posteingang | zweite Sicherung soll nicht versehentlich fehlen |
+   | Social-Media-Modul | unverändert, nicht pseudonymisiert | Briefings enthalten keine Mitgliederdaten; dort prüft schon die Namensprüfung (SPEC_social) |
+   | Gleiche Werte | bekommen innerhalb eines Aufrufs denselben Platzhalter, auch über Vorlage und Dokument hinweg | der Antwortentwurf bleibt stimmig |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
@@ -302,6 +328,9 @@ entschieden.
   der Betreiber an.
 - Mehrere Postfächer (8.5): Bei der Einrichtung bestätigen, dass jeder Login ein
   Rollen-Postfach ist (keine persönliche Adresse).
+- Pseudonymisierung (8.8): Reicht die regelbasierte Namenserkennung, oder soll ein
+  statistisches lokales Modell (z. B. spaCy, deutsch) auf dem Server ergänzt werden? Sollen
+  auch Anschriften (Straße, Hausnummer) ersetzt werden?
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?
