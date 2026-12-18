@@ -273,9 +273,11 @@ entschieden.
    `IMAP_<NAME>_USER` und `IMAP_<NAME>_PASSWORD`). Jeder Eingang trägt den Namen seines
    Postfachs (Spalte `inboxitem.mailbox`, Migration `0004`); die Liste lässt sich danach filtern.
    Der UID-Merker aus 8.4 gilt je Postfach. Der erste Abruf eines Postfachs holt nur Mails ab
-   einem Stichtag; das beantwortet die offene Frage aus 8.4.
+   einem Stichtag; das beantwortet die offene Frage aus 8.4. **Vom Product Owner am 18.12.2026
+   bestätigt** (PR #55): die drei Postfächer, der Ausschluss und 30 Tage als Standard-Stichtag.
+   Dass jeder Login ein Rollen-Postfach ist, bestätigt der Betreiber bei der Einrichtung.
 
-   **Annahmen (konservativ, offen zur Bestätigung):**
+   **Vorgaben:**
 
    | Punkt | Annahme | Grund |
    |---|---|---|
@@ -298,9 +300,8 @@ entschieden.
 - Bedrock (8.3): Ist Claude Opus 5.5 in `eu-central-1` als EU-Inferenzprofil freigeschaltet?
   Vor dem ersten Echtbetrieb mit einem synthetischen Test-Aufruf prüfen. Das AWS-Konto legt
   der Betreiber an.
-- Mehrere Postfächer (8.5): Reichen 30 Tage als Standard-Stichtag für den ersten Abruf? Sind
-  `info`, `fitness` und `rechnung` die richtigen Postfächer, und ist jeder Login ein
-  Rollen-Postfach (keine persönliche Adresse)?
+- Mehrere Postfächer (8.5): Bei der Einrichtung bestätigen, dass jeder Login ein
+  Rollen-Postfach ist (keine persönliche Adresse).
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?

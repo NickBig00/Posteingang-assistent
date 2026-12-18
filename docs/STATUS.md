@@ -22,7 +22,7 @@ Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; d
 | Umbau | S0 modularer Monolith | PR #20 |
 | Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
-| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`) | `docs/ROADMAP.md`, PR #53, PR #54, PR zu M15 |
+| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`) | `docs/ROADMAP.md`, PR #53, PR #54, PR #55 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
 Tests nach M15: 1595, grün.
@@ -68,7 +68,7 @@ Am 16.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7):
   Referenz. `.env.production.example` und `docs/DEPLOYMENT.md` sind angepasst.
 - Der Mailabruf ändert den Gelesen-Status im Original-Postfach nicht (umgesetzt in M14, 8.4).
 - Mehrere Postfächer mit Stichtag für den ersten Abruf, Standard 30 Tage (umgesetzt in M15,
-  8.5; Annahmen offen zur Bestätigung).
+  8.5; am 18.12.2026 vom Product Owner bestätigt, PR #55).
 - Die Rechnungsprüfung nutzt extrahierte Felder plus Gegenprobe im Text (M21).
 
 Am 18.12.2026 umgesetzt und vom Product Owner bestätigt (`docs/ENTSCHEIDUNGEN.md` Abschnitt
@@ -100,10 +100,7 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 
 **Offen zu M15 (mehrere Postfächer)**
 
-- Stichtag für den ersten Abruf: Standard 30 Tage (`IMAP_SINCE_DAYS`) oder fester Tag
-  (`IMAP_SINCE`) – passt das? (`docs/ENTSCHEIDUNGEN.md` 8.5 und 9)
-- Sind `info`, `fitness`, `rechnung` die richtigen Postfächer, und ist jeder Login ein
-  Rollen-Postfach? Bei der Einrichtung vom Betreiber zu bestätigen.
+- Ist jeder Login ein Rollen-Postfach? Bei der Einrichtung vom Betreiber zu bestätigen.
 
 **Offene Entscheidungen aus den Roadmaps**
 
