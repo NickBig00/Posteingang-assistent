@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR offen; davor PR #51 und Auswahl der Handlungsaufforderung je Beitrag). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR #53; davor PR #51 und Auswahl der Handlungsaufforderung je Beitrag). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -9,7 +9,7 @@ Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR offen; davor PR #5
   sind gemergt. Ob der Pilot-Server schon läuft, steht nicht im Repository.
 - Der Posteingang ist als Demo fertig (M0–M12) und im Pilot ausgeschaltet. Die Ausbaustufe für
   den Echtbetrieb (M13–M21) hat am 18.12.2026 begonnen: M13 (Claude über AWS Bedrock in der EU)
-  ist umgesetzt, der PR wartet auf Nicks Freigabe (Datenschutz).
+  ist umgesetzt und freigegeben (PR #53).
 - Drei Widersprüche zwischen Planung und Repository hat der Product Owner am 16.12.2026
   entschieden (unten); der Social-Pilot nutzt OpenAI für Text und Bilder.
 
@@ -21,7 +21,7 @@ Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR offen; davor PR #5
 | Umbau | S0 modularer Monolith | PR #20 |
 | Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
-| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit) | `docs/ROADMAP.md`, PR offen |
+| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit) | `docs/ROADMAP.md`, PR #53 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
 Tests nach M13: 1546, grün.
@@ -68,8 +68,8 @@ Am 16.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7):
 - Der Mailabruf ändert den Gelesen-Status im Original-Postfach nicht (M14).
 - Die Rechnungsprüfung nutzt extrahierte Felder plus Gegenprobe im Text (M21).
 
-Am 18.12.2026 umgesetzt (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8.3): M13 mit konservativen
-Annahmen (nur EU-Mitgliedstaaten, nur EU-Inferenzprofile, Endpunkt nur aus der geprüften Region,
+Am 18.12.2026 umgesetzt und vom Product Owner bestätigt (`docs/ENTSCHEIDUNGEN.md` Abschnitt
+8.3): M13 mit den Vorgaben (nur EU-Mitgliedstaaten, nur EU-Inferenzprofile, Endpunkt nur aus der geprüften Region,
 Posteingang im Produktivbetrieb nur mit Bedrock).
 
 Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
@@ -90,11 +90,10 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 - Post von Krankenkassen oder Abrechnungsstellen im Rechnungspostfach?
 - Standard-Bildmodell und Kostenrahmen für Bilder je Monat (Vorschlag: `docs/ENTSCHEIDUNGEN.md` 8.1)
 
-**Fragen zu M13 (Bedrock)**
+**Offen zu M13 (Bedrock)**
 
-- Wer legt das AWS-Konto an, welche Region (Vorschlag `eu-central-1`), ist Claude Opus 5.5 dort
-  als EU-Inferenzprofil verfügbar? Vor dem Echtbetrieb ein synthetischer Test-Aufruf.
-- Nur EU-Mitgliedstaaten (heute) oder auch London und Zürich?
+- Der Betreiber legt das AWS-Konto an (Region `eu-central-1`, Claude Opus 5.5 freischalten,
+  IAM-Nutzer nur für Bedrock). Danach ein synthetischer Test-Aufruf vor dem Echtbetrieb.
 
 **Offene Entscheidungen aus den Roadmaps**
 

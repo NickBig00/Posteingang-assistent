@@ -236,8 +236,9 @@ entschieden.
 
 3. **Claude über AWS Bedrock in der EU für den Posteingang (M13, 18.12.2026).** Umsetzung der
    Entscheidung aus Abschnitt 2. Nick hat den Posteingang am 18.12.2026 wieder aufgenommen;
-   M13 ist der erste Meilenstein der Ausbaustufe. Annahmen der Umsetzung (konservativ, im PR
-   als offene Fragen markiert):
+   M13 ist der erste Meilenstein der Ausbaustufe. **Vom Product Owner am 18.12.2026 bestätigt**
+   (PR #53), insbesondere die Beschränkung auf EU-Mitgliedstaaten und auf EU-Inferenzprofile.
+   Das AWS-Konto legt der Betreiber an.
 
    | Punkt | Annahme | Grund |
    |---|---|---|
@@ -252,11 +253,9 @@ entschieden.
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
-- AWS-Konto für Bedrock: Wer legt es an (Betreiber oder Kunde), welche Region (Vorschlag
-  `eu-central-1`), und ist Claude Opus 5.5 dort als EU-Inferenzprofil freigeschaltet? Vor dem
-  ersten Echtbetrieb mit einem synthetischen Test-Aufruf prüfen (M13).
-- Reicht die Beschränkung auf EU-Mitgliedstaaten, oder sollen auch Regionen mit
-  Angemessenheitsbeschluss (London, Zürich) zulässig sein? Heute: nein (8.3).
+- Bedrock (8.3): Ist Claude Opus 5.5 in `eu-central-1` als EU-Inferenzprofil freigeschaltet?
+  Vor dem ersten Echtbetrieb mit einem synthetischen Test-Aufruf prüfen. Das AWS-Konto legt
+  der Betreiber an.
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?
