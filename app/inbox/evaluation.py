@@ -174,6 +174,8 @@ def normalize_value(value: JsonValue) -> JsonValue:
             return str(Decimal(text).quantize(Decimal("0.01")))
         except InvalidOperation:
             return text or None
+    if isinstance(value, list):
+        return [normalize_value(item) for item in value]
     return value
 
 

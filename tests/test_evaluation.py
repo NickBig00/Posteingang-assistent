@@ -137,3 +137,14 @@ def test_cli_evaluate(
     assert "Genauigkeit 96.3%" in capsys.readouterr().out
     assert (tmp_path / "fitness_fake.md").is_file()
     assert (tmp_path / "fitness_fake.json").is_file()
+
+
+def test_amount_lists_are_compared_entry_by_entry() -> None:
+    results = compare_fields(
+        {"positionen": ["300.00", "120.00"], "netto": "420.00"},
+        {"positionen": ["300.0", "120"], "netto": "420"},
+    )
+
+    assert [r.hit for r in results] == [True, True]
+    assert not compare_fields({"positionen": ["300.00"]}, {"positionen": ["120.00"]})[0].hit
+    assert normalize_value(["1.5"]) == ["1.50"]

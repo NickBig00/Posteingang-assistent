@@ -226,25 +226,18 @@ document_types:
       - {name: rechnungsnummer, type: string, required: true, description: Rechnungsnummer}
       - {name: rechnungsdatum, type: date, required: true, description: Rechnungsdatum}
       - {name: betrag, type: decimal, required: true, description: Gesamtbetrag brutto in EUR}
+      - {name: netto, type: decimal, description: Nettobetrag (Summe ohne Umsatzsteuer) in EUR}
+      - {name: umsatzsteuer, type: decimal, description: Umsatzsteuerbetrag in EUR}
+      - {name: steuersatz, type: decimal, description: "Umsatzsteuersatz in Prozent, z. B. \"19.00\"; null bei mehreren Sätzen"}
+      - {name: positionen, type: decimal_list, description: "Nettobeträge der einzelnen Rechnungspositionen in EUR, je Eintrag wie \"120.00\"; ohne Zwischen- und Gesamtsummen"}
       - {name: e_rechnung, type: boolean, required: true, description: "true, wenn eine strukturierte E-Rechnung (XRechnung/ZUGFeRD) vorliegt"}
     rules:
       - {rule: required_fields}
       - rule: invoice_totals
         params:
-          vat_rates: ["0.19", "0.07"]
-          # Beträge werden deterministisch per Muster aus dem Dokumenttext gelesen
-          # (benannte Gruppe "amount"); zuerst PDF-Text, dann XRechnung (UBL).
-          net_patterns:
-            - 'Nettobetrag: (?P<amount>\d+\.\d{2}) EUR'
-            - 'TaxExclusiveAmount currencyID="EUR">(?P<amount>\d+\.\d{2})<'
-          vat_patterns:
-            - 'Umsatzsteuer \d+ %: (?P<amount>\d+\.\d{2}) EUR'
-            - 'TaxAmount currencyID="EUR">(?P<amount>\d+\.\d{2})<'
-          gross_patterns:
-            - 'Gesamtbetrag: (?P<amount>\d+\.\d{2}) EUR'
-            - 'PayableAmount currencyID="EUR">(?P<amount>\d+\.\d{2})<'
-          position_patterns:
-            - '^(?!Nettobetrag|Umsatzsteuer|Gesamtbetrag)[^\n:]+: (?P<amount>\d+\.\d{2}) EUR$'
+          # Zulässige Steuersätze in Prozent. Die Prüfung rechnet nur mit den extrahierten
+          # Feldern; jeder Betrag muss zusätzlich im Dokumenttext stehen (ROADMAP M21).
+          vat_rates: ["19", "7"]
     actions:
       - key: rueckfrage_lieferant
         label: Rückfrage beim Lieferanten

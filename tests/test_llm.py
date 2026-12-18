@@ -97,12 +97,17 @@ def test_extraction_model_accepts_valid_output(profile: Profile) -> None:
             "rechnungsnummer": "RE-1",
             "rechnungsdatum": "2026-09-10",
             "betrag": "499.80",
+            "netto": "420.00",
+            "umsatzsteuer": "79.80",
+            "steuersatz": "19.00",
+            "positionen": ["300.00", "120.00"],
             "e_rechnung": False,
         }
     )
 
     assert result.rechnungsdatum == date(2026, 9, 10)
     assert result.betrag == Decimal("499.80")
+    assert result.positionen == [Decimal("300.00"), Decimal("120.00")]
 
 
 @pytest.mark.parametrize(
@@ -113,6 +118,10 @@ def test_extraction_model_accepts_valid_output(profile: Profile) -> None:
         ("rechnung", "rechnungsdatum", 1789000000),  # timestamp instead of date string
         ("rechnung", "rechnungsdatum", "10.09.2026"),  # wrong date format
         ("rechnung", "e_rechnung", "ja"),  # not a boolean
+        ("rechnung", "positionen", [300.0]),  # list entry as float
+        ("rechnung", "positionen", ["300.005"]),  # list entry with three decimals
+        ("rechnung", "positionen", "300.00"),  # single string instead of a list
+        ("rechnung", "positionen", ["1.00"] * 101),  # too many positions
         ("kuendigung", "mitgliedsnummer", "10001"),  # pattern mismatch
         ("vertragspause", "grund_kategorie", "urlaub"),  # not an allowed value
     ],

@@ -28,7 +28,8 @@ FORBIDDEN_HEALTH_TERMS = (
 # app.inbox.llm.schemas); a profile field must not use it.
 ADDITIONAL_REQUESTS_KEY = "weitere_anliegen"
 
-FieldType = Literal["string", "date", "decimal", "boolean", "integer"]
+# `decimal_list`: list of amounts, e.g. the invoice positions (ROADMAP M21).
+FieldType = Literal["string", "date", "decimal", "decimal_list", "boolean", "integer"]
 
 # Who should handle an item (ROADMAP M20): the owner ("Inhaber") or the office ("Büro").
 ResponsibleName = Literal["inhaber", "buero"]

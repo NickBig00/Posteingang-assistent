@@ -304,6 +304,13 @@
         "rechnungsnummer": "RE-2026-0815",
         "rechnungsdatum": "2026-09-10",
         "betrag": "499.80",
+        "netto": "420.00",
+        "umsatzsteuer": "79.80",
+        "steuersatz": "19.00",
+        "positionen": [
+          "300.00",
+          "120.00"
+        ],
         "e_rechnung": false
       },
       "expected_category": "finanzen",
@@ -321,6 +328,13 @@
         "rechnungsnummer": "BB-2026-09-77",
         "rechnungsdatum": "2026-09-30",
         "betrag": "1428.00",
+        "netto": "1200.00",
+        "umsatzsteuer": "228.00",
+        "steuersatz": "19.00",
+        "positionen": [
+          "1000.00",
+          "200.00"
+        ],
         "e_rechnung": false
       },
       "expected_category": "finanzen",
@@ -338,6 +352,13 @@
         "rechnungsnummer": "SE-55012",
         "rechnungsdatum": "2026-09-17",
         "betrag": "416.50",
+        "netto": "350.00",
+        "umsatzsteuer": "66.50",
+        "steuersatz": "19.00",
+        "positionen": [
+          "200.00",
+          "100.00"
+        ],
         "e_rechnung": false
       },
       "expected_category": "finanzen",
@@ -355,6 +376,13 @@
         "rechnungsnummer": "GW-2026-117",
         "rechnungsdatum": "2026-09-22",
         "betrag": "535.50",
+        "netto": "450.00",
+        "umsatzsteuer": "85.50",
+        "steuersatz": "19.00",
+        "positionen": [
+          "360.00",
+          "90.00"
+        ],
         "e_rechnung": false
       },
       "expected_category": "finanzen",
@@ -372,6 +400,12 @@
         "rechnungsnummer": "HT-2026-0042",
         "rechnungsdatum": "2026-10-01",
         "betrag": "297.50",
+        "netto": "250.00",
+        "umsatzsteuer": "47.50",
+        "steuersatz": null,
+        "positionen": [
+          "250.00"
+        ],
         "e_rechnung": true
       },
       "expected_category": "finanzen",
@@ -389,6 +423,12 @@
         "rechnungsnummer": null,
         "rechnungsdatum": "2026-10-04",
         "betrag": "178.50",
+        "netto": "150.00",
+        "umsatzsteuer": "28.50",
+        "steuersatz": "19.00",
+        "positionen": [
+          "150.00"
+        ],
         "e_rechnung": false
       },
       "expected_category": "finanzen",

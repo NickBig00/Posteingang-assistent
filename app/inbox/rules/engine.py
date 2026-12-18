@@ -15,7 +15,7 @@ from app.inbox.profiles import DocumentType, Profile
 
 logger = logging.getLogger(__name__)
 
-FieldValue = str | date | Decimal | bool | int | None
+FieldValue = str | date | Decimal | list[Decimal] | bool | int | None
 
 
 @dataclass(frozen=True)
@@ -69,12 +69,15 @@ def typed_fields(doc_type: DocumentType, raw: Mapping[str, JsonValue]) -> dict[s
     result: dict[str, FieldValue] = {}
     for spec in doc_type.fields:
         value = raw.get(spec.name)
-        if value is None or value == "":
+        if value is None or value == "" or value == []:
             result[spec.name] = None
         elif spec.type == "date":
             result[spec.name] = date.fromisoformat(str(value))
         elif spec.type == "decimal":
             result[spec.name] = Decimal(str(value))
+        elif spec.type == "decimal_list":
+            items = value if isinstance(value, list) else [value]
+            result[spec.name] = [Decimal(str(item)) for item in items]
         elif spec.type in {"boolean", "integer"}:
             result[spec.name] = value  # type: ignore[assignment]
         else:

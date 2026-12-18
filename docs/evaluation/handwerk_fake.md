@@ -1,10 +1,10 @@
 # Evaluationsbericht – Profil `handwerk`
 
 - Anbieter: `fake`, Modell: `fake-heuristic-v1`
-- Erstellt: 2026-12-18 15:33 UTC
+- Erstellt: 2026-12-18 16:37 UTC
 - Eingänge: 21
 - **Klassifizierungsgenauigkeit: 100.0 %** (Ziel ≥ 90.0 %: erreicht)
-- **Feld-Trefferquote: 17.6 %** (16/91 Felder)
+- **Feld-Trefferquote: 15.0 %** (16/107 Felder)
 - Status: needs_manual_review 18, processed 3
 - **Kategorie (Überblick): 90.5 %**, mit Unterkategorie 90.5 %
 - **Relevanz am Eingangstag: 100.0 %** (harte Dringlichkeit per Regel, Kategorie und Ton von der KI)
@@ -31,8 +31,12 @@
 | rechnung.betrag | 4 | 0 | 0.0 % |
 | rechnung.e_rechnung | 4 | 0 | 0.0 % |
 | rechnung.lieferant | 4 | 0 | 0.0 % |
+| rechnung.netto | 4 | 0 | 0.0 % |
+| rechnung.positionen | 4 | 0 | 0.0 % |
 | rechnung.rechnungsdatum | 4 | 0 | 0.0 % |
 | rechnung.rechnungsnummer | 4 | 1 | 25.0 % |
+| rechnung.steuersatz | 4 | 0 | 0.0 % |
+| rechnung.umsatzsteuer | 4 | 0 | 0.0 % |
 | reklamation.auftragsdatum | 4 | 1 | 25.0 % |
 | reklamation.auftragsnummer | 4 | 4 | 100.0 % |
 | reklamation.kontakt | 4 | 0 | 0.0 % |
@@ -221,6 +225,10 @@
 | rechnungsnummer | RG-2026-3310 | – |
 | rechnungsdatum | 2026-09-21 | – |
 | betrag | 476.00 | – |
+| netto | 400.00 | – |
+| umsatzsteuer | 76.00 | – |
+| steuersatz | 19.00 | – |
+| positionen | ['240.00', '160.00'] | – |
 | e_rechnung | False | – |
 
 ### 116_rechnung_werkzeug.pdf
@@ -233,6 +241,10 @@
 | rechnungsnummer | WV-881 | – |
 | rechnungsdatum | 2026-09-30 | – |
 | betrag | 214.20 | – |
+| netto | 180.00 | – |
+| umsatzsteuer | 34.20 | – |
+| steuersatz | 19.00 | – |
+| positionen | ['180.00'] | – |
 | e_rechnung | False | – |
 
 ### 117_rechnung_summe_falsch.pdf (schwieriger Fall)
@@ -245,6 +257,10 @@
 | rechnungsnummer | FF-2026-77 | – |
 | rechnungsdatum | 2026-10-02 | – |
 | betrag | 952.00 | – |
+| netto | 800.00 | – |
+| umsatzsteuer | 152.00 | – |
+| steuersatz | 19.00 | – |
+| positionen | ['500.00', '200.00'] | – |
 | e_rechnung | False | – |
 
 ### 118_rechnung_ohne_nummer.pdf (schwieriger Fall)
@@ -256,4 +272,8 @@
 | lieferant | Elektro Dummy KG | – |
 | rechnungsdatum | 2026-10-08 | – |
 | betrag | 119.00 | – |
+| netto | 100.00 | – |
+| umsatzsteuer | 19.00 | – |
+| steuersatz | 19.00 | – |
+| positionen | ['100.00'] | – |
 | e_rechnung | False | – |

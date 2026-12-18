@@ -2,9 +2,9 @@
   "profile": "handwerk",
   "provider": "fake",
   "model": "fake-heuristic-v1",
-  "created_at": "2026-12-18 15:33 UTC",
+  "created_at": "2026-12-18 16:37 UTC",
   "accuracy": 1.0,
-  "field_hit_rate": 0.17582417582417584,
+  "field_hit_rate": 0.14953271028037382,
   "category_accuracy": 0.9047619047619048,
   "subcategory_accuracy": 0.9047619047619048,
   "relevance_accuracy": 1.0,
@@ -743,6 +743,33 @@
           "hit": false
         },
         {
+          "name": "netto",
+          "expected": "400.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "umsatzsteuer",
+          "expected": "76.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "steuersatz",
+          "expected": "19.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "positionen",
+          "expected": [
+            "240.00",
+            "160.00"
+          ],
+          "actual": null,
+          "hit": false
+        },
+        {
           "name": "e_rechnung",
           "expected": false,
           "actual": null,
@@ -787,6 +814,32 @@
         {
           "name": "betrag",
           "expected": "214.20",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "netto",
+          "expected": "180.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "umsatzsteuer",
+          "expected": "34.20",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "steuersatz",
+          "expected": "19.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "positionen",
+          "expected": [
+            "180.00"
+          ],
           "actual": null,
           "hit": false
         },
@@ -839,6 +892,33 @@
           "hit": false
         },
         {
+          "name": "netto",
+          "expected": "800.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "umsatzsteuer",
+          "expected": "152.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "steuersatz",
+          "expected": "19.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "positionen",
+          "expected": [
+            "500.00",
+            "200.00"
+          ],
+          "actual": null,
+          "hit": false
+        },
+        {
           "name": "e_rechnung",
           "expected": false,
           "actual": null,
@@ -883,6 +963,32 @@
         {
           "name": "betrag",
           "expected": "119.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "netto",
+          "expected": "100.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "umsatzsteuer",
+          "expected": "19.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "steuersatz",
+          "expected": "19.00",
+          "actual": null,
+          "hit": false
+        },
+        {
+          "name": "positionen",
+          "expected": [
+            "100.00"
+          ],
           "actual": null,
           "hit": false
         },
