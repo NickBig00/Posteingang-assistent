@@ -1,0 +1,33 @@
+{
+  "synthetic": true,
+  "description": "Fiktive Textausschnitte für die deterministische Dringlichkeit (M19). expected_hard: Stufe der harten Dringlichkeit per Regel (null = keine), expected_deadline: früheste erkannte Frist.",
+  "items": [
+    {"id": "mahnung_1", "text": "Betreff: 1. Mahnung Rechnung RE-2026-0815\nBitte begleichen Sie den offenen Betrag.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "heute", "expected_deadline": null},
+    {"id": "zahlungserinnerung", "text": "Freundliche Zahlungserinnerung zu unserer Rechnung vom 02.11.2026.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "heute", "expected_deadline": null},
+    {"id": "inkasso", "text": "Wir haben die Forderung an unser Inkasso-Büro übergeben.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "heute", "expected_deadline": null},
+    {"id": "letzte_erinnerung", "text": "Letzte Erinnerung: Ihre Unterlagen fehlen noch.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "heute", "expected_deadline": null},
+    {"id": "mahnbescheid", "text": "Andernfalls beantragen wir einen Mahnbescheid.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "heute", "expected_deadline": null},
+    {"id": "ermahnung_kein_treffer", "text": "Die Ermahnung des Trainers war freundlich gemeint.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": null, "expected_deadline": null},
+    {"id": "frist_morgen", "text": "Bitte senden Sie die Unterlagen spätestens am 02.12.2026 zurück.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "heute", "expected_deadline": "2026-12-02"},
+    {"id": "frist_heute", "text": "Der Betrag ist fällig am 01.12.2026.", "received": "2026-11-20", "today": "2026-12-01", "expected_hard": "heute", "expected_deadline": "2026-12-01"},
+    {"id": "frist_abgelaufen", "text": "Die Frist bis zum 28.11.2026 ist verstrichen.", "received": "2026-11-20", "today": "2026-12-01", "expected_hard": "heute", "expected_deadline": "2026-11-28"},
+    {"id": "frist_in_fuenf_tagen", "text": "Zahlbar bis 06.12.2026 ohne Abzug.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "woche", "expected_deadline": "2026-12-06"},
+    {"id": "frist_genau_sieben_tage", "text": "Einspruch ist bis zum 08.12.2026 möglich.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "woche", "expected_deadline": "2026-12-08"},
+    {"id": "frist_acht_tage", "text": "Bitte überweisen Sie bis zum 09.12.2026.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": null, "expected_deadline": "2026-12-09"},
+    {"id": "frist_zweistelliges_jahr", "text": "Rückmeldung bitte bis 03.12.26.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "woche", "expected_deadline": "2026-12-03"},
+    {"id": "frist_monatsname", "text": "Die Unterlagen sind spätestens am 4. Dezember 2026 einzureichen.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "woche", "expected_deadline": "2026-12-04"},
+    {"id": "frist_ueber_jahreswechsel", "text": "Fällig zum 02.01.2027.", "received": "2026-12-28", "today": "2026-12-31", "expected_hard": "woche", "expected_deadline": "2027-01-02"},
+    {"id": "relativ_14_tage_frisch", "text": "Zahlbar innerhalb von 14 Tagen ohne Abzug.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": null, "expected_deadline": "2026-12-15"},
+    {"id": "relativ_14_tage_spaeter", "text": "Zahlbar innerhalb von 14 Tagen ohne Abzug.", "received": "2026-12-01", "today": "2026-12-10", "expected_hard": "woche", "expected_deadline": "2026-12-15"},
+    {"id": "relativ_wochen", "text": "Bitte antworten Sie binnen 2 Wochen.", "received": "2026-12-01", "today": "2026-12-14", "expected_hard": "heute", "expected_deadline": "2026-12-15"},
+    {"id": "relativ_ohne_ausloeser", "text": "Wir melden uns innerhalb von 3 Tagen bei Ihnen.", "received": "2026-12-01", "today": "2026-12-03", "expected_hard": null, "expected_deadline": null},
+    {"id": "datum_ohne_ausloeser", "text": "Ich kündige meine Mitgliedschaft zum 31.12.2026.", "received": "2026-12-01", "today": "2026-12-30", "expected_hard": null, "expected_deadline": null},
+    {"id": "fristgerecht_kein_treffer", "text": "Hiermit kündige ich fristgerecht zum 03.12.2026.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": null, "expected_deadline": null},
+    {"id": "rechnung_vom_kein_treffer", "text": "Zahlung zu Ihrer Rechnung vom 15.11.2026 ist erfolgt.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": null, "expected_deadline": null},
+    {"id": "termin_kein_treffer", "text": "Gerne komme ich am 02.12.2026 zum Probetraining.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": null, "expected_deadline": null},
+    {"id": "ungueltiges_datum", "text": "Fällig am 31.02.2026.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": null, "expected_deadline": null},
+    {"id": "zwei_fristen_frueheste", "text": "Frist für Stellungnahme: 20.12.2026. Zahlung spätestens am 03.12.2026.", "received": "2026-12-01", "today": "2026-12-01", "expected_hard": "woche", "expected_deadline": "2026-12-03"},
+    {"id": "notfall_handwerk", "text": "Bei uns ist ein Rohrbruch im Keller, bitte kommen Sie sofort.", "received": "2026-12-01", "today": "2026-12-01", "urgent_keywords": ["rohrbruch", "notfall"], "expected_hard": "heute", "expected_deadline": null},
+    {"id": "notfall_wortteil_kein_treffer", "text": "Wir prüfen unser Notfallkonzept im neuen Jahr.", "received": "2026-12-01", "today": "2026-12-01", "urgent_keywords": ["notfall"], "expected_hard": null, "expected_deadline": null}
+  ]
+}

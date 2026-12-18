@@ -1,11 +1,13 @@
 # Evaluationsbericht – Profil `handwerk`
 
 - Anbieter: `fake`, Modell: `fake-heuristic-v1`
-- Erstellt: 2026-10-15 18:27 UTC
+- Erstellt: 2026-12-18 15:33 UTC
 - Eingänge: 21
 - **Klassifizierungsgenauigkeit: 100.0 %** (Ziel ≥ 90.0 %: erreicht)
 - **Feld-Trefferquote: 17.6 %** (16/91 Felder)
 - Status: needs_manual_review 18, processed 3
+- **Kategorie (Überblick): 90.5 %**, mit Unterkategorie 90.5 %
+- **Relevanz am Eingangstag: 100.0 %** (harte Dringlichkeit per Regel, Kategorie und Ton von der KI)
 
 ## Genauigkeit je Typ
 
@@ -41,6 +43,15 @@
 | reparaturauftrag.leistung | 5 | 1 | 20.0 % |
 | reparaturauftrag.name | 5 | 0 | 0.0 % |
 | reparaturauftrag.wunschtermin | 5 | 3 | 60.0 % |
+
+## Relevanz: erwartet (Zeile) gegen berechnet (Spalte)
+
+| erwartet | heute | woche | info | unwichtig | – |
+|---|---:|---:|---:|---:|---:|
+| heute | 1 | 0 | 0 | 0 | 0 |
+| woche | 0 | 18 | 0 | 0 | 0 |
+| info | 0 | 0 | 1 | 0 | 0 |
+| unwichtig | 0 | 0 | 0 | 1 | 0 |
 
 ## Fehlerliste
 
@@ -101,6 +112,7 @@
 
 ### 106_reparatur_heizung_notfall.eml
 
+- Kategorie: erwartet `kunden`, erkannt `sonstiges`
 - Status: `needs_manual_review` – Regelprüfung mit Fehler
 
 | Feld | erwartet | extrahiert |
@@ -112,6 +124,7 @@
 
 ### 107_reparatur_wasserhahn.eml
 
+- Kategorie: erwartet `kunden`, erkannt `sonstiges`
 - Status: `needs_manual_review` – Regelprüfung mit Fehler
 
 | Feld | erwartet | extrahiert |

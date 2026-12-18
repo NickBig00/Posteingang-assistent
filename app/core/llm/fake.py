@@ -10,6 +10,7 @@ import json
 import re
 from collections import deque
 from collections.abc import Callable, Iterable, Sequence
+from typing import Any
 
 from app.core.llm.base import Completion, LLMProvider, LLMProviderError, LLMTask, VisualInput
 from app.core.llm.prompts import NO_TEXT_MARKER
@@ -76,7 +77,51 @@ def _classify(user: str) -> str:
         if score > best_score:
             best_type, best_score = doc_type["typ"], score
     confidence = 0.8 if best_score == 0 else min(0.95, 0.6 + 0.1 * best_score)
-    return json.dumps({"document_type": best_type, "confidence": round(confidence, 2)})
+    answer: dict[str, str | float | None] = {
+        "document_type": best_type,
+        "confidence": round(confidence, 2),
+    }
+    categories = json.loads(prompt_section(user, "kategorien") or "[]")
+    if categories:
+        answer.update(
+            _categorise(document, categories, prompt_section(user, "rueckfall_kategorie"))
+        )
+    return json.dumps(answer)
+
+
+_URGENT_WORDS = ("dringend", "sofort", "umgehend", "beschwerde", "unverzüglich")
+_INFO_WORDS = ("zur info", "zur kenntnis", "mitteilung", "danke", "lob")
+
+
+def _keyword_score(document: str, keywords: list[str]) -> int:
+    return sum(document.count(keyword.lower()) for keyword in keywords)
+
+
+# Any: the categories come from json.loads of the rendered prompt (shape checked by use).
+def _categorise(
+    document: str, categories: list[dict[str, Any]], fallback: str
+) -> dict[str, str | None]:
+    """Overview category by keywords (inbox M19); the tone by a few fixed words."""
+    best, best_score, best_sub = fallback.strip(), 0, None
+    for category in categories:
+        subs = [
+            (sub["unterkategorie"], _keyword_score(document, sub["hinweise"]))
+            for sub in category["unterkategorien"]
+        ]
+        score = _keyword_score(document, category["hinweise"]) + sum(s for _, s in subs)
+        if score > best_score:
+            top = max(subs, key=lambda pair: pair[1], default=(None, 0))
+            best, best_score, best_sub = category["kategorie"], score, top[0] if top[1] else None
+    advertising = any(w in document for w in ("newsletter", "abmelden", "rabatt"))
+    if advertising:
+        tone = "werbung"
+    elif any(w in document for w in _URGENT_WORDS):
+        tone = "dringlich"
+    elif any(w in document for w in _INFO_WORDS):
+        tone = "info"
+    else:
+        tone = "anliegen"
+    return {"category": best, "subcategory": best_sub, "tone": tone}
 
 
 def _extract(user: str) -> str:

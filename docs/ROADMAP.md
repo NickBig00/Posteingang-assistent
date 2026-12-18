@@ -204,7 +204,7 @@ Abruf (Standard: letzte 30 Tage, `IMAP_SINCE`). Annahmen: `docs/ENTSCHEIDUNGEN.m
 
 **Akzeptanz:** Bericht erzeugt; Tests, dass pseudonymisierte Daten an das LLM gehen.
 
-## [ ] M19 – Überblick: Kategorie und Relevanz
+## [x] M19 – Überblick: Kategorie und Relevanz
 
 - Kategorie mit Unterkategorien (Vorschlag: Mitglieder, Finanzen, Lieferanten und Partner,
   Behörden und Versicherungen, Physio-Hinweis, Werbung und Newsletter, Sonstiges; endgültig mit
@@ -214,6 +214,13 @@ Abruf (Standard: letzte 30 Tage, `IMAP_SINCE`). Annahmen: `docs/ENTSCHEIDUNGEN.m
 - Werbung in eigener Ansicht; nichts wird ohne menschliche Zustimmung gelöscht oder verschoben
 
 **Akzeptanz:** Tests für die deterministische Dringlichkeit; Evaluation der Einstufung.
+
+Umgesetzt (Dezember 2026): Kategorien mit Unterkategorien im Profil; die KI liefert Kategorie,
+Unterkategorie und Ton im Klassifizierungs-Aufruf (`classify_v3`, Migration `0005`). Relevanz
+per Code beim Anzeigen (Mahnungen, Fristen, Notfall-Stichwörter des Profils), Filter nach
+Relevanz und Kategorie, eigene Ansicht für Werbung und Newsletter. Testsatz
+`samples/relevance/cases.json`, Evaluation um Kategorie und Relevanz erweitert. Annahmen:
+`docs/ENTSCHEIDUNGEN.md` 8.9.
 
 ## [ ] M20 – Tagesübersicht, Zuständigkeit und Korrekturen
 

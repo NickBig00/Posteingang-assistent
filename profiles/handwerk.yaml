@@ -7,6 +7,57 @@ version: 1
 confidence_threshold: 0.7
 fallback_type: sonstiges
 
+# Kategorien des Überblicks (ROADMAP M19). Vorschlag; endgültig mit dem Büro festlegen.
+fallback_category: sonstiges
+# Stichwörter, die einen Eingang per Regel auf „Heute“ setzen (nicht per KI).
+urgent_keywords: [notfall, notdienst, rohrbruch, wasserschaden, gasgeruch, stromausfall, komplett ausgefallen, heizung ausgefallen]
+categories:
+  - key: kunden
+    label: Kunden
+    description: Anfragen, Aufträge und Reklamationen von Kundinnen und Kunden.
+    keywords: [angebot, auftrag, reparatur, reklamation, termin]
+    subcategories:
+      - {key: anfrage, label: Anfrage und Angebot, keywords: [angebot, anfrage, kostenvoranschlag]}
+      - {key: auftrag, label: Auftrag und Reparatur, keywords: [reparatur, defekt, notdienst, kaputt]}
+      - {key: reklamation, label: Reklamation, keywords: [reklamation, mangel, nachbesserung]}
+      - {key: lob_kritik, label: Lob und Kritik, keywords: [lob, danke, zufrieden]}
+  - key: finanzen
+    label: Finanzen
+    description: Rechnungen, Mahnungen, Zahlungen, Bank und Steuerberatung.
+    keywords: [rechnung, betrag, zahlung, überweisung]
+    subcategories:
+      - {key: eingangsrechnung, label: Eingangsrechnung, keywords: [rechnung, rechnungsnummer, xrechnung]}
+      - {key: mahnung, label: Mahnung und Zahlungserinnerung, keywords: [mahnung, zahlungserinnerung]}
+      - {key: zahlung, label: Zahlung und Bank, keywords: [lastschrift, kontoauszug, gutschrift]}
+  - key: lieferanten_partner
+    label: Lieferanten und Partner
+    description: Großhandel, Lieferanten, Subunternehmer (Bestellungen, Lieferungen), keine Rechnungen.
+    keywords: [lieferung, bestellung, großhandel, material]
+    subcategories:
+      - {key: bestellung, label: Bestellung und Lieferung, keywords: [bestellung, lieferung, lieferschein]}
+  - key: behoerden_versicherungen
+    label: Behörden und Versicherungen
+    description: Schreiben von Ämtern, Kammern, Finanzamt und Versicherungen.
+    keywords: [finanzamt, behörde, amt, handwerkskammer, versicherung, bescheid]
+    subcategories:
+      - {key: behoerde, label: Behörde und Kammer, keywords: [finanzamt, bescheid, handwerkskammer]}
+      - {key: versicherung, label: Versicherung, keywords: [versicherung, police, schadensmeldung]}
+  - key: personal
+    label: Bewerbungen und Ausbildung
+    description: Bewerbungen und Fragen zu Ausbildung oder Praktikum (ohne Bewertung der Person).
+    keywords: [bewerbung, ausbildung, praktikum]
+  - key: werbung_newsletter
+    label: Werbung und Newsletter
+    description: Werbung, Newsletter, Rundschreiben und Angebote ohne konkreten Anlass.
+    keywords: [newsletter, abmelden, rabatt, aktion]
+    advertising: true
+    subcategories:
+      - {key: newsletter, label: Newsletter, keywords: [newsletter, abmelden]}
+      - {key: werbung, label: Werbung, keywords: [rabatt, aktion, gutschein]}
+  - key: sonstiges
+    label: Sonstiges
+    description: Alles, was in keine andere Kategorie passt.
+
 document_types:
   - key: angebotsanfrage
     label: Angebotsanfrage

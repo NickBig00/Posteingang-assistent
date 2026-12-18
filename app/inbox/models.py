@@ -80,6 +80,12 @@ class Classification(SQLModel, table=True):
     item_id: int = Field(foreign_key="inboxitem.id", index=True)
     document_type: str
     confidence: float
+    # Overview categorisation (ROADMAP M19), AI suggestions like the document type: keys of
+    # the profile's categories and the tone of the message. None for older items and
+    # profiles without categories. Relevance itself is computed, not stored.
+    category: str | None = None
+    subcategory: str | None = None
+    tone: str | None = None
 
 
 class Extraction(SQLModel, table=True):

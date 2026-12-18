@@ -23,16 +23,43 @@
   </form>
 </div>
 
+<nav class="mb-3 flex flex-wrap items-center gap-2 text-sm" id="view-switch" aria-label="Ansicht">
+  <a href="{{ filter_url(ansicht='', relevanz='') }}" class="btn btn-sm {{ 'btn-secondary' if advertising_view else 'btn-primary' }}"{% if not advertising_view %} aria-current="page"{% endif %}>Posteingang</a>
+  {% if has_advertising %}<a href="{{ filter_url(ansicht='werbung', relevanz='', kategorie='') }}" class="btn btn-sm {{ 'btn-primary' if advertising_view else 'btn-secondary' }}" id="advertising-view-link"{% if advertising_view %} aria-current="page"{% endif %}>Werbung und Newsletter ({{ view.advertising_count }})</a>{% endif %}
+</nav>
+{% if advertising_view %}
+<p class="mb-3 text-sm text-ink-muted" id="advertising-hint">Hier stehen Eingänge, die die KI als Werbung oder Newsletter eingestuft hat. Nichts wird automatisch gelöscht oder verschoben; Mahnungen, Fristen und Eingänge zur manuellen Prüfung bleiben im Posteingang.</p>
+{% else %}
+<nav class="mb-3 flex flex-wrap items-center gap-2 text-sm" id="relevance-filter" aria-label="Relevanz">
+  <span class="text-ink-muted">Relevanz</span>
+  <a href="{{ filter_url(relevanz='') }}" class="btn btn-sm {{ 'btn-secondary' if relevance_filter else 'btn-primary' }}">Alle</a>
+  {% for r, count in view.relevance_counts.items() %}
+  <a href="{{ filter_url(relevanz=r.value) }}" data-relevance-filter="{{ r.value }}" class="btn btn-sm {{ 'btn-primary' if relevance_filter == r else 'btn-secondary' }}"{% if relevance_filter == r %} aria-current="true"{% endif %}>{{ relevance_labels[r] }} ({{ count }})</a>
+  {% endfor %}
+</nav>
+{% endif %}
+{% if categories and not advertising_view %}
+<form method="get" action="/inbox" class="mb-3 flex flex-wrap items-center gap-2 text-sm" id="category-filter">
+  {% for key in ("status", "mailbox", "relevanz") %}{% if filter_params[key] %}<input type="hidden" name="{{ key }}" value="{{ filter_params[key] }}">{% endif %}{% endfor %}
+  <label for="category-select" class="text-ink-muted">Kategorie</label>
+  <select id="category-select" name="kategorie" class="input w-auto">
+    <option value="">Alle Kategorien</option>
+    {% for c in categories %}<option value="{{ c.key }}"{% if c.key == category_filter %} selected{% endif %}>{{ c.label }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn btn-secondary btn-sm">Filtern</button>
+  {% if category_filter %}<a href="{{ filter_url(kategorie='') }}" class="font-medium">Filter entfernen</a>{% endif %}
+</form>
+{% endif %}
 {% if mailbox_options %}
 <form method="get" action="/inbox" class="mb-3 flex flex-wrap items-center gap-2 text-sm" id="mailbox-filter">
-  {% if status_param %}<input type="hidden" name="status" value="{{ status_param }}">{% endif %}
+  {% for key in ("status", "relevanz", "kategorie", "ansicht") %}{% if filter_params[key] %}<input type="hidden" name="{{ key }}" value="{{ filter_params[key] }}">{% endif %}{% endfor %}
   <label for="mailbox-select" class="text-ink-muted">Postfach</label>
   <select id="mailbox-select" name="mailbox" class="input w-auto">
     <option value="">Alle Postfächer</option>
     {% for name in mailbox_options %}<option value="{{ name }}"{% if name == mailbox_filter %} selected{% endif %}>{{ mailbox_label(name) }}</option>{% endfor %}
   </select>
   <button type="submit" class="btn btn-secondary btn-sm">Filtern</button>
-  {% if mailbox_filter %}<a href="/inbox{% if status_param %}?status={{ status_param }}{% endif %}" class="font-medium">Filter entfernen</a>{% endif %}
+  {% if mailbox_filter %}<a href="{{ filter_url(mailbox='') }}" class="font-medium">Filter entfernen</a>{% endif %}
 </form>
 {% endif %}
 {% if status_filter %}

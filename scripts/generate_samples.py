@@ -49,6 +49,36 @@ class Sample:
     pdf_lines: tuple[str, ...] = field(default_factory=tuple)
 
 
+# Expected overview categorisation (ROADMAP M19): category, subcategory, tone (AI) and the
+# relevance on the day of receipt. Default per document type, exceptions per file.
+Overview = tuple[str, str | None, str, str]
+OVERVIEW_BY_TYPE: dict[str, Overview] = {
+    "kuendigung": ("mitglieder", "kuendigung", "anliegen", "woche"),
+    "probetraining_anfrage": ("mitglieder", "probetraining", "anliegen", "woche"),
+    "vertragspause": ("mitglieder", "vertragspause", "anliegen", "woche"),
+    "rechnung": ("finanzen", "eingangsrechnung", "anliegen", "woche"),
+}
+OVERVIEW_BY_FILE: dict[str, Overview] = {
+    "025_sonstiges_lob.eml": ("mitglieder", "lob_kritik", "info", "info"),
+    "026_sonstiges_newsletter.eml": ("werbung_newsletter", "newsletter", "werbung", "unwichtig"),
+    "027_sonstiges_oeffnungszeiten.eml": ("mitglieder", "frage", "anliegen", "woche"),
+}
+
+
+def overview_label(
+    sample: Sample, by_type: dict[str, Overview], by_file: dict[str, Overview]
+) -> dict[str, str | None]:
+    category, subcategory, tone, relevance = (
+        by_file.get(sample.file) or by_type[sample.expected_type]
+    )
+    return {
+        "expected_category": category,
+        "expected_subcategory": subcategory,
+        "expected_tone": tone,
+        "expected_relevance": relevance,
+    }
+
+
 def _dt(day: str, time: str = "09:15") -> datetime:
     return datetime.fromisoformat(f"{day}T{time}:00+02:00")
 
@@ -695,6 +725,7 @@ def write_all(out_dir: Path = OUT_DIR) -> None:
                 "file": sample.file,
                 "expected_type": sample.expected_type,
                 "expected_fields": sample.expected_fields,
+                **overview_label(sample, OVERVIEW_BY_TYPE, OVERVIEW_BY_FILE),
                 "difficulty": sample.difficulty,
                 "notes": sample.notes,
             }

@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; davor M14 Mailabruf ohne Änderung am Postfach, PR #54). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 18.12.2026 (M19 Überblick mit Kategorie und Relevanz; davor M15 mehrere Postfächer, PR #55; M16–M18 als offene PRs #56–#58). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -9,8 +9,10 @@ Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; d
   sind gemergt. Ob der Pilot-Server schon läuft, steht nicht im Repository.
 - Der Posteingang ist als Demo fertig (M0–M12) und im Pilot ausgeschaltet. Die Ausbaustufe für
   den Echtbetrieb (M13–M21) hat am 18.12.2026 begonnen: M13 (Claude über AWS Bedrock in der EU,
-  PR #53), M14 (Mailabruf ändert nichts im Postfach, PR #54) und M15 (mehrere Postfächer,
-  Stichtag für den ersten Abruf) sind umgesetzt.
+  PR #53), M14 (Mailabruf ändert nichts im Postfach, PR #54), M15 (mehrere Postfächer,
+  Stichtag für den ersten Abruf, PR #55) und M19 (Überblick mit Kategorie und Relevanz) sind
+  umgesetzt. M16 (Microsoft-365-OAuth), M17 (Gesundheits-Vorfilter) und M18
+  (Pseudonymisierung) liegen als PRs #56–#58 zur Freigabe vor.
 - Drei Widersprüche zwischen Planung und Repository hat der Product Owner am 16.12.2026
   entschieden (unten); der Social-Pilot nutzt OpenAI für Text und Bilder.
 
@@ -22,10 +24,10 @@ Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; d
 | Umbau | S0 modularer Monolith | PR #20 |
 | Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
-| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`) | `docs/ROADMAP.md`, PR #53, PR #54, PR #55 |
+| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`); M19 Kategorie und Ton per KI, Relevanz (Heute/Diese Woche/Nur Info/Unwichtig) per Code aus Mahnungen, Fristen und Notfall-Stichwörtern, Filter, eigene Werbe-Ansicht (Migration `0005`) | `docs/ROADMAP.md`, PR #53, PR #54, PR #55, PR zu M19 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
-Tests nach M15: 1595, grün.
+Tests nach M19: 1658, grün.
 
 ## Offen
 
@@ -34,10 +36,9 @@ Tests nach M15: 1595, grün.
 - U8 – Usability-Test mit mindestens einer Person, die die App nicht kennt (Feinschliff erledigt,
   Test fehlt)
 - B11 – Medienbibliothek (neu aus der Planung)
-- M16–M21 – Ausbaustufe Echtbetrieb Posteingang: nächster Schritt ggf. Microsoft-365-OAuth
-  (M16),
-  Gesundheits-Vorfilter, Pseudonymisierung, Überblick mit Kategorie und Relevanz,
-  Tagesübersicht, Rechnungsprüfung auf extrahierten Feldern (M21)
+- M16–M18 – als PRs #56–#58 umgesetzt, warten auf die Freigabe des Product Owners
+- M20–M21 – Tagesübersicht mit Zuständigkeit und Korrekturen (nächster Schritt),
+  Rechnungsprüfung auf extrahierten Feldern
 
 **Offene Punkte aus den Roadmaps** (Auswahl, vollständig in den Dateien)
 
@@ -101,6 +102,13 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 **Offen zu M15 (mehrere Postfächer)**
 
 - Ist jeder Login ein Rollen-Postfach? Bei der Einrichtung vom Betreiber zu bestätigen.
+
+**Offen zu M19 (Überblick)**
+
+- Kategorien mit der Büro-Mitarbeiterin festlegen (Vorschlag im Profil).
+- Schwellen (Heute ≤ 1 Tag, Diese Woche ≤ 7 Tage) und Notfall-Stichwörter bestätigen.
+- Evaluation der Einstufung mit dem echten Modell, sobald Bedrock eingerichtet ist (bisher nur
+  Fake-Anbieter: Kategorie 96,3 % Fitness, Relevanz 100 % am Eingangstag).
 
 **Offene Entscheidungen aus den Roadmaps**
 

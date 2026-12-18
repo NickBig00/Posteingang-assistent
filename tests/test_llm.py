@@ -39,7 +39,7 @@ def profile() -> Profile:
 
 
 @pytest.mark.parametrize(
-    ("task", "version"), [("classify", "v1"), ("extract", "v2"), ("draft", "v1"), ("ocr", "v1")]
+    ("task", "version"), [("classify", "v3"), ("extract", "v2"), ("draft", "v1"), ("ocr", "v1")]
 )
 def test_prompt_files_exist_with_version(task: LLMTask, version: str) -> None:
     template = load_prompt(task)
@@ -79,7 +79,7 @@ def test_malformed_prompt_version_is_rejected() -> None:
 
 
 def test_prompt_without_separator_is_rejected(tmp_path: Path) -> None:
-    (tmp_path / "classify_v1.md").write_text("nur System", encoding="utf-8")
+    (tmp_path / "classify_v3.md").write_text("nur System", encoding="utf-8")
 
     with pytest.raises(PromptError, match="separator"):
         load_prompt("classify", prompts_dir=tmp_path)
@@ -139,15 +139,24 @@ def test_extraction_model_requires_every_key_and_no_extras(profile: Profile) -> 
 
 # --- client with scripted fake ---
 
+OK_CLASSIFY = (
+    '{"document_type": "kuendigung", "confidence": 0.91, "category": "mitglieder", '
+    '"subcategory": "kuendigung", "tone": "anliegen"}'
+)
+
 
 def test_classify_valid_output(profile: Profile) -> None:
-    fake = FakeProvider(['{"document_type": "kuendigung", "confidence": 0.91}'])
+    fake = FakeProvider([OK_CLASSIFY])
 
     call = LLMClient(fake).classify("Ich kündige.", profile)
 
     assert call.ok
     assert call.output is not None and call.output.document_type == "kuendigung"
-    assert call.prompt_id == "classify_v1"
+    assert call.output.category == "mitglieder"
+    assert call.output.subcategory == "kuendigung"
+    assert call.output.tone == "anliegen"
+    assert call.prompt_id == "classify_v3"
+    assert "<kategorien>" in call.prompt_text
     assert call.completion is not None and call.completion.model == "fake-scripted"
     assert "Ich kündige." in call.prompt_text
     assert call.duration_ms >= 0
@@ -162,6 +171,27 @@ def test_classify_valid_output(profile: Profile) -> None:
         ('{"document_type": "kuendigung", "confidence": 1.4}', "confidence"),
         ('{"document_type": "mahnung", "confidence": 0.9}', "unknown document type"),
         ('{"document_type": "kuendigung", "confidence": 0.9, "x": 1}', "Extra inputs"),
+        # M19: category and tone are required by a profile with categories.
+        ('{"document_type": "kuendigung", "confidence": 0.9}', "unknown category None"),
+        (
+            '{"document_type": "kuendigung", "confidence": 0.9, "category": "spam", '
+            '"tone": "info"}',
+            "unknown category 'spam'",
+        ),
+        (
+            '{"document_type": "kuendigung", "confidence": 0.9, "category": "mitglieder"}',
+            "tone missing",
+        ),
+        (
+            '{"document_type": "kuendigung", "confidence": 0.9, "category": "mitglieder", '
+            '"subcategory": "rechnung", "tone": "info"}',
+            "unknown subcategory 'rechnung'",
+        ),
+        (
+            '{"document_type": "kuendigung", "confidence": 0.9, "category": "mitglieder", '
+            '"tone": "wuetend"}',
+            "tone",
+        ),
     ],
 )
 def test_classify_invalid_output_is_reported_not_repaired(
@@ -259,7 +289,11 @@ def test_heuristic_fake_draft_returns_template(profile: Profile) -> None:
 
 
 def test_fake_with_responder_function(profile: Profile) -> None:
-    fake = FakeProvider(lambda task, system, user: '{"document_type": "rechnung", "confidence": 1}')
+    fake = FakeProvider(
+        lambda task, system, user: (
+            '{"document_type": "rechnung", "confidence": 1, "category": "finanzen", "tone": "info"}'
+        )
+    )
 
     assert LLMClient(fake).classify("x", profile).ok
 
@@ -363,7 +397,11 @@ def test_custom_provider_can_implement_interface(profile: Profile) -> None:
             user: str,
             visuals: Sequence[VisualInput] = (),
         ) -> Completion:
-            return Completion(text='{"document_type": "sonstiges", "confidence": 0.5}', model="e")
+            return Completion(
+                text='{"document_type": "sonstiges", "confidence": 0.5, '
+                '"category": "sonstiges", "subcategory": null, "tone": "info"}',
+                model="e",
+            )
 
     assert LLMClient(EchoProvider()).classify("x", profile).ok
 
