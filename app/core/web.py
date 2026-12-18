@@ -223,6 +223,15 @@ COLOR_SOURCES = {
 }
 
 
+def _llm_note(llm: str) -> str:
+    if llm == "fake":
+        return "„fake“ arbeitet offline und deterministisch"
+    if llm == "bedrock":
+        region = (os.environ.get("BEDROCK_REGION") or "").strip() or "fehlt"
+        return f"Claude über AWS Bedrock, Region {region} (BEDROCK_REGION)"
+    return ""
+
+
 def settings_rows(profile_color: str | None = None) -> list[SettingRow]:
     """Effective configuration as shown on the settings page – never secrets."""
     choice = resolve_brand_color(profile_color)
@@ -256,7 +265,7 @@ def settings_rows(profile_color: str | None = None) -> list[SettingRow]:
             "KI-Anbieter (Text)",
             llm,
             "LLM_PROVIDER",
-            "„fake“ arbeitet offline und deterministisch" if llm == "fake" else "",
+            _llm_note(llm),
         ),
         SettingRow(
             "KI-Bilder",
@@ -288,7 +297,7 @@ def settings_rows(profile_color: str | None = None) -> list[SettingRow]:
 
 
 # API key variables checked at start-up and on the settings page (values are never shown).
-KEY_VARIABLES = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY"]
+KEY_VARIABLES = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"]
 logger = logging.getLogger(__name__)
 
 

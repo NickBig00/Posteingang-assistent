@@ -1,14 +1,15 @@
 # STATUS
 
-Stand: 17.12.2026 (nach PR #51 und der Auswahl der Handlungsaufforderung je Beitrag). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR #53; davor PR #51 und Auswahl der Handlungsaufforderung je Beitrag). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
 
 - Das Social-Media-Modul ist pilotreif: alle Meilensteine aus `docs/ROADMAP_pilot.md` (P1–P8)
   sind gemergt. Ob der Pilot-Server schon läuft, steht nicht im Repository.
-- Der Posteingang ist als Demo fertig (M0–M12) und im Pilot ausgeschaltet. Für den Echtbetrieb ist
-  eine neue Ausbaustufe geplant (M13–M21), noch nicht begonnen.
+- Der Posteingang ist als Demo fertig (M0–M12) und im Pilot ausgeschaltet. Die Ausbaustufe für
+  den Echtbetrieb (M13–M21) hat am 18.12.2026 begonnen: M13 (Claude über AWS Bedrock in der EU)
+  ist umgesetzt und freigegeben (PR #53).
 - Drei Widersprüche zwischen Planung und Repository hat der Product Owner am 16.12.2026
   entschieden (unten); der Social-Pilot nutzt OpenAI für Text und Bilder.
 
@@ -20,9 +21,10 @@ Stand: 17.12.2026 (nach PR #51 und der Auswahl der Handlungsaufforderung je Beit
 | Umbau | S0 modularer Monolith | PR #20 |
 | Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
+| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit) | `docs/ROADMAP.md`, PR #53 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
-Tests nach der Auswahl der Handlungsaufforderung: 1501, grün.
+Tests nach M13: 1546, grün.
 
 ## Offen
 
@@ -31,7 +33,7 @@ Tests nach der Auswahl der Handlungsaufforderung: 1501, grün.
 - U8 – Usability-Test mit mindestens einer Person, die die App nicht kennt (Feinschliff erledigt,
   Test fehlt)
 - B11 – Medienbibliothek (neu aus der Planung)
-- M13–M21 – Ausbaustufe Echtbetrieb Posteingang (neu aus der Planung): Bedrock EU, Mailabruf
+- M14–M21 – Ausbaustufe Echtbetrieb Posteingang: nächster Schritt Mailabruf
   ohne Änderung am Postfach (M14), mehrere Postfächer, ggf. Microsoft-365-OAuth,
   Gesundheits-Vorfilter, Pseudonymisierung, Überblick mit Kategorie und Relevanz,
   Tagesübersicht, Rechnungsprüfung auf extrahierten Feldern (M21)
@@ -66,6 +68,10 @@ Am 16.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7):
 - Der Mailabruf ändert den Gelesen-Status im Original-Postfach nicht (M14).
 - Die Rechnungsprüfung nutzt extrahierte Felder plus Gegenprobe im Text (M21).
 
+Am 18.12.2026 umgesetzt und vom Product Owner bestätigt (`docs/ENTSCHEIDUNGEN.md` Abschnitt
+8.3): M13 mit den Vorgaben (nur EU-Mitgliedstaaten, nur EU-Inferenzprofile, Endpunkt nur aus der geprüften Region,
+Posteingang im Produktivbetrieb nur mit Bedrock).
+
 Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 
 - KI-Bilder sind im Social-Pilot von Anfang an eingeschaltet. Vorschlag für Modell und
@@ -83,6 +89,11 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 - Separate Physio-Adresse konsequent für Patientenkommunikation?
 - Post von Krankenkassen oder Abrechnungsstellen im Rechnungspostfach?
 - Standard-Bildmodell und Kostenrahmen für Bilder je Monat (Vorschlag: `docs/ENTSCHEIDUNGEN.md` 8.1)
+
+**Offen zu M13 (Bedrock)**
+
+- Der Betreiber legt das AWS-Konto an (Region `eu-central-1`, Claude Opus 5.5 freischalten,
+  IAM-Nutzer nur für Bedrock). Danach ein synthetischer Test-Aufruf vor dem Echtbetrieb.
 
 **Offene Entscheidungen aus den Roadmaps**
 

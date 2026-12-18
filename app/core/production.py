@@ -13,12 +13,19 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import Receive, Scope, Send
 
 from app.core.config import MODULES_VARIABLE, PROJECT_ROOT
+from app.core.llm.bedrock_config import (
+    REGION_VARIABLE,
+    credentials_problem,
+    model_problem,
+    region_problem,
+)
 from app.core.provider_errors import api_key_problem
 
 APP_ENV_VARIABLE = "APP_ENV"
 PRODUCTION = "production"
 ALLOWED_HOSTS_VARIABLE = "ALLOWED_HOSTS"
 
+BEDROCK = "bedrock"
 _LLM_KEYS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY"}
 _IMAGE_KEYS = {"openai": "OPENAI_API_KEY"}
 _OFF = {"0", "false", "no", "off"}
@@ -100,11 +107,21 @@ def production_problems(enabled_modules: list[str]) -> list[str]:
         problems.append("SESSION_COOKIE_SECURE darf im Produktivbetrieb nicht ausgeschaltet sein")
 
     llm = _env("LLM_PROVIDER").lower()
-    if llm not in _LLM_KEYS:
-        problems.append("LLM_PROVIDER muss „anthropic“ oder „openai“ sein (nicht „fake“)")
+    if llm == BEDROCK:
+        _bedrock_problems(problems)
+    elif llm not in _LLM_KEYS:
+        problems.append(
+            "LLM_PROVIDER muss „bedrock“, „anthropic“ oder „openai“ sein (nicht „fake“)"
+        )
     else:
         _require("LLM_MODEL", problems, "Modell des KI-Anbieters")
         _key_problem(_LLM_KEYS[llm], problems)
+    if "inbox" in enabled_modules and llm != BEDROCK:
+        # ENTSCHEIDUNGEN 2: customer e-mails only to Claude via AWS Bedrock in the EU (M13).
+        problems.append(
+            "Posteingang im Produktivbetrieb nur mit LLM_PROVIDER=bedrock "
+            "(Kundendaten nur über AWS Bedrock in der EU)"
+        )
 
     if _env("IMAGE_GENERATION_ENABLED").lower() in _ON:
         image = _env("IMAGE_PROVIDER").lower()
@@ -125,6 +142,17 @@ def production_problems(enabled_modules: list[str]) -> list[str]:
         elif directory and brand and not (Path(directory) / f"{brand}.yaml").is_file():
             problems.append("Markenprofil nicht gefunden: BRAND_PROFILES_DIR/BRAND_PROFILE.yaml")
     return problems
+
+
+def _bedrock_problems(problems: list[str]) -> None:
+    """EU region, EU inference profile and AWS credentials (ROADMAP M13)."""
+    for problem in (
+        region_problem(_env(REGION_VARIABLE)),
+        model_problem(_env("LLM_MODEL")),
+        credentials_problem(),
+    ):
+        if problem:
+            problems.append(problem)
 
 
 def _key_problem(variable: str, problems: list[str]) -> None:

@@ -188,7 +188,7 @@ außerhalb des Repositorys.
 - **Start-Prüfung:** Die App startet nur, wenn alle Pflichtangaben vorhanden und sicher sind,
   sonst bricht sie mit einer Liste der Probleme ab (nur Variablennamen, nie Werte). Pflicht:
   `MODULES` (im Pilot `social`), `ALLOWED_HOSTS`, `DATABASE_URL` und `STORAGE_DIR` außerhalb
-  des Programmverzeichnisses, ein echter KI-Anbieter (`LLM_PROVIDER` `anthropic`/`openai`,
+  des Programmverzeichnisses, ein echter KI-Anbieter (`LLM_PROVIDER` `anthropic`/`openai`, mit Posteingang nur `bedrock`,
   `LLM_MODEL`, passender API-Schlüssel), bei eingeschalteten KI-Bildern `IMAGE_PROVIDER=openai`
   mit Schlüssel, für Social Media `BRAND_PROFILES_DIR` außerhalb des Repositorys mit
   `BRAND_PROFILE.yaml`. `SESSION_COOKIE_SECURE` darf nicht ausgeschaltet sein.
@@ -339,6 +339,14 @@ Textebene werden bei der Verarbeitung per Vision-Modell gelesen (OCR, siehe unte
     (kein Standardmodell – die Wahl ist bewusst zu treffen). Klassifizierung und Extraktion
     laufen im JSON-Modus; Bilder und PDFs für die OCR werden als Bild- bzw. Datei-Teil gesendet.
     Im Audit steht das Modell, das laut API tatsächlich geantwortet hat.
+  - `bedrock`: Claude über AWS Bedrock in der EU (M13), Pflicht für den Posteingang im
+    Produktivbetrieb. Benötigt `BEDROCK_REGION` (nur Regionen in EU-Mitgliedstaaten:
+    `eu-central-1`, `eu-west-1`, `eu-west-3`, `eu-north-1`, `eu-south-1`, `eu-south-2`), als
+    `LLM_MODEL` ein EU-Inferenzprofil (Präfix `eu.`, Standard `eu.anthropic.claude-opus-5-5`)
+    und einen Zugang (`AWS_BEARER_TOKEN_BEDROCK` oder `AWS_ACCESS_KEY_ID` und
+    `AWS_SECRET_ACCESS_KEY` oder `AWS_PROFILE`). Andere Regionen und Modellkennungen lehnt der
+    Anbieter vor dem ersten Aufruf ab. Kein automatischer Ausweich-Modellwechsel bei Ablehnung
+    (gibt es bei Bedrock nicht); die Region steht im Audit.
 
   Für alle Anbieter gilt dieselbe Verarbeitung: Ausgaben werden strikt gegen die
   Pydantic-Schemas geprüft (nicht repariert), bei ungültiger Ausgabe gibt es genau einen

@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from typing import Protocol
 
 import anthropic
+from pydantic import JsonValue
 
 from app.core.llm.base import (
     Completion,
@@ -64,6 +65,9 @@ def _visual_block(visual: VisualInput) -> dict[str, object]:
 
 class AnthropicProvider(LLMProvider):
     name = "anthropic"
+    # Name in error messages and the variable that holds the credential (subclasses differ).
+    service = "Anthropic"
+    key_variable = KEY_VARIABLE
 
     def __init__(
         self,
@@ -106,15 +110,15 @@ class AnthropicProvider(LLMProvider):
         try:
             response = self._messages.create(**request)
         except anthropic.APIConnectionError as error:
-            raise LLMProviderError("Anthropic API not reachable") from error
+            raise LLMProviderError(f"{self.service} API not reachable") from error
         except anthropic.APIStatusError as error:
-            detail = describe_provider_error(error, "Anthropic", KEY_VARIABLE)
+            detail = describe_provider_error(error, self.service, self.key_variable)
             raise LLMProviderError(
-                f"Anthropic API error (HTTP {error.status_code}): {detail}"
+                f"{self.service} API error (HTTP {error.status_code}): {detail}"
             ) from error
         except UnicodeEncodeError as error:
             raise LLMProviderError(
-                describe_provider_error(error, "Anthropic", KEY_VARIABLE)
+                describe_provider_error(error, self.service, self.key_variable)
             ) from error
 
         if response.stop_reason == "refusal":
@@ -132,5 +136,10 @@ class AnthropicProvider(LLMProvider):
                 "effort": self.effort,
                 "max_tokens": max_tokens,
                 "stop_reason": response.stop_reason,
+                **self._audit_params(),
             },
         )
+
+    def _audit_params(self) -> dict[str, JsonValue]:
+        """Additional request metadata for the audit trail (e.g. the region of a cloud host)."""
+        return {}
