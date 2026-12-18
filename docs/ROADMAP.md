@@ -129,7 +129,7 @@ offenen Fragen in `docs/ENTSCHEIDUNGEN.md` (Abschnitt 9) zu klären. `docs/SPEC.
 diese Stufe noch nicht; Änderungen daran schlägt der jeweilige PR vor. Reihenfolge: erst der
 Schutz der Daten (Anbieter, Vorfilter, Pseudonymisierung), dann die Funktionen.
 
-## [ ] M13 – KI-Anbieter für Echtbetrieb: Claude über AWS Bedrock (EU-Region)
+## [x] M13 – KI-Anbieter für Echtbetrieb: Claude über AWS Bedrock (EU-Region)
 
 - Neuer Anbieter im LLM-Interface (`app/core/llm/`), wählbar per `LLM_PROVIDER`, Region per
   Umgebungsvariable; nur EU-Regionen zulässig
@@ -137,6 +137,13 @@ Schutz der Daten (Anbieter, Vorfilter, Pseudonymisierung), dann die Funktionen.
 - Fehlermeldungen und Audit wie bei den bestehenden Anbietern
 
 **Akzeptanz:** Tests nur mit Fake/Stub; Start-Prüfung lehnt Nicht-EU-Regionen ab.
+
+Umgesetzt (Dezember 2026): `LLM_PROVIDER=bedrock`, `app/core/llm/bedrock_provider.py` und
+`bedrock_config.py`. Zusätzlich zur Region muss das Modell ein EU-Inferenzprofil sein (`eu.`),
+weil eine einfache Modellkennung über den globalen Endpunkt außerhalb der EU laufen kann;
+London und Zürich zählen nicht als EU. Offen: vor dem ersten Echtbetrieb im Smoke-Test prüfen,
+dass der Bedrock-Endpunkt `bedrock-mantle` in der gewählten Region das EU-Profil annimmt und
+`output_config.effort` akzeptiert (ein Test-Aufruf mit synthetischem Text).
 
 ## [ ] M14 – Mailabruf ohne Änderung am Original-Postfach
 

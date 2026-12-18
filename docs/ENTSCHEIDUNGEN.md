@@ -92,9 +92,9 @@ Antwortentwürfen):
 - Bei Microsoft 365 ist IMAP mit Passwort nicht möglich, eine OAuth-Anbindung ist nötig.
   **Offen:** M16, nur falls die Postfächer bei Microsoft 365 liegen (Frage in Abschnitt 9).
 - KI im Echtbetrieb mit Kundendaten: **Claude über AWS Bedrock in einer EU-Region** (laut Planung
-  bietet die direkte Anthropic-API keine EU-Verarbeitung). **Offen:** M13 (heute gibt es die
-  Anbieter `fake`, `anthropic` und `openai`). `docs/SPEC.md` §5 und §11 nennen den Anbieter noch
-  als offen.
+  bietet die direkte Anthropic-API keine EU-Verarbeitung). **Umgesetzt:** M13
+  (`LLM_PROVIDER=bedrock`, Abschnitt 8.2). `docs/SPEC.md` §5 und §11 nennen den Anbieter noch
+  als offen (Vorschlag in `docs/STATUS.md`).
 
 ## 3. Social Media
 
@@ -214,9 +214,29 @@ entschieden.
    Bildmodelle verifiziert sein; vorher meldet die App beim Erzeugen den Grund des Anbieters, und
    eigene Fotos oder Info-Grafiken gehen weiter.
 
+2. **Claude über AWS Bedrock in der EU für den Posteingang (M13, 18.12.2026).** Umsetzung der
+   Entscheidung aus Abschnitt 2. Nick hat den Posteingang am 18.12.2026 wieder aufgenommen;
+   M13 ist der erste Meilenstein der Ausbaustufe. Annahmen der Umsetzung (konservativ, im PR
+   als offene Fragen markiert):
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | Zulässige Regionen | nur AWS-Regionen in EU-Mitgliedstaaten: `eu-central-1`, `eu-west-1`, `eu-west-3`, `eu-north-1`, `eu-south-1`, `eu-south-2` | London (`eu-west-2`) und Zürich (`eu-central-2`) tragen das Präfix `eu-`, liegen aber außerhalb der EU |
+   | Modellkennung | nur EU-Inferenzprofile (Präfix `eu.`), Standard `eu.anthropic.claude-opus-5-5` | eine einfache Kennung kann laut Anthropic-Dokumentation über den globalen Endpunkt in allen Regionen laufen |
+   | Endpunkt | aus der geprüften Region abgeleitet; `ANTHROPIC_BEDROCK_MANTLE_BASE_URL` wird ignoriert | keine Umgehung der EU-Prüfung über die Umgebung |
+   | Start-Prüfung | im Produktivbetrieb mit Modul `inbox` nur `LLM_PROVIDER=bedrock`; gilt dann auch für Social, weil es nur einen Text-Anbieter gibt | Kundendaten nie an andere Anbieter |
+   | Social-Pilot | unverändert OpenAI (7.1), solange `MODULES=social` | Entscheidung 7.1 bleibt gültig |
+   | Ausweichmodell bei Ablehnung | keins (`LLM_FALLBACK` wirkt bei Bedrock nicht) | Bedrock bietet die serverseitige Funktion nicht; Ablehnung → manuelle Prüfung |
+   | Zugang | Bedrock-API-Schlüssel (`AWS_BEARER_TOKEN_BEDROCK`) oder AWS-Zugangsschlüssel oder `AWS_PROFILE` | AWS empfiehlt kurzlebige Zugangsdaten; bei einem deutschen Hoster ohne AWS-Rolle ist ein eingeschränkter IAM-Nutzer der wahrscheinliche Weg |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
+- AWS-Konto für Bedrock: Wer legt es an (Betreiber oder Kunde), welche Region (Vorschlag
+  `eu-central-1`), und ist Claude Opus 5.5 dort als EU-Inferenzprofil freigeschaltet? Vor dem
+  ersten Echtbetrieb mit einem synthetischen Test-Aufruf prüfen (M13).
+- Reicht die Beschränkung auf EU-Mitgliedstaaten, oder sollen auch Regionen mit
+  Angemessenheitsbeschluss (London, Zürich) zulässig sein? Heute: nein (8.2).
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?

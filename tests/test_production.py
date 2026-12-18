@@ -24,6 +24,14 @@ from app.inbox import cli as inbox_cli
 from tests.conftest import TEST_USER, add_test_user, login_client
 
 ENV_FILE = PROJECT_ROOT / ".env.production.example"
+# Only for the inbox (M13); the social pilot's example file does not set them.
+BEDROCK_VARIABLES = [
+    "BEDROCK_REGION",
+    "AWS_BEARER_TOKEN_BEDROCK",
+    "AWS_ACCESS_KEY_ID",
+    "AWS_SECRET_ACCESS_KEY",
+    "AWS_PROFILE",
+]
 VARIABLES = [
     "APP_ENV",
     "ALLOWED_HOSTS",
@@ -39,6 +47,7 @@ VARIABLES = [
     "IMAGE_PROVIDER",
     "BRAND_PROFILES_DIR",
     "BRAND_PROFILE",
+    *BEDROCK_VARIABLES,
 ]
 
 
@@ -136,11 +145,77 @@ def test_problems_never_contain_secret_values(
     assert "ANTHROPIC_API_KEY" in text
 
 
+def _use_bedrock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Valid Bedrock settings with fictitious credentials (ROADMAP M13)."""
+    monkeypatch.setenv("LLM_PROVIDER", "bedrock")
+    monkeypatch.setenv("LLM_MODEL", "eu.anthropic.claude-opus-5-5")
+    monkeypatch.setenv("BEDROCK_REGION", "eu-central-1")
+    monkeypatch.setenv("AWS_BEARER_TOKEN_BEDROCK", "fiktiver-token")
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+
+
 def test_brand_profile_is_only_checked_with_the_social_module(
     production_env: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("BRAND_PROFILES_DIR")
+    _use_bedrock(monkeypatch)
     assert production_problems(["inbox"]) == []
+
+
+@pytest.mark.parametrize("provider", ["anthropic", "openai"])
+def test_inbox_in_production_requires_bedrock(
+    production_env: Path, monkeypatch: pytest.MonkeyPatch, provider: str
+) -> None:
+    monkeypatch.setenv("LLM_PROVIDER", provider)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test-0000000000")
+
+    problems = production_problems(["inbox", "social"])
+
+    assert any("nur mit LLM_PROVIDER=bedrock" in problem for problem in problems), problems
+    with pytest.raises(ProductionConfigError):
+        require_production_config(["inbox"])
+
+
+def test_social_only_pilot_keeps_its_provider(production_env: Path) -> None:
+    # The Bedrock rule applies to the inbox only; the social pilot stays as decided (7.1).
+    assert production_problems(["social"]) == []
+
+
+def test_bedrock_configuration_for_inbox_and_social(
+    production_env: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _use_bedrock(monkeypatch)
+    assert production_problems(["inbox", "social"]) == []
+
+
+@pytest.mark.parametrize(
+    ("change", "expected"),
+    [
+        ({"BEDROCK_REGION": None}, "BEDROCK_REGION fehlt"),
+        ({"BEDROCK_REGION": "us-east-1"}, "keine zulässige EU-Region"),
+        ({"BEDROCK_REGION": "eu-west-2"}, "keine zulässige EU-Region"),
+        ({"LLM_MODEL": None}, "LLM_MODEL fehlt"),
+        ({"LLM_MODEL": "anthropic.claude-opus-5-5"}, "EU-Inferenzprofil"),
+        ({"LLM_MODEL": "global.anthropic.claude-opus-5-5"}, "EU-Inferenzprofil"),
+        ({"AWS_BEARER_TOKEN_BEDROCK": None}, "Zugang zu AWS Bedrock fehlt"),
+    ],
+)
+def test_bedrock_problems_are_named(
+    production_env: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    change: dict[str, str | None],
+    expected: str,
+) -> None:
+    _use_bedrock(monkeypatch)
+    for name, value in change.items():
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+
+    problems = production_problems(["inbox"])
+
+    assert any(expected in problem for problem in problems), problems
 
 
 def test_production_example_file_is_complete_and_without_secrets() -> None:
@@ -159,7 +234,7 @@ def test_production_example_file_is_complete_and_without_secrets() -> None:
     assert values["LLM_MODEL"] == ""
     assert "ANTHROPIC_API_KEY" not in values
     for name in VARIABLES:
-        if name not in {"IMAGE_GENERATION_ENABLED", "ANTHROPIC_API_KEY"}:
+        if name not in {"IMAGE_GENERATION_ENABLED", "ANTHROPIC_API_KEY", *BEDROCK_VARIABLES}:
             assert name in values, name
     assert ".invalid" in values["ALLOWED_HOSTS"]
 

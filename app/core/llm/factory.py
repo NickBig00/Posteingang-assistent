@@ -5,7 +5,7 @@ import os
 from app.core.llm.base import LLMProvider
 from app.core.llm.fake import FakeProvider
 
-PROVIDERS = ("fake", "anthropic", "openai")
+PROVIDERS = ("fake", "anthropic", "openai", "bedrock")
 
 
 def get_provider(name: str | None = None) -> LLMProvider:
@@ -21,4 +21,8 @@ def get_provider(name: str | None = None) -> LLMProvider:
         from app.core.llm.openai_provider import OpenAIProvider  # noqa: PLC0415 - optional backend
 
         return OpenAIProvider()
+    if name == "bedrock":
+        from app.core.llm.bedrock_provider import BedrockProvider  # noqa: PLC0415 - optional backend
+
+        return BedrockProvider()
     raise ValueError(f"unknown LLM provider {name!r}; expected one of: {', '.join(PROVIDERS)}")
