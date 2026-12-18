@@ -8,7 +8,7 @@
     <table class="table">
       <thead>
         <tr>
-          <th scope="col">Nr.</th><th scope="col">Datei</th><th scope="col">Eingang</th><th scope="col">Typ (KI)</th>
+          <th scope="col">Nr.</th><th scope="col">Datei</th><th scope="col">Postfach</th><th scope="col">Eingang</th><th scope="col">Typ (KI)</th>
           <th scope="col">Prüfung</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aktion</span></th>
         </tr>
       </thead>
@@ -17,6 +17,7 @@
         <tr data-item="{{ item.id }}">
           <td class="tabular-nums text-ink-subtle">{{ item.id }}</td>
           <td class="max-w-[16rem] truncate font-medium" title="{{ item.filename or '' }}">{{ item.filename or "–" }}</td>
+          <td class="whitespace-nowrap text-ink-muted" data-mailbox="{{ item.mailbox or '' }}">{{ mailbox_label(item.mailbox) if item.mailbox else "–" }}</td>
           <td class="whitespace-nowrap tabular-nums text-ink-muted">{{ item.received_at.strftime("%d.%m.%Y %H:%M") }}</td>
           <td>
             {% if classification %}<span class="inline-flex flex-wrap items-center gap-1.5">{{ classification.document_type }}

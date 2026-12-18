@@ -1,9 +1,14 @@
-"""Fetching new e-mails from a mailbox via IMAP (credentials only from env).
+"""Fetching new e-mails from one or more mailboxes via IMAP (credentials only from env).
 
 The fetch never changes the original mailbox (ROADMAP M14, ENTSCHEIDUNGEN 2): the folder is
 opened read-only (EXAMINE), messages are read with BODY.PEEK and no STORE, COPY, MOVE or
 EXPUNGE is ever sent. New messages are found by their UID, remembered per mailbox together
 with UIDVALIDITY in `ImapProcessedUid`.
+
+Several mailboxes (ROADMAP M15, ENTSCHEIDUNGEN 8.5): each has a name (e.g. "info") that is
+stored on every item it delivers. Only the role mailboxes in `ALLOWED_MAILBOX_NAMES` may be
+configured; physio, personal and private mailboxes are refused. Only messages that arrived
+on or after a cut-off date are fetched; the date is fixed on the first fetch of a mailbox.
 """
 
 import contextlib
@@ -11,25 +16,50 @@ import hashlib
 import imaplib
 import logging
 import os
+import re
 import ssl
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Protocol
 
 from sqlmodel import Session, select
 
+from app.core.models import utcnow
 from app.inbox.ingest.service import MAX_UPLOAD_BYTES, ingest_file
-from app.inbox.models import ImapProcessedUid, ItemSource
+from app.inbox.models import ImapMailboxState, ImapProcessedUid, ItemSource
 
 logger = logging.getLogger(__name__)
 
 # Socket timeout so an unresponsive server cannot block a web request indefinitely.
 IMAP_TIMEOUT_SECONDS = 30
 
+# Role mailboxes the assistant may read (ROADMAP M15: start with Info, Fitness, Rechnung).
+# Adding one is a deliberate decision with its own change, not a configuration detail.
+ALLOWED_MAILBOX_NAMES = ("info", "fitness", "rechnung")
+
+# Physio, personal and private mailboxes never reach the assistant (ROADMAP M15). Checked
+# in the mailbox name, the local part of the login and the folder, case-insensitively.
+EXCLUDED_MAILBOX_TERMS = ("physio", "privat", "persönlich", "persoenlich", "personal")
+
+# Name used when only the single-mailbox variables of M11 (IMAP_HOST, ...) are set.
+DEFAULT_MAILBOX_NAME = "info"
+
+# First fetch without IMAP_SINCE: only messages of the last N days (ENTSCHEIDUNGEN 8.5).
+DEFAULT_SINCE_DAYS = 30
+
+_NAME_PATTERN = re.compile(r"[a-z][a-z0-9_]{0,29}")
+# IMAP dates use English month abbreviations regardless of the locale (RFC 3501).
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
 
 class ImapNotConfiguredError(RuntimeError):
-    """IMAP_HOST, IMAP_USER or IMAP_PASSWORD is missing."""
+    """The IMAP settings are incomplete or invalid."""
+
+
+class ImapExcludedMailboxError(ImapNotConfiguredError):
+    """A physio, personal, private or otherwise unapproved mailbox is configured."""
 
 
 class ImapFetchError(RuntimeError):
@@ -44,28 +74,131 @@ class ImapConfig:
     port: int = 993
     folder: str = "INBOX"
     use_ssl: bool = True
+    name: str = DEFAULT_MAILBOX_NAME
+    # Explicit cut-off date (IMAP_SINCE); None: fixed on the first fetch (DEFAULT_SINCE_DAYS).
+    since: date | None = None
+    since_days: int = DEFAULT_SINCE_DAYS
 
-    def __repr__(self) -> str:  # never expose the password
-        return f"ImapConfig(host={self.host!r}, user=***, port={self.port}, folder={self.folder!r})"
+    def __repr__(self) -> str:  # never expose the password or the login
+        return (
+            f"ImapConfig(name={self.name!r}, host={self.host!r}, user=***, port={self.port}, "
+            f"folder={self.folder!r})"
+        )
+
+    @property
+    def label(self) -> str:
+        return mailbox_label(self.name)
 
 
-def imap_config_from_env() -> ImapConfig | None:
-    """Read the IMAP settings; None if IMAP is not configured at all."""
-    host, user, password = (
-        os.environ.get(k, "") for k in ("IMAP_HOST", "IMAP_USER", "IMAP_PASSWORD")
-    )
-    if not host:
+def mailbox_label(name: str) -> str:
+    """Display name of a mailbox, e.g. "info" -> "Info"."""
+    return name.replace("_", " ").capitalize()
+
+
+def exclusion_problem(config: ImapConfig) -> str | None:
+    """Why this mailbox must not be read, or None if it may (deterministic check).
+
+    Only the local part of the login is checked: the customer's domain may well contain
+    one of the terms (e.g. a fitness and physio studio).
+    """
+    local_part = config.user.split("@", 1)[0]
+    for where, value in (("Name", config.name), ("Login", local_part), ("Ordner", config.folder)):
+        lowered = value.casefold()
+        if any(term in lowered for term in EXCLUDED_MAILBOX_TERMS):
+            # The value itself is not repeated: it may be part of a login.
+            return (
+                f"Postfach {config.name!r} ist ausgeschlossen ({where} deutet auf ein Physio-, "
+                "persönliches oder privates Postfach)"
+            )
+    if config.name not in ALLOWED_MAILBOX_NAMES:
+        allowed = ", ".join(ALLOWED_MAILBOX_NAMES)
+        return f"Postfach {config.name!r} ist nicht freigegeben (erlaubt: {allowed})"
+    return None
+
+
+def _setting(name: str, key: str, default: str = "") -> str:
+    """`IMAP_<NAME>_<KEY>` if set, otherwise the shared `IMAP_<KEY>`."""
+    specific = os.environ.get(f"IMAP_{name.upper()}_{key}", "").strip()
+    return specific or os.environ.get(f"IMAP_{key}", "").strip() or default
+
+
+def _parse_since(raw: str) -> date | None:
+    if not raw:
         return None
+    try:
+        return date.fromisoformat(raw)
+    except ValueError as error:
+        raise ImapNotConfiguredError("IMAP_SINCE muss ein Datum wie 2026-12-01 sein") from error
+
+
+def _parse_since_days(raw: str) -> int:
+    try:
+        days = int(raw)
+    except ValueError as error:
+        raise ImapNotConfiguredError("IMAP_SINCE_DAYS muss eine ganze Zahl sein") from error
+    if days < 0:
+        raise ImapNotConfiguredError("IMAP_SINCE_DAYS darf nicht negativ sein")
+    return days
+
+
+def _mailbox_config(name: str, *, specific_credentials: bool) -> ImapConfig:
+    if specific_credentials:
+        user = os.environ.get(f"IMAP_{name.upper()}_USER", "").strip()
+        password = os.environ.get(f"IMAP_{name.upper()}_PASSWORD", "")
+        missing = f"IMAP_{name.upper()}_USER und IMAP_{name.upper()}_PASSWORD"
+    else:
+        user = os.environ.get("IMAP_USER", "").strip()
+        password = os.environ.get("IMAP_PASSWORD", "")
+        missing = "IMAP_USER und IMAP_PASSWORD"
+    host = _setting(name, "HOST")
+    if not host:
+        raise ImapNotConfiguredError(f"IMAP_HOST fehlt für Postfach {name!r}")
     if not user or not password:
-        raise ImapNotConfiguredError("IMAP_USER und IMAP_PASSWORD müssen gesetzt sein")
-    return ImapConfig(
+        raise ImapNotConfiguredError(f"{missing} müssen gesetzt sein")
+    try:
+        port = int(_setting(name, "PORT", "993"))
+    except ValueError as error:
+        raise ImapNotConfiguredError(f"IMAP_PORT für Postfach {name!r} ist keine Zahl") from error
+    config = ImapConfig(
         host=host,
         user=user,
         password=password,
-        port=int(os.environ.get("IMAP_PORT", "993")),
-        folder=os.environ.get("IMAP_FOLDER", "INBOX"),
-        use_ssl=os.environ.get("IMAP_SSL", "true").lower() not in {"0", "false", "no"},
+        port=port,
+        folder=_setting(name, "FOLDER", "INBOX"),
+        use_ssl=_setting(name, "SSL", "true").lower() not in {"0", "false", "no"},
+        name=name,
+        since=_parse_since(_setting(name, "SINCE")),
+        since_days=_parse_since_days(_setting(name, "SINCE_DAYS", str(DEFAULT_SINCE_DAYS))),
     )
+    problem = exclusion_problem(config)
+    if problem:
+        raise ImapExcludedMailboxError(problem)
+    return config
+
+
+def imap_configs_from_env() -> list[ImapConfig]:
+    """All configured mailboxes; an empty list if IMAP is not configured at all.
+
+    `IMAP_MAILBOXES=info,fitness,rechnung` with `IMAP_<NAME>_USER` and
+    `IMAP_<NAME>_PASSWORD` per mailbox; host, port, folder, SSL and cut-off date may be set
+    per mailbox (`IMAP_<NAME>_HOST`) or shared (`IMAP_HOST`). Without `IMAP_MAILBOXES` the
+    single-mailbox variables of M11 configure the mailbox "info". Any invalid or excluded
+    mailbox stops the whole configuration, so nothing is fetched by mistake.
+    """
+    raw_names = os.environ.get("IMAP_MAILBOXES", "").strip()
+    if not raw_names:
+        if not os.environ.get("IMAP_HOST", "").strip():
+            return []
+        return [_mailbox_config(DEFAULT_MAILBOX_NAME, specific_credentials=False)]
+    names = [n.strip().lower() for n in raw_names.split(",") if n.strip()]
+    for name in names:
+        if not _NAME_PATTERN.fullmatch(name):
+            raise ImapNotConfiguredError(
+                "IMAP_MAILBOXES: Namen nur aus Kleinbuchstaben, Ziffern und _ (z. B. info)"
+            )
+    if len(set(names)) != len(names):
+        raise ImapNotConfiguredError("IMAP_MAILBOXES enthält einen Namen doppelt")
+    return [_mailbox_config(name, specific_credentials=True) for name in names]
 
 
 class ImapClient(Protocol):
@@ -132,13 +265,47 @@ def _remember(session: Session, mailbox: str, uidvalidity: int, uid: int) -> Non
     session.commit()
 
 
+def imap_date(day: date) -> str:
+    """`01-Dec-2026`: the date format of IMAP SEARCH, independent of the locale."""
+    return f"{day.day:02d}-{_MONTHS[day.month - 1]}-{day.year}"
+
+
+def fetch_since(
+    session: Session, config: ImapConfig, mailbox: str, today: date | None = None
+) -> date:
+    """Cut-off date of this mailbox; fixed and stored on its first fetch.
+
+    An explicit IMAP_SINCE always wins (and replaces the stored date); otherwise the first
+    fetch stores today minus `since_days`, and every later fetch keeps that date, so no
+    message is missed if the fetch did not run for a while.
+    """
+    state = session.get(ImapMailboxState, mailbox)
+    if config.since is not None:
+        since = config.since
+    elif state is not None:
+        return state.since
+    else:
+        since = (today or utcnow().date()) - timedelta(days=config.since_days)
+    if state is None:
+        state = ImapMailboxState(mailbox=mailbox, name=config.name, since=since)
+    elif state.since == since:
+        return since
+    state.since = since
+    session.add(state)
+    session.commit()
+    return since
+
+
 def fetch_new_mail(
     session: Session,
     config: ImapConfig,
     raw_dir: Path,
     connector: Callable[[ImapConfig], ImapClient] | None = None,
+    today: date | None = None,
 ) -> FetchSummary:
-    """Import every message whose UID has not been handled yet, read or unread.
+    """Import every message since the cut-off date whose UID has not been handled yet.
+
+    Read and unread messages alike; each item gets the mailbox name (M15).
 
     The mailbox stays unchanged: read-only EXAMINE, BODY.PEEK, no flags, no moving or
     deleting. A UID is remembered once its message is imported, already present (content
@@ -158,7 +325,8 @@ def fetch_new_mail(
             raise ImapFetchError(f"Ordner {config.folder!r} nicht verfügbar")
         mailbox = mailbox_key(config)
         uidvalidity = _uidvalidity(client)
-        status, data = client.uid("SEARCH", None, "ALL")
+        since = fetch_since(session, config, mailbox, today)
+        status, data = client.uid("SEARCH", None, "SINCE", imap_date(since))
         if status != "OK":
             raise ImapFetchError("Suche nach neuen Nachrichten fehlgeschlagen")
         known = _processed_uids(session, mailbox, uidvalidity)
@@ -173,7 +341,14 @@ def fetch_new_mail(
                 summary.skipped += 1  # permanent: do not download it again on every run
                 _remember(session, mailbox, uidvalidity, uid)
                 continue
-            result = ingest_file(session, f"imap-{uid}.eml", content, ItemSource.IMAP, raw_dir)
+            result = ingest_file(
+                session,
+                f"imap-{config.name}-{uid}.eml",
+                content,
+                ItemSource.IMAP,
+                raw_dir,
+                mailbox=config.name,
+            )
             _remember(session, mailbox, uidvalidity, uid)
             if result.created:
                 summary.imported += 1
@@ -187,9 +362,70 @@ def fetch_new_mail(
         with contextlib.suppress(OSError, imaplib.IMAP4.error):
             client.logout()
     logger.info(
-        "imap fetch: %d imported, %d duplicates, %d skipped",
+        "imap fetch (%s): %d imported, %d duplicates, %d skipped",
+        config.name,
         summary.imported,
         summary.duplicates,
         summary.skipped,
     )
     return summary
+
+
+@dataclass
+class MailboxFetchResult:
+    name: str
+    summary: FetchSummary | None = None
+    error: str | None = None
+
+    @property
+    def label(self) -> str:
+        return mailbox_label(self.name)
+
+
+@dataclass
+class FetchReport:
+    results: list[MailboxFetchResult] = field(default_factory=list)
+
+    @property
+    def imported(self) -> int:
+        return sum(r.summary.imported for r in self.results if r.summary)
+
+    @property
+    def failed(self) -> list[MailboxFetchResult]:
+        return [r for r in self.results if r.error]
+
+
+def fetch_all_mailboxes(
+    session: Session,
+    configs: list[ImapConfig],
+    raw_dir: Path,
+    connector: Callable[[ImapConfig], ImapClient] | None = None,
+    today: date | None = None,
+) -> FetchReport:
+    """Fetch every configured mailbox; one unreachable mailbox does not stop the others."""
+    report = FetchReport()
+    for config in configs:
+        try:
+            summary = fetch_new_mail(session, config, raw_dir, connector, today)
+        except ImapFetchError as error:
+            report.results.append(MailboxFetchResult(config.name, error=str(error)))
+        else:
+            report.results.append(MailboxFetchResult(config.name, summary=summary))
+    return report
+
+
+def report_lines(report: FetchReport) -> list[str]:
+    """One German line per mailbox for the web page and the CLI."""
+    lines = []
+    for result in report.results:
+        if result.summary is None:
+            lines.append(f"{result.label}: {result.error}")
+            continue
+        line = f"{result.label}: {result.summary.imported} neue E-Mails"
+        if result.summary.duplicates or result.summary.skipped:
+            line += (
+                f" ({result.summary.duplicates} bereits vorhanden, "
+                f"{result.summary.skipped} übersprungen)"
+            )
+        lines.append(line)
+    return lines

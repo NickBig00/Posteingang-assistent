@@ -1,7 +1,7 @@
 """Database migrations with Alembic and the takeover of old demo databases (ROADMAP_pilot P2)."""
 
 import os
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -32,7 +32,13 @@ from app.core.migrations import (
 )
 from app.core.models import AuditEntry
 from app.core.users import Role, User
-from app.inbox.models import ImapProcessedUid, InboxItem, ItemSource, ItemStatus
+from app.inbox.models import (
+    ImapMailboxState,
+    ImapProcessedUid,
+    InboxItem,
+    ItemSource,
+    ItemStatus,
+)
 from tests.conftest import TEST_PASSWORD_HASH
 
 
@@ -41,16 +47,23 @@ def _engine(tmp_path: Path, name: str = "db.sqlite") -> Engine:
 
 
 def _add_data(engine: Engine) -> None:
-    with Session(engine) as session:
-        session.add(
-            InboxItem(
-                source=ItemSource.SAMPLE,
-                raw_content_ref="samples/fiktiv.eml",
-                status=ItemStatus.NEW,
-                received_at=datetime(2026, 11, 2, 9, 0, tzinfo=UTC),
-                text="Fiktive Anfrage",
-            )
+    # Plain SQL for the inbox item: the model may already have columns that a database on
+    # an older revision does not have yet (e.g. `mailbox` from 0004).
+    with engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO inboxitem (source, received_at, raw_content_ref, status, text) "
+                "VALUES (:source, :received_at, :ref, :status, :text)"
+            ),
+            {
+                "source": ItemSource.SAMPLE.name,
+                "received_at": "2026-11-02 09:00:00.000000",
+                "ref": "samples/fiktiv.eml",
+                "status": ItemStatus.NEW.name,
+                "text": "Fiktive Anfrage",
+            },
         )
+    with Session(engine) as session:
         session.add(
             User(username="erika.muster", password_hash=TEST_PASSWORD_HASH, role=Role.EDITOR)
         )
@@ -59,8 +72,10 @@ def _add_data(engine: Engine) -> None:
 
 
 def _assert_data(engine: Engine) -> None:
+    with engine.connect() as connection:
+        texts = connection.execute(text("SELECT text FROM inboxitem")).scalars().all()
+    assert texts == ["Fiktive Anfrage"]
     with Session(engine) as session:
-        assert session.exec(select(InboxItem)).one().text == "Fiktive Anfrage"
         assert session.exec(select(User)).one().username == "erika.muster"
         assert session.exec(select(AuditEntry)).one().step == "classify"
 
@@ -189,6 +204,30 @@ def test_imap_uid_marker_migration_keeps_data(tmp_path: Path) -> None:
 
     assert "imapprocesseduid" not in inspect(engine).get_table_names()
     _assert_data(engine)
+
+
+def test_multiple_mailboxes_migration_keeps_data(tmp_path: Path) -> None:
+    """M15: 0004 adds the mailbox column and the cut-off state and can be rolled back."""
+    engine = _engine(tmp_path)
+    migrate(engine, "0003")
+    _add_data(engine)
+
+    migrate(engine, "0004")
+
+    _assert_data(engine)
+    assert _audit_is_protected(engine)
+    with Session(engine) as session:
+        assert {i.mailbox for i in session.exec(select(InboxItem)).all()} == {None}
+        session.add(ImapMailboxState(mailbox="m", name="info", since=datetime(2026, 12, 1).date()))
+        session.commit()
+        assert session.exec(select(ImapMailboxState)).one().name == "info"
+
+    command.downgrade(alembic_config(engine), "0003")
+
+    assert "imapmailboxstate" not in inspect(engine).get_table_names()
+    assert "mailbox" not in {c["name"] for c in inspect(engine).get_columns("inboxitem")}
+    _assert_data(engine)
+    assert _audit_is_protected(engine)
 
 
 # --- schema check at start-up and in the CLI ---

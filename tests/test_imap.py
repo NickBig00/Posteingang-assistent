@@ -1,5 +1,6 @@
 import imaplib
 from collections.abc import Iterator
+from datetime import date
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -16,15 +17,17 @@ from app.inbox.ingest.imap import (
     ImapNotConfiguredError,
     connect,
     fetch_new_mail,
-    imap_config_from_env,
+    imap_configs_from_env,
     mailbox_key,
 )
 from app.inbox.ingest.service import MAX_UPLOAD_BYTES
 from app.inbox.models import ImapProcessedUid, InboxItem, ItemSource
-from app.inbox.web import get_imap_config
+from app.inbox.web import MailboxSetup, get_mailbox_setup
 from app.main import app
 
 CONFIG = ImapConfig(host="imap.example.com", user="test@example.com", password="nicht-echt")
+TODAY = date(2026, 12, 18)
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
 
 def _mail(subject: str, body: str = "Hallo Studio") -> bytes:
@@ -48,8 +51,12 @@ class FakeImap:
         *,
         fail_login: bool = False,
         uidvalidity: int | None = 1001,
+        arrived: dict[str, date] | None = None,
     ) -> None:
         self.messages = messages
+        # Internal (arrival) date per UID; default: newer than any cut-off date.
+        self.arrived = arrived or {}
+        self.searched_since: list[date] = []
         self.seen: set[str] = set()
         self.fail_login = fail_login
         self.uidvalidity = uidvalidity
@@ -79,8 +86,13 @@ class FakeImap:
     def uid(self, command: str, *args: str | None) -> tuple[str, list]:
         self.commands.append(command)
         if command == "SEARCH":
-            assert args == (None, "ALL")
-            return "OK", [" ".join(self.messages).encode()]
+            charset, key, raw_date = args
+            assert (charset, key) == (None, "SINCE")
+            day, month, year = str(raw_date).split("-")
+            since = date(int(year), _MONTHS.index(month) + 1, int(day))
+            self.searched_since.append(since)
+            uids = [u for u in self.messages if self.arrived.get(u, date.max) >= since]
+            return "OK", [" ".join(uids).encode()]
         if command == "FETCH":
             uid, spec = args
             assert spec == "(BODY.PEEK[])"  # never marks as read implicitly
@@ -94,7 +106,7 @@ class FakeImap:
 
 
 def _fetch(session: Session, server: FakeImap, raw_dir: Path, config: ImapConfig = CONFIG):  # noqa: ANN202
-    return fetch_new_mail(session, config, raw_dir, connector=lambda _config: server)
+    return fetch_new_mail(session, config, raw_dir, connector=lambda _config: server, today=TODAY)
 
 
 def test_new_mails_appear_in_inbox(session: Session, raw_dir: Path) -> None:
@@ -105,7 +117,7 @@ def test_new_mails_appear_in_inbox(session: Session, raw_dir: Path) -> None:
     items = session.exec(select(InboxItem)).all()
     assert summary.imported == 2
     assert {i.source for i in items} == {ItemSource.IMAP}
-    assert {i.filename for i in items} == {"imap-1.eml", "imap-2.eml"}
+    assert {i.filename for i in items} == {"imap-info-1.eml", "imap-info-2.eml"}
     assert all(i.text and "Hallo Studio" in i.text for i in items)
     assert server.logged_in_with == ("test@example.com", "nicht-echt")
     assert server.logged_out
@@ -311,14 +323,17 @@ def test_connect_sets_socket_timeout(
 
 
 def _clear_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    for key in ("IMAP_HOST", "IMAP_USER", "IMAP_PASSWORD", "IMAP_PORT", "IMAP_FOLDER", "IMAP_SSL"):
-        monkeypatch.delenv(key, raising=False)
+    import os
+
+    for key in list(os.environ):
+        if key.startswith("IMAP_"):
+            monkeypatch.delenv(key, raising=False)
 
 
 def test_config_absent(monkeypatch: pytest.MonkeyPatch) -> None:
     _clear_env(monkeypatch)
 
-    assert imap_config_from_env() is None
+    assert imap_configs_from_env() == []
 
 
 def test_config_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -329,10 +344,11 @@ def test_config_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("IMAP_PORT", "143")
     monkeypatch.setenv("IMAP_SSL", "false")
 
-    config = imap_config_from_env()
+    [config] = imap_configs_from_env()
 
-    assert config is not None
     assert (config.port, config.use_ssl, config.folder) == (143, False, "INBOX")
+    assert config.name == "info"  # single mailbox of M11
+    assert (config.since, config.since_days) == (None, 30)
     assert "geheim" not in repr(config)
     assert "demo@example.com" not in repr(config)
 
@@ -342,7 +358,7 @@ def test_incomplete_config(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("IMAP_HOST", "imap.example.com")
 
     with pytest.raises(ImapNotConfiguredError):
-        imap_config_from_env()
+        imap_configs_from_env()
 
 
 # --- web and CLI ---
@@ -352,7 +368,7 @@ def test_incomplete_config(monkeypatch: pytest.MonkeyPatch) -> None:
 def imap_server(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeImap]:
     server = FakeImap({"1": _mail("Kündigung M-10001")})
     monkeypatch.setattr("app.inbox.ingest.imap.connect", lambda _config: server)
-    app.dependency_overrides[get_imap_config] = lambda: CONFIG
+    app.dependency_overrides[get_mailbox_setup] = lambda: MailboxSetup(configs=(CONFIG,))
     yield server
 
 
@@ -363,14 +379,14 @@ def test_fetch_button_and_endpoint(
 
     response = client.post("/mail/fetch")
 
-    assert "1 neue E-Mails abgerufen." in response.text
-    assert "imap-1.eml" in response.text
+    assert "Info: 1 neue E-Mails" in response.text
+    assert "imap-info-1.eml" in response.text
     with Session(engine) as session:
         assert session.exec(select(InboxItem)).one().source == ItemSource.IMAP
 
 
 def test_fetch_without_configuration(client: TestClient) -> None:
-    app.dependency_overrides[get_imap_config] = lambda: None
+    app.dependency_overrides[get_mailbox_setup] = lambda: MailboxSetup()
 
     assert "Postfach abrufen" not in client.get("/inbox").text
     assert "Kein IMAP-Postfach konfiguriert" in client.post("/mail/fetch").text
@@ -393,7 +409,9 @@ def test_cli_fetch_mail(
 
     assert cli.main(["fetch-mail"]) == 0
 
-    assert "2 neue E-Mails abgerufen" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "2 neue E-Mails abgerufen" in out
+    assert "- Info: 2 neue E-Mails" in out
 
 
 def test_cli_fetch_mail_not_configured(

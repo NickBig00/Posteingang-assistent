@@ -45,8 +45,12 @@ def ingest_file(
     content: bytes,
     source: ItemSource,
     raw_dir: Path,
+    mailbox: str | None = None,
 ) -> IngestResult:
-    """Store `content`, extract its text and create an inbox item (skips duplicates)."""
+    """Store `content`, extract its text and create an inbox item (skips duplicates).
+
+    `mailbox` is the configured name of the IMAP mailbox the content came from (M15).
+    """
     safe_name = PurePath(filename).name
     suffix = file_suffix(safe_name)
     if len(content) > MAX_UPLOAD_BYTES:
@@ -68,6 +72,7 @@ def ingest_file(
         filename=safe_name,
         content_hash=content_hash,
         text=document.text or None,
+        mailbox=mailbox,
     )
     session.add(item)
     session.commit()
