@@ -20,6 +20,7 @@ from app.core.llm.fake import FakeProvider
 from app.core.llm.prompts import NO_TEXT_MARKER
 from app.core.models import AuditEntry
 from app.core.profiles import PROFILES_DIR
+from app.inbox.health_filter import RULE_ACTOR_MODEL
 from app.inbox.ingest.service import ingest_file
 from app.inbox.llm.client import LLMClient
 from app.inbox.models import Classification, InboxItem, ItemSource, ItemStatus
@@ -56,7 +57,12 @@ def _item(
 
 
 def _audit(session: Session, item_id: int) -> list[AuditEntry]:
-    statement = select(AuditEntry).where(AuditEntry.item_id == item_id).order_by(AuditEntry.id)  # type: ignore[arg-type]
+    """AI and human entries; the rule-based health pre-filter is tested separately."""
+    statement = (
+        select(AuditEntry)
+        .where(AuditEntry.item_id == item_id, AuditEntry.model != RULE_ACTOR_MODEL)
+        .order_by(AuditEntry.id)  # type: ignore[arg-type]
+    )
     return list(session.exec(statement).all())
 
 

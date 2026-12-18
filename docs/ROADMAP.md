@@ -187,7 +187,7 @@ Abruf (Standard: letzte 30 Tage, `IMAP_SINCE`). Annahmen: `docs/ENTSCHEIDUNGEN.m
 
 **Akzeptanz:** Tests mit Stub; Anleitung zur Einrichtung in `docs/DEPLOYMENT.md`.
 
-## [ ] M17 – Vorfilter Gesundheitsdaten vor jedem KI-Aufruf
+## [x] M17 – Vorfilter Gesundheitsdaten vor jedem KI-Aufruf
 
 - Deterministische Prüfung vor jedem KI-Aufruf; Mails mit Gesundheitsbezug gehen nicht an die
   KI, sondern in die manuelle Bearbeitung

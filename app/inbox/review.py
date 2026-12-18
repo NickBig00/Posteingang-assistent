@@ -13,6 +13,7 @@ from app.core.approval import ReviewDecision
 from app.core.audit import write_human_audit_entry
 from app.core.models import AuditEntry
 from app.inbox.corrections import detach_corrections
+from app.inbox.health_filter import is_health_hold, item_is_health_hold
 from app.inbox.llm.client import LLMClient
 from app.inbox.models import (
     AdditionalRequest,
@@ -58,6 +59,11 @@ class ItemDetails:
     additional_requests: list[AdditionalRequest] = field(default_factory=list)
     # True if the item text was produced by AI text recognition (OCR) – a KI result.
     text_from_ocr: bool = False
+
+    @property
+    def health_hold(self) -> bool:
+        """Stopped by the health pre-filter: no AI result, only the move suggestion."""
+        return is_health_hold(self.suggestion)
 
     @property
     def traffic_light(self) -> str | None:
@@ -126,6 +132,9 @@ def review_item(
     if item.id is None or item.status not in REVIEWABLE:
         raise ReviewNotAllowedError(f"Eingang im Status '{item.status}' kann nicht geprüft werden")
     text = edited_text.strip() if edited_text and edited_text.strip() else None
+    if item_is_health_hold(session, item.id):
+        # The decision is about moving the mail; there is no reply to release.
+        text = None
     review = Review(item_id=item.id, decision=decision, edited_text=text, reviewer=reviewer)
     session.add(review)
     session.commit()

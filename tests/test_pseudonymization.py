@@ -284,7 +284,8 @@ def test_pipeline_sends_pseudonymized_data_and_audits_counts(
     assert "classify" in tasks and "extract" in tasks
     for _, system, user in fake.calls:
         assert "Erika" not in user and "Beispiel" not in user and "Erika" not in system
-    entries = session.exec(select(AuditEntry)).all()
+    # LLM steps only; the health pre-filter (M17) writes its own entry without content.
+    entries = [e for e in session.exec(select(AuditEntry)).all() if e.step != "health_filter"]
     assert entries
     assert all(e.model_params.get("pseudonymized", {}).get("NAME") == 1 for e in entries)
     suggestion = session.exec(select(Suggestion)).first()
