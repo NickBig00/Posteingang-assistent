@@ -17,6 +17,7 @@ from app.core.llm.factory import get_provider
 from app.core.llm.openai_provider import OpenAIConfigError, OpenAIProvider
 from app.core.models import AuditEntry
 from app.core.profiles import PROFILES_DIR
+from app.inbox.health_filter import RULE_ACTOR_MODEL
 from app.inbox.llm.client import LLMClient
 from app.inbox.models import InboxItem, ItemSource, ItemStatus
 from app.inbox.pipeline import process_item
@@ -206,7 +207,11 @@ def test_pipeline_with_openai_validates_retries_and_audits(
 
     # No member data seeded → no reply template → no draft call; item processed.
     assert result.status == ItemStatus.PROCESSED
-    entries = session.exec(select(AuditEntry).order_by(AuditEntry.id)).all()  # type: ignore[arg-type]
+    entries = session.exec(
+        select(AuditEntry)
+        .where(AuditEntry.model != RULE_ACTOR_MODEL)  # AI steps only, not the health pre-filter
+        .order_by(AuditEntry.id)  # type: ignore[arg-type]
+    ).all()
     assert [(e.step, e.model_params["attempt"]) for e in entries] == [
         ("classify", 1),
         ("classify", 2),
