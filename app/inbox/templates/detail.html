@@ -32,6 +32,41 @@
   </section>
 
   <div class="space-y-4">
+    {% if d.health_hold %}
+    <section class="card" aria-labelledby="health-title" id="health-hold">
+      <div class="card-header"><h2 class="card-title" id="health-title">Gesundheitsbezug erkannt</h2>{{ ui.badge("feste Regeln, keine KI", "neutral") }}</div>
+      <div class="card-body space-y-3 text-sm">
+        {% call ui.alert("", "warning", "note") %}Diese Mail enthält vermutlich Gesundheitsdaten. Sie wurde deshalb <strong>nicht an die KI gegeben</strong>: kein Typ, keine Felder, kein Entwurf. Bitte selbst bearbeiten.{% endcall %}
+        <p>Vorschlag: <strong>Ins Physio-Postfach verschieben</strong></p>
+        <p class="text-xs text-ink-subtle">Das Tool ändert das Original-Postfach nicht. Bitte verschieben oder leiten Sie die Mail selbst im Mailprogramm weiter und bestätigen Sie es hier.</p>
+        {% if item.status.value in ("processed", "needs_manual_review") %}
+        <form method="post" action="/items/{{ item.id }}/review" class="flex flex-wrap gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button name="decision" value="approved" class="btn btn-success">{{ ui.icon("check") }}Verschieben freigeben</button>
+          <button name="decision" value="rejected" class="btn btn-danger">Kein Physio-Fall – Vorschlag verwerfen</button>
+        </form>
+        {% elif item.status.value == "approved" %}
+        <p>Verschieben freigegeben.</p>
+        <form method="post" action="/items/{{ item.id }}/execute"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-primary">Als verschoben markieren</button>
+        </form>
+        {% elif item.status.value == "done" %}
+        <p>Als ins Physio-Postfach verschoben markiert.</p>
+        {% elif item.status.value == "rejected" %}
+        <p class="text-ink-muted">Vorschlag verworfen.</p>
+        <form method="post" action="/items/{{ item.id }}/reopen" class="flex flex-wrap items-center gap-2"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn btn-secondary">Wieder öffnen</button>
+          <span class="text-xs text-ink-subtle">Zur erneuten Prüfung; wird protokolliert.</span>
+        </form>
+        {% endif %}
+        {% if d.reviews %}
+        <h3 class="pt-2 text-sm font-semibold">Entscheidungen</h3>
+        <ul class="space-y-0.5 text-xs text-ink-muted">
+          {% for r in d.reviews %}<li>{{ r.reviewed_at.strftime("%d.%m.%Y %H:%M") }} – {{ decision_labels[r.decision] }} durch {{ r.reviewer }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </section>
+    {% else %}
     <section class="card" aria-labelledby="type-title">
       <div class="card-header"><h2 class="card-title" id="type-title">Typ</h2>{{ ui.ai_badge() }}</div>
       <div class="card-body">
@@ -135,6 +170,7 @@
         {% endif %}
       </div>
     </section>
+    {% endif %}
   </div>
 </div>
 

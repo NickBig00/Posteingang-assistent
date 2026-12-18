@@ -57,7 +57,8 @@ private):
 **Schutz vor Gesundheitsdaten in den angebundenen Postfächern:**
 
 - Vorfilter vor jedem KI-Aufruf: Mails mit Gesundheitsbezug gehen nicht an die KI, sondern in die
-  manuelle Bearbeitung, mit Vorschlag „ins Physio-Postfach verschieben“. **Offen:** M17.
+  manuelle Bearbeitung, mit Vorschlag „ins Physio-Postfach verschieben“. **Umgesetzt:** M17
+  (Abschnitt 8.7).
 - Pseudonymisierung als zweite Sicherung (Muster per Regeln, Namen per lokalem Modell plus
   Abgleich mit Mitgliederliste), mit eigener Evaluation. **Offen:** M18.
 - Prüfen, ob im Rechnungspostfach Post von Krankenkassen oder Abrechnungsstellen landet.
@@ -294,6 +295,31 @@ entschieden.
    | Ein Postfach nicht erreichbar | die anderen werden trotzdem abgerufen, die Meldung nennt das Postfach | ein Ausfall blockiert nicht den ganzen Posteingang |
    | Gleiche Mail in zwei Postfächern | der Inhalts-Hash verhindert eine Dublette; der Eingang behält das Postfach des ersten Abrufs | wie bisher (8.4) |
 
+7. **Gesundheits-Vorfilter vor jedem KI-Aufruf (M17, 18.12.2026).** Bevor ein Eingang an die
+   KI geht, prüft deterministischer Code Text (mit Betreff) und Dateinamen auf Gesundheitsbezug
+   (`app/inbox/health_filter.py`, Version `health_filter_v1`). Bei einem Treffer gibt es keinen
+   KI-Aufruf: kein Typ, keine Felder, kein Entwurf. Der Eingang geht in die manuelle Prüfung mit
+   dem Vorschlag „Ins Physio-Postfach verschieben“, den ein Mensch freigeben oder verwerfen muss.
+   Jede Prüfung erzeugt einen Audit-Eintrag ohne Inhalt. Keine Migration nötig. Der Abschnitt
+   ist eine Annahme und wartet auf die Bestätigung des Product Owners (Datenschutz, PR zu M17).
+
+   **Annahmen (konservativ, offen zur Bestätigung):**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | Prüfverfahren | Liste von Wortstämmen (Krankheit, Arzt, Attest, Therapie, Physio, Verletzung, Schwangerschaft, Behinderung, chronische und psychische Erkrankungen, Infekte, einige englische Begriffe) | deterministisch und nachvollziehbar; kein KI-Aufruf, um zu entscheiden, ob die KI die Mail sehen darf |
+   | Abwägung | auf Erkennungsrate ausgelegt; Fehlalarme werden in Kauf genommen (z. B. „Gesundheitskurs“ im Newsletter, „Rezept der Woche“, Signatur mit „Physiotherapie“) | ein Fehlalarm kostet Handarbeit, ein Durchrutscher schickt Gesundheitsdaten an die KI |
+   | „Krankenkasse“ | gilt als Treffer | Schreiben von Krankenkassen können Gesundheitsdaten enthalten (offene Frage an den Kunden, Abschnitt 9) |
+   | E-Mail-Adressen und Links | werden vor der Prüfung entfernt | die Domain des Kunden oder eines Absenders kann „physio“ enthalten (wie in 8.5) |
+   | Audit-Eintrag | Schritt `health_filter`, Modell `regel`, nur Filter-Version und Ergebnis (`treffer`/`kein_treffer`); der Eingabe-Hash wird aus Schritt und Eingangs-Nummer gebildet, nicht aus dem Text | „ohne Inhalt“ laut ROADMAP; schon der gefundene Begriff (z. B. „schwanger“) wäre ein Gesundheitsdatum |
+   | Gefundene Begriffe | werden nirgends gespeichert oder geloggt, auch nicht in der Oberfläche | wie oben; die Bearbeiterin liest das Original |
+   | Vorschlag „verschieben“ | wird als Vorschlag ohne KI-Kennzeichnung gespeichert (Regel, keine KI); Freigabe und „Als verschoben markieren“ setzen nur den Status, das Verschieben selbst macht der Mensch im Mailprogramm | der Abruf ändert das Original-Postfach nie (7.2, 8.4), und das Physio-Postfach ist nicht angebunden (8.5) |
+   | Eingang ohne Text | eine Mail aus dem Postfach ohne Text geht nicht an die Texterkennung, sondern in die manuelle Prüfung | ohne Text kann der Vorfilter nicht prüfen |
+   | Hochgeladene Scans (Bild, PDF ohne Text) | Dateiname wird vor der Texterkennung geprüft, der erkannte Text vor Klassifizierung und Entwurf; das Bild selbst geht an die Texterkennung | ein Mensch hat die Datei bewusst hochgeladen; Mails aus dem Postfach betrifft das nicht, Bild-Anhänge werden dort nicht erkannt |
+   | Neu verarbeiten | prüft erneut zuerst mit dem Vorfilter; ein Treffer bleibt ein Treffer, eine Freigabe an die KI „trotzdem“ gibt es nicht | ein Mensch soll Gesundheitsdaten nicht per Knopf an die KI geben können |
+   | Aufbewahrung | Eingänge mit Treffer folgen der normalen Aufbewahrungsfrist; sofortiges Löschen nach „verschoben“ ist nicht umgesetzt | Löschen ist nicht umkehrbar; offene Frage an den Product Owner |
+   | Testsatz | `samples/health_filter/cases.json`: 35 Fälle mit Gesundheitsbezug, 27 ohne (davon 3 bewusst in Kauf genommene Fehlalarme) | Akzeptanz M17; Ergebnis v1: 35/35 erkannt, 0 unerwartete Fehlalarme |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
@@ -303,6 +329,9 @@ entschieden.
 - Mehrere Postfächer (8.5): Bei der Einrichtung bestätigen, dass jeder Login ein
   Rollen-Postfach ist (keine persönliche Adresse).
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
+- Gesundheits-Vorfilter (8.7): Eingänge mit Treffer nach „Als verschoben markieren“ sofort
+  löschen statt nach der Aufbewahrungsfrist? Liste der Begriffe mit der Büro-Mitarbeiterin
+  gegen echte Fehlalarme prüfen (z. B. Signatur mit „Physio“ im Namen des Studios).
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?
 - Bildmodell und Kostenrahmen für Bilder je Monat: Vorschlag in Abschnitt 8.1

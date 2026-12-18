@@ -7,18 +7,22 @@
 <ol class="relative space-y-3 border-l-2 border-line pl-6">
   {% for e in entries %}
   {% set human = e.model == "mensch" %}
+  {% set rule = e.model == "regel" %}
   <li class="relative">
-    <span class="absolute -left-[1.95rem] top-4 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-surface-muted {{ 'bg-red-600' if e.error else ('bg-slate-500' if human else 'bg-violet-500') }}" aria-hidden="true"></span>
+    <span class="absolute -left-[1.95rem] top-4 flex h-4 w-4 items-center justify-center rounded-full ring-4 ring-surface-muted {{ 'bg-red-600' if e.error else ('bg-slate-500' if human or rule else 'bg-violet-500') }}" aria-hidden="true"></span>
     <article class="card p-4 text-sm {{ 'border-red-200' if e.error else '' }}">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <strong class="text-ink">{{ e.step }}</strong>
-        {% if human %}{{ ui.badge("Mensch", "neutral") }}{% else %}{{ ui.ai_badge("KI-Schritt") }}{% endif %}
+        {% if human %}{{ ui.badge("Mensch", "neutral") }}{% elif rule %}{{ ui.badge("Regel, keine KI", "neutral") }}{% else %}{{ ui.ai_badge("KI-Schritt") }}{% endif %}
         <span class="tabular-nums text-ink-subtle">{{ e.created_at.strftime("%d.%m.%Y %H:%M:%S") }}</span>
       </div>
       <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-ink-muted">
         {% if human %}
         <span>durch Mensch: {{ e.model_params.get("actor", "–") }}</span>
         <span>Status: {{ e.model_params.get("from_status", "–") }} → {{ e.model_params.get("to_status", "–") }}</span>
+        {% elif rule %}
+        <span>Prüfung: {{ e.model_params.get("filter_version", "–") }}</span>
+        <span>Ergebnis: {{ "Treffer" if e.model_params.get("result") == "treffer" else "kein Treffer" }}</span>
         {% else %}
         <span>Modell: {{ e.model }}{% if e.model_params.get("fallback_used") %} (Fallback; angefragt: {{ e.model_params.get("requested_model") }}){% endif %}</span>
         <span>Prompt: {{ e.prompt_version or "–" }}</span>
