@@ -2,7 +2,7 @@
 {% import "_ui.html" as ui with context %}
 {% block title %}Audit Eingang {{ item.id }} – {{ app_title }}{% endblock %}
 {% block content %}
-{% call ui.page_header("Audit-Verlauf für Eingang " ~ item.id, "Alle KI-Verarbeitungsschritte und Eingriffe von Menschen (neu verarbeiten, wieder öffnen) in zeitlicher Reihenfolge. Einträge sind unveränderlich; gespeichert wird nur ein Hash der Eingabe.", "/items/" ~ item.id, "Eingang " ~ item.id) %}{% endcall %}
+{% call ui.page_header("Audit-Verlauf für Eingang " ~ item.id, "Alle KI-Verarbeitungsschritte und Eingriffe von Menschen (neu verarbeiten, wieder öffnen, Einstufung korrigieren) in zeitlicher Reihenfolge. Einträge sind unveränderlich; gespeichert wird nur ein Hash der Eingabe.", "/items/" ~ item.id, "Eingang " ~ item.id) %}{% endcall %}
 {% if entries %}
 <ol class="relative space-y-3 border-l-2 border-line pl-6">
   {% for e in entries %}
@@ -18,7 +18,11 @@
       <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-ink-muted">
         {% if human %}
         <span>durch Mensch: {{ e.model_params.get("actor", "–") }}</span>
+        {% if e.model_params.get("field") %}
+        <span data-correction="{{ e.model_params.get('field') }}">Korrektur {{ e.model_params.get("field") }}: {{ e.model_params.get("from") or "–" }} → {{ e.model_params.get("to") or "–" }}</span>
+        {% else %}
         <span>Status: {{ e.model_params.get("from_status", "–") }} → {{ e.model_params.get("to_status", "–") }}</span>
+        {% endif %}
         {% else %}
         <span>Modell: {{ e.model }}{% if e.model_params.get("fallback_used") %} (Fallback; angefragt: {{ e.model_params.get("requested_model") }}){% endif %}</span>
         <span>Prompt: {{ e.prompt_version or "–" }}</span>

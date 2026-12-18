@@ -222,13 +222,23 @@ Relevanz und Kategorie, eigene Ansicht für Werbung und Newsletter. Testsatz
 `samples/relevance/cases.json`, Evaluation um Kategorie und Relevanz erweitert. Annahmen:
 `docs/ENTSCHEIDUNGEN.md` 8.9.
 
-## [ ] M20 – Tagesübersicht, Zuständigkeit und Korrekturen
+## [x] M20 – Tagesübersicht, Zuständigkeit und Korrekturen
 
 - Tagesübersicht am Morgen über alle angebundenen Postfächer
 - Vorschlag der Zuständigkeit (Inhaber oder Büro)
 - Korrekturen der Einstufung speichern und für Verbesserungen auswerten
 
 **Akzeptanz:** Zahlen stimmen mit der Liste überein (Tests); Korrekturen im Audit.
+
+Umgesetzt (Dezember 2026): Seite `/inbox/tagesuebersicht` mit den offenen Eingängen je
+Relevanz, je Postfach und je Zuständigkeit; jede Zahl verlinkt auf die Liste mit genau diesen
+Filtern und wird mit denselben Funktionen berechnet (`app/inbox/triage.py`, Test über alle
+Links). Zuständigkeit als Vorschlag per Code aus dem Profil (`responsible` je Kategorie oder
+Unterkategorie, `default_responsible`; Mahnungen immer Inhaber), Filter `?zustaendig=`.
+Korrekturen von Kategorie, Unterkategorie, Ton und Zuständigkeit in der Detailansicht, getrennt
+vom KI-Ergebnis gespeichert (Tabelle `classificationcorrection`, Migration `0006`), je Feld ein
+Audit-Eintrag; Auswertung unter `/inbox/korrekturen` und mit `python -m app.cli corrections`.
+Annahmen: `docs/ENTSCHEIDUNGEN.md` 8.10.
 
 ## [ ] M21 – Rechnungsprüfung auf extrahierten Feldern
 

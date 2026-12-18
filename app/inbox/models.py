@@ -169,3 +169,39 @@ class ImapMailboxState(SQLModel, table=True):
     name: str
     since: date
     first_fetch_at: datetime = Field(default_factory=utcnow, sa_column=timestamp_column())
+
+
+class CorrectionField(StrEnum):
+    """Parts of the categorisation a person can correct (ROADMAP M20)."""
+
+    CATEGORY = "category"
+    SUBCATEGORY = "subcategory"
+    TONE = "tone"
+    RESPONSIBLE = "responsible"
+
+
+class ClassificationCorrection(SQLModel, table=True):
+    """A person's correction of one part of the categorisation (ROADMAP M20).
+
+    Kept separately from the AI result: the classification keeps the AI suggestion, and the
+    current (not superseded) correction for the same classification and field applies.
+    Holds only profile keys (no text, no personal data), so the evaluation of corrections
+    survives reprocessing and the deletion of the item: `item_id` and `classification_id`
+    are then set to None (SQLite may reuse ids). Who corrected is recorded in the audit
+    trail, not here.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+    # No foreign keys: corrections outlive reprocessing (new classification) and deletion.
+    item_id: int | None = Field(default=None, index=True)
+    classification_id: int | None = Field(default=None, index=True)
+    field: CorrectionField
+    # Original suggestion (AI value or computed responsibility), kept across corrections.
+    suggested_value: str | None = None
+    corrected_value: str | None = None
+    # True once a later correction of the same field replaces this one.
+    superseded: bool = False
+    # AI category at the time of the correction, for the evaluation per category.
+    suggested_category: str | None = None
+    profile_key: str
+    created_at: datetime = Field(default_factory=utcnow, sa_column=timestamp_column())

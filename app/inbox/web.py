@@ -18,6 +18,17 @@ from app.core.profiles import active_profile_key
 from app.core.retention import retention_days
 from app.core.storage import get_storage_dir
 from app.core.web import NavEntry, module_templates, require_demo_features
+from app.inbox.corrections import (
+    FIELD_LABELS,
+    HINT_THRESHOLD,
+    TONE_LABELS,
+    CorrectionError,
+    correct_categorisation,
+    correction_report,
+    latest_corrections,
+    value_label,
+)
+from app.inbox.daily import daily_overview
 from app.inbox.ingest.imap import (
     ALLOWED_MAILBOX_NAMES,
     ImapConfig,
@@ -35,27 +46,23 @@ from app.inbox.ingest.service import (
     samples_dir_for,
 )
 from app.inbox.llm.client import LLMClient
+from app.inbox.llm.schemas import TONES
 from app.inbox.models import (
     STATUS_LABELS,
     STATUS_TONES,
-    Classification,
     InboxItem,
     ItemSource,
     ItemStatus,
-    RuleResult,
 )
 from app.inbox.pipeline import process_new_items
-from app.inbox.profiles import CategorySpec, Profile, load_active_profile
+from app.inbox.profiles import Profile, load_active_profile
 from app.inbox.relevance import (
     RELEVANCE_LABELS,
-    RELEVANCE_ORDER,
     RELEVANCE_TONES,
-    Assessment,
     Relevance,
-    assess_item,
-    in_advertising_view,
     local_today,
 )
+from app.inbox.responsibility import RESPONSIBLE_LABELS, Responsible, parse_responsible
 from app.inbox.retention import delete_item
 from app.inbox.review import (
     ItemDetails,
@@ -67,9 +74,9 @@ from app.inbox.review import (
     reopen_item,
     reprocess_item,
     review_item,
-    traffic_light,
 )
 from app.inbox.rules import validate_profile_rules
+from app.inbox.triage import NO_MAILBOX, InboxRow, inbox_row, list_rows, select_view
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 
@@ -83,9 +90,18 @@ templates = module_templates(TEMPLATES_DIR, NAV_ENTRY.module)
 templates.env.globals["status_labels"] = STATUS_LABELS
 templates.env.globals["status_tones"] = STATUS_TONES
 templates.env.globals["decision_labels"] = DECISION_LABELS
-templates.env.globals["mailbox_label"] = mailbox_label
+
+
+def display_mailbox(name: str) -> str:
+    """Mailbox name for the UI; the filter value for items without a mailbox gets a label."""
+    return "Ohne Postfach (hochgeladen)" if name == NO_MAILBOX else mailbox_label(name)
+
+
+templates.env.globals["mailbox_label"] = display_mailbox
 templates.env.globals["relevance_labels"] = RELEVANCE_LABELS
 templates.env.globals["relevance_tones"] = RELEVANCE_TONES
+templates.env.globals["responsible_labels"] = RESPONSIBLE_LABELS
+templates.env.globals["no_mailbox"] = NO_MAILBOX
 
 
 def get_samples_dir() -> Path:
@@ -143,9 +159,15 @@ def parse_status_filter(raw: str | None) -> list[ItemStatus]:
 
 
 def parse_mailbox_filter(raw: str | None) -> str | None:
-    """`?mailbox=info` → "info"; anything that is not an approved mailbox name is ignored."""
+    """`?mailbox=info` → "info"; `?mailbox=ohne` → items without a mailbox (uploads);
+    anything else is ignored."""
     value = (raw or "").strip().lower()
-    return value if value in ALLOWED_MAILBOX_NAMES else None
+    return value if value in ALLOWED_MAILBOX_NAMES or value == NO_MAILBOX else None
+
+
+def parse_responsible_filter(raw: str | None) -> Responsible | None:
+    """`?zustaendig=inhaber` → Responsible.OWNER; unknown values are ignored."""
+    return parse_responsible(raw)
 
 
 def parse_relevance_filter(raw: str | None) -> Relevance | None:
@@ -161,100 +183,6 @@ def parse_category_filter(raw: str | None, profile: Profile) -> str | None:
 
 
 ADVERTISING_VIEW = "werbung"
-
-
-@dataclass(frozen=True)
-class InboxRow:
-    """One line of the inbox list with its category (AI) and relevance (computed)."""
-
-    item: InboxItem
-    classification: Classification | None
-    light: str | None
-    category: CategorySpec | None
-    subcategory_label: str | None
-    assessment: Assessment | None
-    advertising: bool
-
-
-def inbox_row(
-    item: InboxItem,
-    classification: Classification | None,
-    light: str | None,
-    profile: Profile,
-    today: date,
-) -> InboxRow:
-    category, assessment = assess_item(item, classification, profile, today)
-    sub_label = None
-    if category is not None and classification and classification.subcategory:
-        sub_label = next(
-            (s.label for s in category.subcategories if s.key == classification.subcategory),
-            None,
-        )
-    return InboxRow(
-        item=item,
-        classification=classification,
-        light=light,
-        category=category,
-        subcategory_label=sub_label,
-        assessment=assessment,
-        advertising=in_advertising_view(category, assessment),
-    )
-
-
-def _inbox_items(
-    session: Session,
-    profile: Profile,
-    today: date,
-    statuses: list[ItemStatus] | None = None,
-    mailbox: str | None = None,
-) -> list[InboxRow]:
-    statement = (
-        select(InboxItem, Classification)
-        .join(Classification, isouter=True)
-        .order_by(InboxItem.id.desc())  # type: ignore[union-attr]
-    )
-    if statuses:
-        statement = statement.where(col(InboxItem.status).in_(statuses))
-    if mailbox:
-        statement = statement.where(InboxItem.mailbox == mailbox)
-    rules: dict[int, list[RuleResult]] = {}
-    for result in session.exec(select(RuleResult)).all():
-        rules.setdefault(result.item_id, []).append(result)
-    return [
-        inbox_row(item, classification, traffic_light(rules.get(item.id or 0, [])), profile, today)
-        for item, classification in session.exec(statement).all()
-    ]
-
-
-@dataclass(frozen=True)
-class ListView:
-    """Rows of the selected view plus the counts for the view and relevance switches."""
-
-    rows: list[InboxRow]
-    advertising_count: int
-    relevance_counts: dict[Relevance, int]
-
-
-def select_view(
-    rows: list[InboxRow],
-    advertising_view: bool,
-    relevance: Relevance | None,
-    category: str | None,
-) -> ListView:
-    """Split off advertising (own view, nothing is deleted or moved) and apply filters."""
-    advertising_count = sum(row.advertising for row in rows)
-    in_view = [row for row in rows if row.advertising == advertising_view]
-    if category:
-        in_view = [row for row in in_view if row.category and row.category.key == category]
-    counts = dict.fromkeys(RELEVANCE_ORDER, 0)
-    for row in in_view:
-        if row.assessment is not None:
-            counts[row.assessment.relevance] += 1
-    if relevance is not None:
-        in_view = [
-            row for row in in_view if row.assessment and row.assessment.relevance == relevance
-        ]
-    return ListView(in_view, advertising_count, counts)
 
 
 def filter_url(params: dict[str, str], **changes: str) -> str:
@@ -276,7 +204,7 @@ def _mailbox_options(session: Session, mailboxes: MailboxSetup) -> list[str]:
 def _render_inbox(
     request: Request, session: Session, message: str | None = None, error: bool = False
 ) -> HTMLResponse:
-    rows = _inbox_items(session, get_profile(), get_today())
+    rows = list_rows(session, get_profile(), get_today())
     view = select_view(rows, advertising_view=False, relevance=None, category=None)
     return templates.TemplateResponse(
         request,
@@ -297,8 +225,10 @@ def index(
     relevanz: str | None = None,
     kategorie: str | None = None,
     ansicht: str | None = None,
+    zustaendig: str | None = None,
 ) -> HTMLResponse:
-    """Render the inbox list, filtered by status, mailbox, relevance and category.
+    """Render the inbox list, filtered by status, mailbox, relevance, category and
+    responsibility.
 
     Advertising and newsletters are shown in their own view (`?ansicht=werbung`).
     """
@@ -306,15 +236,19 @@ def index(
     mailbox_filter = parse_mailbox_filter(mailbox)
     relevance_filter = parse_relevance_filter(relevanz)
     category_filter = parse_category_filter(kategorie, profile)
+    responsible_filter = parse_responsible_filter(zustaendig)
     advertising_view = (ansicht or "").strip().lower() == ADVERTISING_VIEW
-    rows = _inbox_items(session, profile, today, statuses, mailbox_filter)
-    view = select_view(rows, advertising_view, relevance_filter, category_filter)
+    rows = list_rows(session, profile, today, statuses, mailbox_filter)
+    view = select_view(
+        rows, advertising_view, relevance_filter, category_filter, responsible_filter
+    )
     params = {
         "status": ",".join(s.value for s in statuses),
         "mailbox": mailbox_filter or "",
         "relevanz": relevance_filter.value if relevance_filter else "",
         "kategorie": category_filter or "",
         "ansicht": ADVERTISING_VIEW if advertising_view else "",
+        "zustaendig": responsible_filter.value if responsible_filter else "",
     }
     return templates.TemplateResponse(
         request,
@@ -325,6 +259,7 @@ def index(
             "advertising_view": advertising_view,
             "relevance_filter": relevance_filter,
             "category_filter": category_filter,
+            "responsible_filter": responsible_filter,
             "categories": [c for c in profile.categories if not c.advertising],
             "has_advertising": any(c.advertising for c in profile.categories),
             "filter_params": params,
@@ -393,19 +328,33 @@ def _details_or_404(session: Session, item_id: int) -> ItemDetails:
     return details
 
 
+def _detail_row(session: Session, details: ItemDetails, profile: Profile) -> InboxRow:
+    classification = details.classification
+    corrections = (
+        latest_corrections(session, [classification.id]).get(classification.id, {})
+        if classification and classification.id is not None
+        else {}
+    )
+    return inbox_row(
+        details.item, classification, details.traffic_light, profile, get_today(), corrections
+    )
+
+
 def _render_detail(
     request: Request, session: Session, item_id: int, error: str | None = None, status: int = 200
 ) -> HTMLResponse:
     details = _details_or_404(session, item_id)
-    row = inbox_row(
-        details.item, details.classification, details.traffic_light, get_profile(), get_today()
-    )
+    profile = get_profile()
+    row = _detail_row(session, details, profile)
     return templates.TemplateResponse(
         request,
         "detail.html",
         {
             "d": details,
             "row": row,
+            "categories": profile.categories,
+            "tones": [(tone, TONE_LABELS[tone]) for tone in TONES],
+            "responsibles": list(Responsible),
             "error": error,
             "final_text": final_text(session, details.item),
         },
@@ -550,3 +499,75 @@ def item_reopen(
     except ReviewNotAllowedError as error:
         return _render_detail(request, session, item_id, str(error), status=409)
     return RedirectResponse(f"/items/{item_id}", status_code=303)
+
+
+@router.post("/items/{item_id}/correct", response_model=None)
+def item_correct(
+    request: Request,
+    session: SessionDep,
+    user: UserDep,
+    profile: ProfileDep,
+    item_id: int,
+    einstufung: Annotated[str, Form()],
+    ton: Annotated[str, Form()],
+    zustaendig: Annotated[str, Form()],
+) -> HTMLResponse | RedirectResponse:
+    """Human correction of category, subcategory, tone and responsibility (M20).
+
+    `einstufung` is "category" or "category.subcategory". Stored next to the AI result and
+    recorded in the audit trail; no status changes, nothing is executed.
+    """
+    details = _details_or_404(session, item_id)
+    category, _, subcategory = einstufung.partition(".")
+    row = _detail_row(session, details, profile)
+    shown = row.responsibility.responsible.value if row.responsibility else ""
+    try:
+        correct_categorisation(
+            session,
+            details.item,
+            profile,
+            actor=user,
+            category=category,
+            subcategory=subcategory or None,
+            tone=ton,
+            responsible=zustaendig,
+            suggested_responsible=shown,
+        )
+    except CorrectionError as error:
+        return _render_detail(request, session, item_id, str(error), status=422)
+    return RedirectResponse(f"/items/{item_id}#relevance", status_code=303)
+
+
+@router.get("/inbox/tagesuebersicht", response_class=HTMLResponse)
+def daily(
+    request: Request,
+    session: SessionDep,
+    mailboxes: MailboxDep,
+    profile: ProfileDep,
+    today: TodayDep,
+) -> HTMLResponse:
+    """Daily overview over all mailboxes; every figure links to the matching list (M20)."""
+    rows = list_rows(session, profile, today)
+    overview = daily_overview(rows, today, _mailbox_options(session, mailboxes))
+    return templates.TemplateResponse(
+        request,
+        "daily.html",
+        {"o": overview, "responsible_label": lambda key: RESPONSIBLE_LABELS[Responsible(key)]},
+    )
+
+
+@router.get("/inbox/korrekturen", response_class=HTMLResponse)
+def corrections_report(request: Request, session: SessionDep, profile: ProfileDep) -> HTMLResponse:
+    """Evaluation of the corrections: which suggestions people changed and how often."""
+    report = correction_report(session, profile)
+    return templates.TemplateResponse(
+        request,
+        "corrections.html",
+        {
+            "report": report,
+            "field_labels": FIELD_LABELS,
+            "label": lambda name, value: value_label(profile, name, value),
+            "category_label": lambda key: spec.label if (spec := profile.category(key)) else key,
+            "hint_threshold": HINT_THRESHOLD,
+        },
+    )

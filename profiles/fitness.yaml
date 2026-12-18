@@ -11,6 +11,9 @@ fallback_type: sonstiges
 # festlegen. Die KI schlägt Kategorie, Unterkategorie und Ton vor; die harte Dringlichkeit
 # (Fristen, Mahnungen) bestimmt deterministischer Code (app/inbox/relevance.py).
 fallback_category: sonstiges
+# Zuständigkeit (ROADMAP M20): Vorschlag „inhaber“ oder „buero“ je Kategorie oder
+# Unterkategorie, sonst default_responsible. Mahnungen schlägt der Code immer dem Inhaber vor.
+default_responsible: buero
 categories:
   - key: mitglieder
     label: Mitglieder
@@ -21,14 +24,14 @@ categories:
       - {key: vertragspause, label: Vertragspause, keywords: [pause, ruhen, aussetzen]}
       - {key: probetraining, label: Probetraining und Interessenten, keywords: [probetraining, reinschnuppern, ausprobieren]}
       - {key: frage, label: Frage oder Anliegen, keywords: [frage, öffnungszeiten, kurse]}
-      - {key: lob_kritik, label: Lob und Kritik, keywords: [lob, danke, beschwerde, zufrieden]}
+      - {key: lob_kritik, label: Lob und Kritik, keywords: [lob, danke, beschwerde, zufrieden], responsible: inhaber}
   - key: finanzen
     label: Finanzen
     description: Rechnungen, Mahnungen, Zahlungen, Bank und Steuerberatung.
     keywords: [rechnung, betrag, zahlung, überweisung, iban]
     subcategories:
       - {key: eingangsrechnung, label: Eingangsrechnung, keywords: [rechnung, rechnungsnummer, xrechnung]}
-      - {key: mahnung, label: Mahnung und Zahlungserinnerung, keywords: [mahnung, zahlungserinnerung]}
+      - {key: mahnung, label: Mahnung und Zahlungserinnerung, keywords: [mahnung, zahlungserinnerung], responsible: inhaber}
       - {key: zahlung, label: Zahlung und Bank, keywords: [lastschrift, kontoauszug, gutschrift]}
   - key: lieferanten_partner
     label: Lieferanten und Partner
@@ -37,11 +40,12 @@ categories:
     subcategories:
       - {key: bestellung, label: Bestellung und Lieferung, keywords: [bestellung, lieferung, lieferschein]}
       - {key: termin, label: Termin und Wartung, keywords: [wartung, termin, techniker]}
-      - {key: kooperation, label: Kooperation, keywords: [kooperation, partner]}
+      - {key: kooperation, label: Kooperation, keywords: [kooperation, partner], responsible: inhaber}
   - key: behoerden_versicherungen
     label: Behörden und Versicherungen
     description: Schreiben von Ämtern, Finanzamt, Berufsgenossenschaft und Versicherungen.
     keywords: [finanzamt, behörde, amt, versicherung, bescheid, berufsgenossenschaft]
+    responsible: inhaber
     subcategories:
       - {key: behoerde, label: Behörde, keywords: [finanzamt, ordnungsamt, bescheid, behörde]}
       - {key: versicherung, label: Versicherung, keywords: [versicherung, police, schadensmeldung]}

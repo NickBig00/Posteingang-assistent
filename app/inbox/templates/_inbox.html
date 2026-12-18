@@ -9,7 +9,7 @@
       <thead>
         <tr>
           <th scope="col">Nr.</th><th scope="col">Datei</th><th scope="col">Postfach</th><th scope="col">Eingang</th><th scope="col">Typ (KI)</th>
-          <th scope="col">Kategorie (KI)</th><th scope="col">Relevanz</th><th scope="col">Prüfung</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aktion</span></th>
+          <th scope="col">Kategorie (KI)</th><th scope="col">Relevanz</th><th scope="col">Zuständig</th><th scope="col">Prüfung</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aktion</span></th>
         </tr>
       </thead>
       <tbody>
@@ -25,13 +25,17 @@
             {% else %}<span class="text-ink-subtle">–</span>{% endif %}
           </td>
           <td class="min-w-[9rem]" data-category="{{ row.category.key if row.category else '' }}">
-            {% if row.category %}<span class="inline-flex items-center gap-1.5">{{ row.category.label }}<span class="badge badge-ai" data-ai-label title="Kategorie als KI-Vorschlag">KI</span></span>
+            {% if row.category %}<span class="inline-flex items-center gap-1.5">{{ row.category.label }}{% if row.category_corrected %}<span class="badge badge-neutral" data-corrected title="Kategorie von einem Menschen korrigiert">korrigiert</span>{% else %}<span class="badge badge-ai" data-ai-label title="Kategorie als KI-Vorschlag">KI</span>{% endif %}</span>
               {% if row.subcategory_label %}<span class="block text-xs text-ink-muted">{{ row.subcategory_label }}</span>{% endif %}
             {% else %}<span class="text-ink-subtle">–</span>{% endif %}
           </td>
           <td class="min-w-[10rem]" data-relevance="{{ row.assessment.relevance.value if row.assessment else '' }}">
             {% if row.assessment %}{{ ui.badge(row.assessment.label, row.assessment.tone) }}
-            <span class="block text-xs text-ink-subtle">{{ row.assessment.reason }}{% if not row.assessment.by_code %} <span data-ai-label>(KI)</span>{% endif %}</span>
+            <span class="block text-xs text-ink-subtle">{{ row.assessment.reason }}{% if row.assessment.by_human %} (korrigiert){% elif not row.assessment.by_code %} <span data-ai-label>(KI)</span>{% endif %}</span>
+            {% else %}<span class="text-ink-subtle">–</span>{% endif %}
+          </td>
+          <td class="whitespace-nowrap" data-responsible="{{ row.responsibility.responsible.value if row.responsibility else '' }}">
+            {% if row.responsibility %}{{ row.responsibility.label }}<span class="block text-xs text-ink-subtle">{{ "korrigiert" if row.responsibility.corrected else "Vorschlag" }}</span>
             {% else %}<span class="text-ink-subtle">–</span>{% endif %}
           </td>
           <td class="whitespace-nowrap">{% include "_light.html" %}</td>

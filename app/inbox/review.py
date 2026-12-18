@@ -12,6 +12,7 @@ from sqlmodel import Session, SQLModel, delete, select
 from app.core.approval import ReviewDecision
 from app.core.audit import write_human_audit_entry
 from app.core.models import AuditEntry
+from app.inbox.corrections import detach_corrections
 from app.inbox.llm.client import LLMClient
 from app.inbox.models import (
     AdditionalRequest,
@@ -189,6 +190,7 @@ def reprocess_item(
     )
     for model in _PROCESSING_RESULTS:
         session.exec(delete(model).where(model.item_id == item_id))  # type: ignore[attr-defined,call-overload]
+    detach_corrections(session, item_id)
     session.commit()
     transition_status(session, item, ItemStatus.NEW)
     return process_item(session, item, profile, client)
