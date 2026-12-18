@@ -386,7 +386,7 @@ Profil je Dokumenttyp konfiguriert – nie das LLM:
 | `required_fields` | Pflichtangaben laut Profil vorhanden |
 | `notice_period` | Kündigungsfrist anhand der Vertragsdaten, frühestmögliches Vertragsende |
 | `pause_period` | Zeitraum vollständig, Reihenfolge, Maximaldauer, nicht in der Vergangenheit |
-| `invoice_totals` | Positionen = Netto, Netto + USt = Brutto, zulässiger Steuersatz, Betrag |
+| `invoice_totals` | Nur extrahierte Felder: Positionen = Netto, Netto + USt = Betrag, zulässiger Steuersatz; vorher Gegenprobe, dass jeder Betrag im Dokumenttext steht (Formatvarianten wie `1.362,00`, `1362.00`, `362`), sonst „nicht prüfbar“ |
 
 Jedes Ergebnis (`ok`/`warning`/`error`) hat eine Begründung; bei `error` geht der Eingang in
 die manuelle Prüfung. Fristen folgen § 188 BGB (Monatsenden, Schaltjahre).

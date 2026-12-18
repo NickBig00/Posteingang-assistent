@@ -45,13 +45,59 @@
       </div>
     </section>
 
+    <section class="card" aria-labelledby="relevance-title" id="relevance">
+      <div class="card-header"><h2 class="card-title" id="relevance-title">Kategorie, Relevanz und Zuständigkeit</h2></div>
+      <div class="card-body space-y-2 text-sm">
+        <p class="flex flex-wrap items-center gap-2"><span class="text-ink-muted">Kategorie</span>
+          {% if row.category %}<span class="font-semibold">{{ row.category.label }}{% if row.subcategory_label %} · {{ row.subcategory_label }}{% endif %}</span>{% if row.category_corrected %}<span id="category-corrected">{{ ui.badge("von Mensch korrigiert", "neutral") }}</span>{% else %}{{ ui.ai_badge() }}{% endif %}
+          {% else %}<span class="text-ink-subtle">nicht eingestuft</span>{% endif %}</p>
+        <p class="flex flex-wrap items-center gap-2"><span class="text-ink-muted">Relevanz</span>
+          {% if row.assessment %}{{ ui.badge(row.assessment.label, row.assessment.tone) }}
+          <span>{{ row.assessment.reason }}</span>
+          {% if row.assessment.by_code %}<span class="text-xs text-ink-subtle">(geprüft per Regel, nicht per KI)</span>{% elif row.assessment.by_human %}<span class="text-xs text-ink-subtle">(aus korrigierter Einstufung)</span>{% else %}{{ ui.ai_badge() }}{% endif %}
+          {% else %}<span class="text-ink-subtle">– (abgeschlossen)</span>{% endif %}</p>
+        {% if row.responsibility %}
+        <p class="flex flex-wrap items-center gap-2" id="responsibility"><span class="text-ink-muted">Zuständig</span>
+          <span class="font-semibold" data-responsible="{{ row.responsibility.responsible.value }}">{{ row.responsibility.label }}</span>
+          <span class="text-xs text-ink-subtle">{{ "Korrektur" if row.responsibility.corrected else "Vorschlag" }}: {{ row.responsibility.reason }}</span></p>
+        {% endif %}
+        <p class="text-xs text-ink-subtle">Fristen und Mahnungen erkennt die Anwendung per Regel; die KI schlägt nur Kategorie und Ton vor. Die Zuständigkeit ist ein Vorschlag aus dem Profil. Eingänge werden dadurch nie gelöscht, verschoben oder zugewiesen.</p>
+        {% if categories and d.classification %}
+        <details class="border-t border-line pt-3" id="correction"{% if error %} open{% endif %}>
+          <summary class="cursor-pointer font-medium">Einstufung korrigieren</summary>
+          <form method="post" action="/items/{{ item.id }}/correct" class="mt-3 grid gap-3 sm:grid-cols-3"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label class="flex flex-col gap-1"><span class="text-ink-muted">Kategorie</span>
+              <select name="einstufung" class="input" id="correct-category">
+                {% for c in categories %}
+                <option value="{{ c.key }}"{% if row.category and row.category.key == c.key and not row.subcategory_label %} selected{% endif %}>{{ c.label }}</option>
+                {% for sub in c.subcategories %}<option value="{{ c.key }}.{{ sub.key }}"{% if row.category and row.category.key == c.key and row.subcategory == sub.key %} selected{% endif %}>{{ c.label }} · {{ sub.label }}</option>{% endfor %}
+                {% endfor %}
+              </select></label>
+            <label class="flex flex-col gap-1"><span class="text-ink-muted">Ton</span>
+              <select name="ton" class="input" id="correct-tone">
+                {% for key, label in tones %}<option value="{{ key }}"{% if row.tone == key %} selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select></label>
+            <label class="flex flex-col gap-1"><span class="text-ink-muted">Zuständig</span>
+              <select name="zustaendig" class="input" id="correct-responsible">
+                {% for r in responsibles %}<option value="{{ r.value }}"{% if row.responsibility and row.responsibility.responsible == r %} selected{% endif %}>{{ responsible_labels[r] }}</option>{% endfor %}
+              </select></label>
+            <div class="sm:col-span-3 flex flex-wrap items-center gap-3">
+              <button type="submit" class="btn btn-secondary btn-sm">Korrektur speichern</button>
+              <span class="text-xs text-ink-subtle">Wird im Audit-Verlauf protokolliert und für die Verbesserung des Profils ausgewertet. Der Status ändert sich nicht.</span>
+            </div>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+    </section>
+
     <section class="card" aria-labelledby="fields-title">
       <div class="card-header"><h2 class="card-title" id="fields-title">Extrahierte Felder</h2>{{ ui.ai_badge() }}</div>
       <div class="card-body">
         {% if d.extraction and d.extraction.fields %}
         <dl class="dl-grid">
           {% for key, value in d.extraction.fields.items() %}
-          <dt>{{ key }}</dt><dd class="break-words">{{ value if value is not none else "–" }}</dd>
+          <dt>{{ key }}</dt><dd class="break-words">{% if value is none %}–{% elif value is iterable and value is not string %}{{ value | join(", ") if value else "–" }}{% else %}{{ value }}{% endif %}</dd>
           {% endfor %}
         </dl>
         {% elif d.extraction %}<p class="text-sm font-medium text-red-700">Extraktion ungültig.</p>

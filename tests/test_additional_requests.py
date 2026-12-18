@@ -19,8 +19,14 @@ from app.inbox.profiles import ADDITIONAL_REQUESTS_KEY, Profile, load_profile
 from app.inbox.retention import delete_item
 from app.inbox.review import load_details, reprocess_item
 
-CLASSIFY = '{"document_type": "probetraining_anfrage", "confidence": 0.9}'
-LOW = '{"document_type": "probetraining_anfrage", "confidence": 0.3}'
+CLASSIFY = (
+    '{"document_type": "probetraining_anfrage", "confidence": 0.9, '
+    '"category": "sonstiges", "tone": "anliegen"}'
+)
+LOW = (
+    '{"document_type": "probetraining_anfrage", "confidence": 0.3, '
+    '"category": "sonstiges", "tone": "anliegen"}'
+)
 FIELDS = {
     "name": "Leon Lorem",
     "kontakt": "leon.lorem@example.net",

@@ -41,7 +41,15 @@ def _oracle(samples_dir: Path, fallback_type: str) -> FakeProvider:
         text = re.search(r"<dokument>\n(.*)\n</dokument>", user, re.S).group(1)  # type: ignore[union-attr]
         label = by_text[text]
         if task == "classify":
-            return json.dumps({"document_type": label["expected_type"], "confidence": 0.99})
+            return json.dumps(
+                {
+                    "document_type": label["expected_type"],
+                    "confidence": 0.99,
+                    "category": label["expected_category"],
+                    "subcategory": label["expected_subcategory"],
+                    "tone": label["expected_tone"],
+                }
+            )
         fields: dict[str, JsonValue] = dict(label["expected_fields"])
         if label["expected_type"] == fallback_type:
             fields = {"kurzbeschreibung": "Sonstige Nachricht"}
