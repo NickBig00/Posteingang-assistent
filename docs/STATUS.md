@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; davor M14 Mailabruf ohne Änderung am Postfach, PR #54). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 18.12.2026 (M16 Anmeldung an Microsoft-365-Postfächern per OAuth; davor M15 mehrere Postfächer und Stichtag für den ersten Abruf, PR #55). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -9,8 +9,9 @@ Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; d
   sind gemergt. Ob der Pilot-Server schon läuft, steht nicht im Repository.
 - Der Posteingang ist als Demo fertig (M0–M12) und im Pilot ausgeschaltet. Die Ausbaustufe für
   den Echtbetrieb (M13–M21) hat am 18.12.2026 begonnen: M13 (Claude über AWS Bedrock in der EU,
-  PR #53), M14 (Mailabruf ändert nichts im Postfach, PR #54) und M15 (mehrere Postfächer,
-  Stichtag für den ersten Abruf) sind umgesetzt.
+  PR #53), M14 (Mailabruf ändert nichts im Postfach, PR #54), M15 (mehrere Postfächer,
+  Stichtag für den ersten Abruf, PR #55) und M16 (Microsoft-365-Anmeldung per OAuth,
+  vorsorglich) sind umgesetzt.
 - Drei Widersprüche zwischen Planung und Repository hat der Product Owner am 16.12.2026
   entschieden (unten); der Social-Pilot nutzt OpenAI für Text und Bilder.
 
@@ -22,10 +23,10 @@ Stand: 18.12.2026 (M15 mehrere Postfächer und Stichtag für den ersten Abruf; d
 | Umbau | S0 modularer Monolith | PR #20 |
 | Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
-| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`) | `docs/ROADMAP.md`, PR #53, PR #54, PR #55 |
+| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`); M16 Anmeldung an Microsoft 365 per OAuth als App (`IMAP_AUTH=m365`, Token nur im Arbeitsspeicher, keine Migration) | `docs/ROADMAP.md`, PR #53, PR #54, PR #55, PR #56 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
-Tests nach M15: 1595, grün.
+Tests nach M16: 1650, grün.
 
 ## Offen
 
@@ -34,10 +35,9 @@ Tests nach M15: 1595, grün.
 - U8 – Usability-Test mit mindestens einer Person, die die App nicht kennt (Feinschliff erledigt,
   Test fehlt)
 - B11 – Medienbibliothek (neu aus der Planung)
-- M16–M21 – Ausbaustufe Echtbetrieb Posteingang: nächster Schritt ggf. Microsoft-365-OAuth
-  (M16),
-  Gesundheits-Vorfilter, Pseudonymisierung, Überblick mit Kategorie und Relevanz,
-  Tagesübersicht, Rechnungsprüfung auf extrahierten Feldern (M21)
+- M17–M21 – Ausbaustufe Echtbetrieb Posteingang: nächster Schritt Gesundheits-Vorfilter (M17),
+  dann Pseudonymisierung, Überblick mit Kategorie und Relevanz, Tagesübersicht,
+  Rechnungsprüfung auf extrahierten Feldern (M21)
 
 **Offene Punkte aus den Roadmaps** (Auswahl, vollständig in den Dateien)
 
@@ -101,6 +101,13 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 **Offen zu M15 (mehrere Postfächer)**
 
 - Ist jeder Login ein Rollen-Postfach? Bei der Einrichtung vom Betreiber zu bestätigen.
+
+**Offen zu M16 (Microsoft 365)**
+
+- Liegen die Postfächer des Kunden bei Microsoft 365? Nur dann richtet der Administrator des
+  Kunden die App ein (`docs/DEPLOYMENT.md`, Abschnitt „Postfächer bei Microsoft 365 (OAuth)“).
+- Anmeldung als App mit Freigabe je Postfach (statt im Namen einer Person) bestätigen;
+  Zertifikat statt geheimem Schlüssel gewünscht? (`docs/ENTSCHEIDUNGEN.md` 8.6)
 
 **Offene Entscheidungen aus den Roadmaps**
 

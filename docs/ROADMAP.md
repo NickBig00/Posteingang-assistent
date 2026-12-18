@@ -180,12 +180,20 @@ Umgesetzt (Dezember 2026): `IMAP_MAILBOXES` mit Zugangsdaten je Postfach, nur `i
 Postfach-Spalte und Filter in der Liste (Migration `0004`). Dazu ein Stichtag für den ersten
 Abruf (Standard: letzte 30 Tage, `IMAP_SINCE`). Annahmen: `docs/ENTSCHEIDUNGEN.md` 8.5.
 
-## [ ] M16 – OAuth-Anbindung Microsoft 365 (nur falls nötig)
+## [x] M16 – OAuth-Anbindung Microsoft 365 (nur falls nötig)
 
 - Nur, wenn die Postfächer des Kunden bei Microsoft 365 liegen (dort kein IMAP mit Passwort)
 - Anmeldung per OAuth, Token nur auf dem Server, nie im Repository
 
 **Akzeptanz:** Tests mit Stub; Anleitung zur Einrichtung in `docs/DEPLOYMENT.md`.
+
+Umgesetzt (Dezember 2026), vorsorglich, solange der Anbieter der Postfächer offen ist:
+`IMAP_AUTH=m365` (gemeinsam oder je Postfach) meldet sich per OAuth-Client-Credentials-Flow und
+SASL XOAUTH2 an `outlook.office365.com` an; Zugangsdaten der App nur aus der Umgebung
+(`M365_TENANT_ID`, `M365_CLIENT_ID`, `M365_CLIENT_SECRET`), das Zugriffstoken nur im
+Arbeitsspeicher. Keine Änderung am Datenmodell, daher keine Migration. Einrichtung:
+`docs/DEPLOYMENT.md`, Abschnitt „Postfächer bei Microsoft 365 (OAuth)“. Annahmen:
+`docs/ENTSCHEIDUNGEN.md` 8.6.
 
 ## [ ] M17 – Vorfilter Gesundheitsdaten vor jedem KI-Aufruf
 
