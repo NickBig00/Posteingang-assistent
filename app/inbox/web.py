@@ -1,5 +1,6 @@
 """Web routes of the inbox module (start page `/`, detail views under `/items/`)."""
 
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -17,11 +18,13 @@ from app.core.retention import retention_days
 from app.core.storage import get_storage_dir
 from app.core.web import NavEntry, module_templates, require_demo_features
 from app.inbox.ingest.imap import (
+    ALLOWED_MAILBOX_NAMES,
     ImapConfig,
-    ImapFetchError,
     ImapNotConfiguredError,
-    fetch_new_mail,
-    imap_config_from_env,
+    fetch_all_mailboxes,
+    imap_configs_from_env,
+    mailbox_label,
+    report_lines,
 )
 from app.inbox.ingest.normalize import SUPPORTED_SUFFIXES, UnsupportedFileTypeError
 from app.inbox.ingest.service import (
@@ -69,6 +72,7 @@ templates = module_templates(TEMPLATES_DIR, NAV_ENTRY.module)
 templates.env.globals["status_labels"] = STATUS_LABELS
 templates.env.globals["status_tones"] = STATUS_TONES
 templates.env.globals["decision_labels"] = DECISION_LABELS
+templates.env.globals["mailbox_label"] = mailbox_label
 
 
 def get_samples_dir() -> Path:
@@ -85,16 +89,28 @@ def get_profile() -> Profile:
     return profile
 
 
-def get_imap_config() -> ImapConfig | None:
+@dataclass(frozen=True)
+class MailboxSetup:
+    """Configured mailboxes, or why the configuration is unusable (shown on fetch)."""
+
+    configs: tuple[ImapConfig, ...] = ()
+    error: str | None = None
+
+    @property
+    def enabled(self) -> bool:
+        return bool(self.configs) or self.error is not None
+
+
+def get_mailbox_setup() -> MailboxSetup:
     try:
-        return imap_config_from_env()
-    except ImapNotConfiguredError:
-        return None
+        return MailboxSetup(configs=tuple(imap_configs_from_env()))
+    except ImapNotConfiguredError as error:
+        return MailboxSetup(error=str(error))
 
 
 SessionDep = Annotated[Session, Depends(get_session)]
 UserDep = Annotated[str, Depends(current_user)]
-ImapDep = Annotated[ImapConfig | None, Depends(get_imap_config)]
+MailboxDep = Annotated[MailboxSetup, Depends(get_mailbox_setup)]
 ClientDep = Annotated[LLMClient, Depends(get_llm_client)]
 ProfileDep = Annotated[Profile, Depends(get_profile)]
 StorageDep = Annotated[Path, Depends(get_storage_dir)]
@@ -107,8 +123,14 @@ def parse_status_filter(raw: str | None) -> list[ItemStatus]:
     return [status for status in ItemStatus if status.value in values]
 
 
+def parse_mailbox_filter(raw: str | None) -> str | None:
+    """`?mailbox=info` → "info"; anything that is not an approved mailbox name is ignored."""
+    value = (raw or "").strip().lower()
+    return value if value in ALLOWED_MAILBOX_NAMES else None
+
+
 def _inbox_items(
-    session: Session, statuses: list[ItemStatus] | None = None
+    session: Session, statuses: list[ItemStatus] | None = None, mailbox: str | None = None
 ) -> list[tuple[InboxItem, Classification | None, str | None]]:
     statement = (
         select(InboxItem, Classification)
@@ -117,6 +139,8 @@ def _inbox_items(
     )
     if statuses:
         statement = statement.where(col(InboxItem.status).in_(statuses))
+    if mailbox:
+        statement = statement.where(InboxItem.mailbox == mailbox)
     rules: dict[int, list[RuleResult]] = {}
     for result in session.exec(select(RuleResult)).all():
         rules.setdefault(result.item_id, []).append(result)
@@ -124,6 +148,15 @@ def _inbox_items(
         (item, classification, traffic_light(rules.get(item.id or 0, [])))
         for item, classification in session.exec(statement).all()
     ]
+
+
+def _mailbox_options(session: Session, mailboxes: MailboxSetup) -> list[str]:
+    """Mailboxes for the filter: configured ones plus those that delivered items."""
+    stored = session.exec(
+        select(InboxItem.mailbox).where(col(InboxItem.mailbox).is_not(None)).distinct()
+    ).all()
+    names = {c.name for c in mailboxes.configs} | {n for n in stored if n}
+    return sorted(names)
 
 
 def _render_inbox(
@@ -138,21 +171,29 @@ def _render_inbox(
 
 @router.get("/inbox", response_class=HTMLResponse)
 def index(
-    request: Request, session: SessionDep, imap: ImapDep, status: str | None = None
+    request: Request,
+    session: SessionDep,
+    mailboxes: MailboxDep,
+    status: str | None = None,
+    mailbox: str | None = None,
 ) -> HTMLResponse:
-    """Render the inbox list, optionally filtered by status (links from the overview)."""
+    """Render the inbox list, optionally filtered by status and mailbox."""
     statuses = parse_status_filter(status)
+    mailbox_filter = parse_mailbox_filter(mailbox)
     return templates.TemplateResponse(
         request,
         "index.html",
         {
-            "items": _inbox_items(session, statuses),
+            "items": _inbox_items(session, statuses, mailbox_filter),
             "status_filter": statuses,
+            "status_param": ",".join(s.value for s in statuses),
+            "mailbox_filter": mailbox_filter,
+            "mailbox_options": _mailbox_options(session, mailboxes),
             "message": None,
             "error": False,
             "accepted_suffixes": ",".join(sorted(SUPPORTED_SUFFIXES)),
             "retention_days": retention_days(),
-            "imap_enabled": imap is not None,
+            "imap_enabled": mailboxes.enabled,
         },
     )
 
@@ -292,19 +333,16 @@ def item_delete(session: SessionDep, item_id: int) -> RedirectResponse:
 
 @router.post("/mail/fetch", response_class=HTMLResponse)
 def mail_fetch(
-    request: Request, session: SessionDep, raw_dir: StorageDep, imap: ImapDep
+    request: Request, session: SessionDep, raw_dir: StorageDep, mailboxes: MailboxDep
 ) -> HTMLResponse:
-    """Fetch new messages from the configured mailbox without changing it (M14)."""
-    if imap is None:
+    """Fetch new messages from every configured mailbox without changing them (M14, M15)."""
+    if mailboxes.error:
+        return _render_inbox(request, session, mailboxes.error, error=True)
+    if not mailboxes.configs:
         return _render_inbox(request, session, "Kein IMAP-Postfach konfiguriert.", error=True)
-    try:
-        summary = fetch_new_mail(session, imap, raw_dir)
-    except ImapFetchError as error:
-        return _render_inbox(request, session, str(error), error=True)
-    message = f"{summary.imported} neue E-Mails abgerufen"
-    if summary.duplicates or summary.skipped:
-        message += f" ({summary.duplicates} bereits vorhanden, {summary.skipped} übersprungen)"
-    return _render_inbox(request, session, message + ".")
+    report = fetch_all_mailboxes(session, list(mailboxes.configs), raw_dir)
+    message = "Postfächer abgerufen – " + "; ".join(report_lines(report))
+    return _render_inbox(request, session, message, error=bool(report.failed))
 
 
 _ORIGINAL_MEDIA_TYPES = {

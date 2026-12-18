@@ -23,6 +23,18 @@
   </form>
 </div>
 
+{% if mailbox_options %}
+<form method="get" action="/inbox" class="mb-3 flex flex-wrap items-center gap-2 text-sm" id="mailbox-filter">
+  {% if status_param %}<input type="hidden" name="status" value="{{ status_param }}">{% endif %}
+  <label for="mailbox-select" class="text-ink-muted">Postfach</label>
+  <select id="mailbox-select" name="mailbox" class="input w-auto">
+    <option value="">Alle Postfächer</option>
+    {% for name in mailbox_options %}<option value="{{ name }}"{% if name == mailbox_filter %} selected{% endif %}>{{ mailbox_label(name) }}</option>{% endfor %}
+  </select>
+  <button type="submit" class="btn btn-secondary btn-sm">Filtern</button>
+  {% if mailbox_filter %}<a href="/inbox{% if status_param %}?status={{ status_param }}{% endif %}" class="font-medium">Filter entfernen</a>{% endif %}
+</form>
+{% endif %}
 {% if status_filter %}
 <p class="mb-3 flex flex-wrap items-center gap-2 text-sm text-ink-muted" id="status-filter">Gefiltert nach Status:
   {% for s in status_filter %}{{ ui.badge(status_labels[s], status_tones[s]) }}{% endfor %}

@@ -268,15 +268,40 @@ entschieden.
    | Gelöschte Eingänge (Aufbewahrungsfrist, Löschung von Hand) | werden nicht erneut abgerufen, solange `UIDVALIDITY` gleich bleibt | Löschung soll wirken; ändert sich `UIDVALIDITY`, kämen sie erneut (der Inhalts-Hash ist dann weg) |
    | Erster Lauf | ruft **alle** Mails des Ordners ab, auch alte | so steht es in M14; eine Begrenzung (z. B. nur ab einem Datum) ist als offene Frage notiert |
 
+5. **Mehrere Postfächer und Stichtag für den ersten Abruf (M15, 18.12.2026).** Der Abruf liest
+   mehrere Postfächer (`IMAP_MAILBOXES=info,fitness,rechnung`, Zugangsdaten je Postfach als
+   `IMAP_<NAME>_USER` und `IMAP_<NAME>_PASSWORD`). Jeder Eingang trägt den Namen seines
+   Postfachs (Spalte `inboxitem.mailbox`, Migration `0004`); die Liste lässt sich danach filtern.
+   Der UID-Merker aus 8.4 gilt je Postfach. Der erste Abruf eines Postfachs holt nur Mails ab
+   einem Stichtag; das beantwortet die offene Frage aus 8.4. **Vom Product Owner am 18.12.2026
+   bestätigt** (PR #55): die drei Postfächer, der Ausschluss und 30 Tage als Standard-Stichtag.
+   Dass jeder Login ein Rollen-Postfach ist, bestätigt der Betreiber bei der Einrichtung.
+
+   **Vorgaben:**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | Zulässige Postfächer | nur `info`, `fitness`, `rechnung` (fest im Code, `ALLOWED_MAILBOX_NAMES`) | jedes weitere Postfach ist eine eigene Entscheidung mit eigenem PR, keine Einstellung |
+   | Ausschluss | Physio-, persönliche und private Postfächer werden abgelehnt, wenn Name, Teil des Logins vor dem `@` oder Ordner „physio“, „privat“, „persönlich“/„persoenlich“ oder „personal“ enthalten | deterministische zweite Sicherung; die Domain wird nicht geprüft, weil sie beim Kunden „physio“ enthalten kann |
+   | Folge eines Ausschlusses | die ganze IMAP-Konfiguration gilt als ungültig, es wird kein Postfach abgerufen; die Meldung nennt den Postfach-Namen, nie den Login | lieber gar nicht abrufen als versehentlich das falsche Postfach |
+   | Persönliche Adresse unter Rollen-Namen (z. B. `info` mit dem Login einer Person) | kann der Code nicht sicher erkennen; der Betreiber bestätigt bei der Einrichtung, dass jeder Login ein Rollen-Postfach ist | Namen von Personen sind nicht deterministisch prüfbar |
+   | Zugangsdaten | je Postfach eigene; ein gemeinsames `IMAP_PASSWORD` gilt nur im Einzel-Modus aus M11 | kein versehentliches Anmelden mit fremden Zugangsdaten |
+   | Einzel-Modus aus M11 (nur `IMAP_HOST`, `IMAP_USER`, …) | bleibt gültig und heißt Postfach `info` | bestehende Einrichtungen laufen weiter |
+   | Stichtag Standard | erster Abruf: Mails der letzten **30 Tage** (`IMAP_SINCE_DAYS`, Standard 30) | deckt laufende Vorgänge eines Monats (Kündigungen, Rechnungen mit Zahlungsziel) ab, ohne Jahre an Altpost zu holen; Datensparsamkeit |
+   | Stichtag fest | `IMAP_SINCE=JJJJ-MM-TT` (gemeinsam oder je Postfach `IMAP_<NAME>_SINCE`) gilt immer und ersetzt den gespeicherten Stichtag | der Betreiber kann bewusst früher oder später beginnen |
+   | Stichtag gespeichert | wird beim ersten Abruf je Postfach in `imapmailboxstate` gespeichert und bei jedem weiteren Abruf genutzt | fällt der Abruf eine Weile aus, geht keine Mail verloren; auch nach geänderter `UIDVALIDITY` kommt keine Altpost |
+   | Vergleich | IMAP `SEARCH SINCE` nach Eingangsdatum auf dem Server, tagesgenau | so vom Standard vorgesehen; alte Mails werden gar nicht erst heruntergeladen |
+   | Ein Postfach nicht erreichbar | die anderen werden trotzdem abgerufen, die Meldung nennt das Postfach | ein Ausfall blockiert nicht den ganzen Posteingang |
+   | Gleiche Mail in zwei Postfächern | der Inhalts-Hash verhindert eine Dublette; der Eingang behält das Postfach des ersten Abrufs | wie bisher (8.4) |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
 - Bedrock (8.3): Ist Claude Opus 5.5 in `eu-central-1` als EU-Inferenzprofil freigeschaltet?
   Vor dem ersten Echtbetrieb mit einem synthetischen Test-Aufruf prüfen. Das AWS-Konto legt
   der Betreiber an.
-- Mailabruf (8.4): Soll der erste Abruf eines Postfachs nur Mails ab einem Stichtag holen
-  (z. B. `IMAP_SINCE`)? Heute holt er den ganzen Ordner, bei einem echten Postfach mit Jahren an
-  Mails also sehr viele Eingänge auf einmal.
+- Mehrere Postfächer (8.5): Bei der Einrichtung bestätigen, dass jeder Login ein
+  Rollen-Postfach ist (keine persönliche Adresse).
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?

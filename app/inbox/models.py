@@ -1,6 +1,6 @@
 """Data model of the inbox module (SPEC section 6)."""
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 
 from pydantic import JsonValue
@@ -66,6 +66,9 @@ class InboxItem(SQLModel, table=True):
     content_hash: str | None = Field(default=None, unique=True, index=True)
     # Normalized plain text (e-mail body, attachments, PDF text); None if not extractable.
     text: str | None = None
+    # Name of the mailbox an IMAP item was fetched from, e.g. "info" (ROADMAP M15);
+    # None for uploads and sample data.
+    mailbox: str | None = Field(default=None, index=True)
 
 
 class Classification(SQLModel, table=True):
@@ -144,3 +147,19 @@ class ImapProcessedUid(SQLModel, table=True):
     uidvalidity: int = Field(sa_column=Column(BigInteger, nullable=False))
     uid: int = Field(sa_column=Column(BigInteger, nullable=False))
     processed_at: datetime = Field(default_factory=utcnow, sa_column=timestamp_column())
+
+
+class ImapMailboxState(SQLModel, table=True):
+    """Per-mailbox fetch state (ROADMAP M15): the cut-off date fixed on the first fetch.
+
+    Messages that arrived before `since` are never fetched, so the first run does not pull
+    a whole folder with years of mail. The date is stored so later runs (and a changed
+    UIDVALIDITY) keep using it, even if the fetch did not run for a while.
+    """
+
+    # Same pseudonymous key as `ImapProcessedUid.mailbox` (hash, never the login).
+    mailbox: str = Field(primary_key=True)
+    # Readable mailbox name from the configuration, e.g. "info".
+    name: str
+    since: date
+    first_fetch_at: datetime = Field(default_factory=utcnow, sa_column=timestamp_column())

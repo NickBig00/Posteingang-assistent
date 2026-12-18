@@ -10,6 +10,7 @@
     <p class="page-subtitle flex flex-wrap items-center gap-x-3 gap-y-1">
       {{ ui.badge(status_labels[item.status], status_tones[item.status], 'id="status"') }}
       <span>Eingang {{ item.received_at.strftime("%d.%m.%Y %H:%M") }}</span>
+      {% if item.mailbox %}<span id="mailbox">Postfach {{ mailbox_label(item.mailbox) }}</span>{% endif %}
     </p>
   </div>
   <a class="btn btn-secondary" href="/items/{{ item.id }}/audit">{{ ui.icon("clock") }}Audit-Verlauf</a>

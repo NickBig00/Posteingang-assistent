@@ -15,7 +15,12 @@ from app.core.production import demo_features_enabled
 from app.core.profiles import active_profile_key
 from app.core.storage import storage_dir
 from app.inbox.evaluation import evaluate, write_report
-from app.inbox.ingest.imap import fetch_new_mail, imap_config_from_env
+from app.inbox.ingest.imap import (
+    ImapNotConfiguredError,
+    fetch_all_mailboxes,
+    imap_configs_from_env,
+    report_lines,
+)
 from app.inbox.ingest.service import import_samples, samples_dir_for
 from app.inbox.llm.client import LLMClient
 from app.inbox.models import ItemStatus
@@ -31,7 +36,9 @@ def main(argv: list[str] | None = None) -> int:
     import_cmd = commands.add_parser("import-samples", help="Beispieldaten importieren")
     import_cmd.add_argument("--dir", type=Path, default=None)
     commands.add_parser("process", help="Neue Eingänge klassifizieren und extrahieren")
-    commands.add_parser("fetch-mail", help="Neue E-Mails aus dem IMAP-Testpostfach abrufen")
+    commands.add_parser(
+        "fetch-mail", help="Neue E-Mails aus den konfigurierten Postfächern abrufen"
+    )
     commands.add_parser("purge", help="Eingänge nach Ablauf der Aufbewahrungsfrist löschen")
     eval_cmd = commands.add_parser("evaluate", help="Pipeline gegen labels.json messen")
     eval_cmd.add_argument("--samples", type=Path, default=None)
@@ -65,15 +72,20 @@ def main(argv: list[str] | None = None) -> int:
                 f"{summary.members_seeded} Mitglieder angelegt."
             )
         elif args.command == "fetch-mail":
-            config = imap_config_from_env()
-            if config is None:
+            try:
+                configs = imap_configs_from_env()
+            except ImapNotConfiguredError as error:
+                print(f"IMAP-Konfiguration ungültig: {error}", file=sys.stderr)
+                return 1
+            if not configs:
                 print("Kein IMAP-Postfach konfiguriert (IMAP_HOST fehlt).")
                 return 1
-            fetched = fetch_new_mail(session, config, storage_dir())
-            print(
-                f"{fetched.imported} neue E-Mails abgerufen, {fetched.duplicates} bereits "
-                f"vorhanden, {fetched.skipped} übersprungen."
-            )
+            report = fetch_all_mailboxes(session, configs, storage_dir())
+            print(f"{report.imported} neue E-Mails abgerufen.")
+            for line in report_lines(report):
+                print(f"- {line}")
+            if report.failed:
+                return 1
         elif args.command == "purge":
             summary = purge_expired(session)
             print(

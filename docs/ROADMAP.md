@@ -165,7 +165,7 @@ Umgesetzt (Dezember 2026): Ordner nur lesend (`EXAMINE`), `UID SEARCH ALL`, `BOD
 Merker `ImapProcessedUid` (Migration `0003`) mit pseudonymer Postfach-Kennung. Annahmen und die
 offene Frage zum ersten Lauf: `docs/ENTSCHEIDUNGEN.md` 8.4.
 
-## [ ] M15 – Mehrere Postfächer
+## [x] M15 – Mehrere Postfächer
 
 - Abruf aus mehreren Postfächern (Start: Info, Fitness, Rechnung); Postfach als Merkmal jedes
   Eingangs, Filter in der Liste
@@ -174,6 +174,11 @@ offene Frage zum ersten Lauf: `docs/ENTSCHEIDUNGEN.md` 8.4.
 
 **Akzeptanz:** Tests für Abruf je Postfach, Zuordnung und dass nichts im Postfach geändert,
 gelöscht oder verschoben wird.
+
+Umgesetzt (Dezember 2026): `IMAP_MAILBOXES` mit Zugangsdaten je Postfach, nur `info`,
+`fitness`, `rechnung` zulässig; Physio-, persönliche und private Postfächer werden abgelehnt.
+Postfach-Spalte und Filter in der Liste (Migration `0004`). Dazu ein Stichtag für den ersten
+Abruf (Standard: letzte 30 Tage, `IMAP_SINCE`). Annahmen: `docs/ENTSCHEIDUNGEN.md` 8.5.
 
 ## [ ] M16 – OAuth-Anbindung Microsoft 365 (nur falls nötig)
 
