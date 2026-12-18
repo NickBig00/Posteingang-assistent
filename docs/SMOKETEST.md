@@ -83,7 +83,7 @@ und den Abschnitt wiederholen.
 
 ## 7. Backup
 
-- [ ] Backup von Hand auslösen: `sudo /srv/posteingang/app/deploy/backup.sh` endet mit „Backup
+- [ ] Backup von Hand auslösen: `/srv/posteingang/app/deploy/backup.sh` (als `deploy`, ohne `sudo`: der Timer läuft als `deploy` mit dessen SSH-Schlüssel für den Backup-Speicher) endet mit „Backup
       abgeschlossen.“ und `restic check` meldet keine Fehler.
 - [ ] `restic snapshots` (mit den Einstellungen aus `backup.env`) zeigt den neuen Stand.
 - [ ] Der Heartbeat-Dienst (`BACKUP_PING_URL`) hat den Ping erhalten.
