@@ -40,6 +40,8 @@ def _format(value: FieldValue | JsonValue) -> FieldValue | JsonValue:
         return value.strftime("%d.%m.%Y")
     if isinstance(value, Decimal):
         return f"{value:.2f}".replace(".", ",") + " EUR"
+    if isinstance(value, list) and value and all(isinstance(v, Decimal) for v in value):
+        return ", ".join(str(_format(v)) for v in value)
     if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
         return date.fromisoformat(value).strftime("%d.%m.%Y")
     return value

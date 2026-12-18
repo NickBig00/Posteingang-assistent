@@ -58,13 +58,24 @@ def _reklamation(
 
 
 def _rechnung(
-    lieferant: str, nummer: str | None, datum: str, betrag: str, e_rechnung: bool
-) -> dict[str, str | bool | None]:
+    lieferant: str,
+    nummer: str | None,
+    datum: str,
+    betrag: str,
+    e_rechnung: bool,
+    totals: tuple[str, str, str | None, list[str]],
+) -> dict[str, str | bool | list[str] | None]:
+    """Expected invoice fields; `totals` = (netto, umsatzsteuer, steuersatz, positionen)."""
+    netto, umsatzsteuer, steuersatz, positionen = totals
     return {
         "lieferant": lieferant,
         "rechnungsnummer": nummer,
         "rechnungsdatum": datum,
         "betrag": betrag,
+        "netto": netto,
+        "umsatzsteuer": umsatzsteuer,
+        "steuersatz": steuersatz,
+        "positionen": positionen,
         "e_rechnung": e_rechnung,
     }
 
@@ -370,7 +381,12 @@ SAMPLES: list[Sample] = [
         file="115_rechnung_material.eml",
         expected_type="rechnung",
         expected_fields=_rechnung(
-            "Rohrgroßhandel Exempel KG", "RG-2026-3310", "2026-09-21", "476.00", False
+            "Rohrgroßhandel Exempel KG",
+            "RG-2026-3310",
+            "2026-09-21",
+            "476.00",
+            False,
+            ("400.00", "76.00", "19.00", ["240.00", "160.00"]),
         ),
         sender="Rohrgroßhandel Exempel KG <rechnung@rohr.example.net>",
         subject="Rechnung RG-2026-3310",
@@ -382,7 +398,12 @@ SAMPLES: list[Sample] = [
         file="116_rechnung_werkzeug.pdf",
         expected_type="rechnung",
         expected_fields=_rechnung(
-            "Werkzeugverleih Demo GmbH", "WV-881", "2026-09-30", "214.20", False
+            "Werkzeugverleih Demo GmbH",
+            "WV-881",
+            "2026-09-30",
+            "214.20",
+            False,
+            ("180.00", "34.20", "19.00", ["180.00"]),
         ),
         pdf_lines=_invoice_lines(
             "Werkzeugverleih Demo GmbH",
@@ -399,7 +420,12 @@ SAMPLES: list[Sample] = [
         file="117_rechnung_summe_falsch.pdf",
         expected_type="rechnung",
         expected_fields=_rechnung(
-            "Fliesen Fiktiv OHG", "FF-2026-77", "2026-10-02", "952.00", False
+            "Fliesen Fiktiv OHG",
+            "FF-2026-77",
+            "2026-10-02",
+            "952.00",
+            False,
+            ("800.00", "152.00", "19.00", ["500.00", "200.00"]),
         ),
         difficulty="hard",
         notes="Summen nicht plausibel: Positionen 700.00, Netto ausgewiesen 800.00.",
@@ -417,7 +443,14 @@ SAMPLES: list[Sample] = [
     Sample(
         file="118_rechnung_ohne_nummer.pdf",
         expected_type="rechnung",
-        expected_fields=_rechnung("Elektro Dummy KG", None, "2026-10-08", "119.00", False),
+        expected_fields=_rechnung(
+            "Elektro Dummy KG",
+            None,
+            "2026-10-08",
+            "119.00",
+            False,
+            ("100.00", "19.00", "19.00", ["100.00"]),
+        ),
         difficulty="hard",
         notes="Pflichtangabe Rechnungsnummer fehlt.",
         pdf_lines=_invoice_lines(

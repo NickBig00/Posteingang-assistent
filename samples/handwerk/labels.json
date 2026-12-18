@@ -250,6 +250,13 @@
         "rechnungsnummer": "RG-2026-3310",
         "rechnungsdatum": "2026-09-21",
         "betrag": "476.00",
+        "netto": "400.00",
+        "umsatzsteuer": "76.00",
+        "steuersatz": "19.00",
+        "positionen": [
+          "240.00",
+          "160.00"
+        ],
         "e_rechnung": false
       },
       "expected_category": "finanzen",
@@ -267,6 +274,12 @@
         "rechnungsnummer": "WV-881",
         "rechnungsdatum": "2026-09-30",
         "betrag": "214.20",
+        "netto": "180.00",
+        "umsatzsteuer": "34.20",
+        "steuersatz": "19.00",
+        "positionen": [
+          "180.00"
+        ],
         "e_rechnung": false
       },
       "expected_category": "finanzen",
@@ -284,6 +297,13 @@
         "rechnungsnummer": "FF-2026-77",
         "rechnungsdatum": "2026-10-02",
         "betrag": "952.00",
+        "netto": "800.00",
+        "umsatzsteuer": "152.00",
+        "steuersatz": "19.00",
+        "positionen": [
+          "500.00",
+          "200.00"
+        ],
         "e_rechnung": false
       },
       "expected_category": "finanzen",
@@ -301,6 +321,12 @@
         "rechnungsnummer": null,
         "rechnungsdatum": "2026-10-08",
         "betrag": "119.00",
+        "netto": "100.00",
+        "umsatzsteuer": "19.00",
+        "steuersatz": "19.00",
+        "positionen": [
+          "100.00"
+        ],
         "e_rechnung": false
       },
       "expected_category": "finanzen",

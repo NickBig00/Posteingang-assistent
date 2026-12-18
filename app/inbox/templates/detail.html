@@ -97,7 +97,7 @@
         {% if d.extraction and d.extraction.fields %}
         <dl class="dl-grid">
           {% for key, value in d.extraction.fields.items() %}
-          <dt>{{ key }}</dt><dd class="break-words">{{ value if value is not none else "–" }}</dd>
+          <dt>{{ key }}</dt><dd class="break-words">{% if value is none %}–{% elif value is iterable and value is not string %}{{ value | join(", ") if value else "–" }}{% else %}{{ value }}{% endif %}</dd>
           {% endfor %}
         </dl>
         {% elif d.extraction %}<p class="text-sm font-medium text-red-700">Extraktion ungültig.</p>

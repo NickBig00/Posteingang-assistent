@@ -299,3 +299,9 @@ def test_every_processed_sample_has_suggestion_or_manual_review(
     assert drafts
     assert all(d.startswith(AI_LABEL) for d in drafts)
     assert all(s.is_ai_suggestion for s in suggestions.values())
+
+
+def test_template_values_format_amount_lists() -> None:
+    values = template_values({"positionen": [Decimal("300"), Decimal("120.5")]}, [])
+
+    assert values["positionen"] == "300,00 EUR, 120,50 EUR"

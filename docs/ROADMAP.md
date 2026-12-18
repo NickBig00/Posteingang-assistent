@@ -240,7 +240,7 @@ vom KI-Ergebnis gespeichert (Tabelle `classificationcorrection`, Migration `0006
 Audit-Eintrag; Auswertung unter `/inbox/korrekturen` und mit `python -m app.cli corrections`.
 Annahmen: `docs/ENTSCHEIDUNGEN.md` 8.10.
 
-## [ ] M21 – Rechnungsprüfung auf extrahierten Feldern
+## [x] M21 – Rechnungsprüfung auf extrahierten Feldern
 
 Entscheidung des Product Owners (Dezember 2026, `docs/ENTSCHEIDUNGEN.md` 2). Kann unabhängig von
 M13–M20 umgesetzt werden.
@@ -256,6 +256,15 @@ M13–M20 umgesetzt werden.
 
 **Akzeptanz:** Tests für Formatvarianten, fehlenden Betrag im Text („nicht prüfbar“), PDFs mit
 getrennter Beschriftung und Betrag, XRechnung; Evaluation beider Profile unverändert oder besser.
+
+Umgesetzt (Dezember 2026): Felder `netto`, `umsatzsteuer`, `steuersatz` und `positionen` (neuer
+Feldtyp `decimal_list`) in beiden Profilen; `invoice_totals` rechnet nur mit diesen Feldern,
+die Muster entfallen. Vorher prüft `app/inbox/rules/amounts.py`, ob jeder Betrag in einer
+üblichen Schreibweise im Text steht; sonst Warnung „nicht prüfbar“ mit Nennung des Felds. Tests:
+`tests/test_invoice_amounts.py`, `tests/test_rules.py`, `tests/test_invoice_pipeline.py`
+(PDF mit getrennter Beschriftung, Beispiel-PDF, XRechnung). Evaluation (Fake): Klassifizierung,
+Status und bisherige Feldtreffer unverändert. Keine Migration (Felder liegen als JSON vor).
+Annahmen: `docs/ENTSCHEIDUNGEN.md` 8.11.
 
 ### Später (ohne Meilenstein)
 

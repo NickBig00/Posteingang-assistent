@@ -55,6 +55,8 @@ def _require_string(value: object) -> object:
 
 _StrictDate = Annotated[date, BeforeValidator(_require_string)]
 _Amount = Annotated[Decimal, BeforeValidator(_require_string), Field(decimal_places=2)]
+MAX_AMOUNT_LIST = 100
+_AmountList = Annotated[list[_Amount], Field(max_length=MAX_AMOUNT_LIST)]
 
 
 def _python_type(spec: FieldSpec) -> object:
@@ -67,6 +69,7 @@ def _python_type(spec: FieldSpec) -> object:
     return {
         "date": _StrictDate,
         "decimal": _Amount,
+        "decimal_list": _AmountList,
         "boolean": StrictBool,
         "integer": StrictInt,
     }[spec.type]

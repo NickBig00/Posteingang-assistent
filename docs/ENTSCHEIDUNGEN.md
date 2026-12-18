@@ -83,7 +83,7 @@ Antwortentwürfen):
   `positionen`; `invoice_totals` stützt sich nur auf extrahierte Felder (Befund: echte PDFs trennen
   Beschriftung und Betrag). Dazu eine deterministische Gegenprobe: Jeder extrahierte Betrag muss
   im ausgelesenen Text vorkommen (Formatvarianten wie `362,00` / `362.00` berücksichtigen), sonst
-  Hinweis „nicht prüfbar“. **Entschieden (7.3)**, **offen:** M21.
+  Hinweis „nicht prüfbar“. **Entschieden (7.3)**, **umgesetzt:** M21 (8.11).
 - OCR für Scans per Vision-Modell über das LLM-Interface. **Umgesetzt** (PR #16,
   `prompts/ocr_v1.md`). `docs/SPEC.md` §11 führt OCR noch als offene Entscheidung (Vorschlag in
   `docs/STATUS.md`). Bild-Anhänge in E-Mails werden noch nicht per OCR gelesen (Annahme aus PR #16).
@@ -351,6 +351,21 @@ entschieden.
    | Auswertung | je Feld: ursprünglicher Vorschlag → aktuelle Korrektur, Anzahl; Korrekturquote je KI-Kategorie; ab 2 gleichen Korrekturen der Hinweis „Profil prüfen“. Eine Korrektur, die zum Vorschlag zurückkehrt, zählt nicht | Grundlage, um Beschreibungen und Stichwörter im Profil zu verbessern; das Profil ändert sich nie automatisch |
    | Wer korrigiert hat | steht nur im Audit, nicht in der Korrektur-Tabelle | Datensparsamkeit; die Auswertung braucht keine Personen |
 
+11. **Rechnungsprüfung auf extrahierten Feldern (M21, 18.12.2026, Annahmen, offen für den
+   Product Owner).** Umsetzung von 7.3. Die Muster (`*_patterns`) im Profil entfallen.
+
+   | Punkt | Umsetzung | Begründung |
+   |---|---|---|
+   | Neue Felder (Fitness, Handwerk) | `netto`, `umsatzsteuer`, `steuersatz` (Prozent, z. B. `19.00`), `positionen` (neuer Feldtyp `decimal_list`, Liste von Nettobeträgen); alle optional, `betrag` bleibt Pflicht | Akzeptanz M21; optional, weil Kleinbetragsrechnungen Netto und Steuer nicht immer getrennt ausweisen |
+   | Gegenprobe | jeder extrahierte Betrag (`betrag`, `netto`, `umsatzsteuer`, jede Position) und der Steuersatz muss im ausgelesenen Text stehen; Schreibweisen `1.362,00`, `1362,00`, `1362.00`, `1,362.00`, `1 362,00`, `1362`, `362,5`, mit oder ohne `€`/`EUR`; ein Betrag zählt nicht, wenn er nur Teil einer größeren Zahl ist (`362,00` in `1.362,00`) | Entscheidung 7.3; deterministischer Code (`app/inbox/rules/amounts.py`) |
+   | Fehlt ein Betrag im Text | Warnung „nicht prüfbar“ mit Nennung des Felds, z. B. `positionen[2] (999.00 EUR)`; keine Summenprüfung, also auch kein Fehler und keine Rückfrage beim Lieferanten | ein erfundener oder verlesener Betrag darf keine Rückfrage auslösen |
+   | Netto oder Steuer nicht extrahiert | Warnung „Summen nicht prüfbar“ | wie bisher, wenn die Muster nichts fanden |
+   | Summen | Positionen = Netto (exakt), Netto + Steuer = Betrag (± 1 Cent), Steuer = Netto × Steuersatz (± 1 Cent); zulässige Sätze im Profil in Prozent (`vat_rates: ["19", "7"]`) | Beträge bleiben deterministischer Code |
+   | Steuersatz nicht extrahiert | passt die Steuer zu einem zulässigen Satz: in Ordnung; sonst Warnung „bitte prüfen“ statt Fehler | **Annahme:** Rechnungen mit mehreren Steuersätzen sollen keine Rückfrage beim Lieferanten auslösen |
+   | Steuersatz extrahiert, aber nicht zulässig (z. B. 0 %) | Fehler | **Annahme**, konservativ; Kleinunternehmer- oder Reverse-Charge-Rechnungen landen damit in der manuellen Prüfung |
+   | Prompt | unverändert (`extract_v2`); Format der Liste steht in der Feldbeschreibung | vermeidet eine Kollision mit `extract_v3` aus dem offenen M18-PR |
+   | Evaluation | Labels um die neuen Felder ergänzt; Klassifizierung, Status und Treffer der bisherigen Felder unverändert (Fake-Anbieter); die Quote sinkt nur, weil der Fake-Anbieter die neuen Felder nicht liest | Akzeptanz M21; Evaluation mit dem echten Modell steht aus |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
@@ -368,6 +383,8 @@ entschieden.
   aus.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?
+- Rechnungsprüfung (8.11): Soll ein Steuersatz von 0 % (Kleinunternehmer, Reverse Charge)
+  zulässig sein? Sollen Rechnungen mit mehreren Steuersätzen je Satz geprüft werden?
 - Bildmodell und Kostenrahmen für Bilder je Monat: Vorschlag in Abschnitt 8.1
   (`gpt-image-2`, höchstens etwa 30 € im Monat); mit dem Kunden bestätigen und nach der ersten
   Monatsrechnung `IMAGE_COST_PER_IMAGE_EUR` anpassen (`docs/ROADMAP_social.md`).

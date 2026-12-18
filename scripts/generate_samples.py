@@ -22,7 +22,7 @@ STUDIO_MAIL = "info@fitdemo.example.com"
 STUDIO_ADDRESS = "FitDemo Studio, Beispielweg 1, 12345 Musterstadt"
 FIXED_PDF_DATE = datetime(2026, 9, 1, tzinfo=UTC)
 
-JsonFields = dict[str, str | bool | None]
+JsonFields = dict[str, str | bool | list[str] | None]
 
 
 @dataclass(frozen=True)
@@ -151,13 +151,24 @@ def _pause(
 
 
 def _rechnung(
-    lieferant: str, nummer: str | None, datum: str, betrag: str, e_rechnung: bool
+    lieferant: str,
+    nummer: str | None,
+    datum: str,
+    betrag: str,
+    e_rechnung: bool,
+    totals: tuple[str, str, str | None, list[str]],
 ) -> JsonFields:
+    """Expected invoice fields; `totals` = (netto, umsatzsteuer, steuersatz, positionen)."""
+    netto, umsatzsteuer, steuersatz, positionen = totals
     return {
         "lieferant": lieferant,
         "rechnungsnummer": nummer,
         "rechnungsdatum": datum,
         "betrag": betrag,
+        "netto": netto,
+        "umsatzsteuer": umsatzsteuer,
+        "steuersatz": steuersatz,
+        "positionen": positionen,
         "e_rechnung": e_rechnung,
     }
 
@@ -535,7 +546,12 @@ SAMPLES: list[Sample] = [
         file="019_rechnung_getraenke.pdf",
         expected_type="rechnung",
         expected_fields=_rechnung(
-            "Durstlöscher Demo GmbH", "RE-2026-0815", "2026-09-10", "499.80", False
+            "Durstlöscher Demo GmbH",
+            "RE-2026-0815",
+            "2026-09-10",
+            "499.80",
+            False,
+            ("420.00", "79.80", "19.00", ["300.00", "120.00"]),
         ),
         pdf_lines=_invoice_lines(
             "Durstlöscher Demo GmbH",
@@ -552,7 +568,12 @@ SAMPLES: list[Sample] = [
         file="020_rechnung_reinigung.pdf",
         expected_type="rechnung",
         expected_fields=_rechnung(
-            "Blitzblank Beispiel GmbH", "BB-2026-09-77", "2026-09-30", "1428.00", False
+            "Blitzblank Beispiel GmbH",
+            "BB-2026-09-77",
+            "2026-09-30",
+            "1428.00",
+            False,
+            ("1200.00", "228.00", "19.00", ["1000.00", "200.00"]),
         ),
         pdf_lines=_invoice_lines(
             "Blitzblank Beispiel GmbH",
@@ -569,7 +590,12 @@ SAMPLES: list[Sample] = [
         file="021_rechnung_summe_falsch.pdf",
         expected_type="rechnung",
         expected_fields=_rechnung(
-            "Sportbedarf Exempel AG", "SE-55012", "2026-09-17", "416.50", False
+            "Sportbedarf Exempel AG",
+            "SE-55012",
+            "2026-09-17",
+            "416.50",
+            False,
+            ("350.00", "66.50", "19.00", ["200.00", "100.00"]),
         ),
         difficulty="hard",
         notes="Summen nicht plausibel: Positionen ergeben 300.00, Netto ausgewiesen 350.00.",
@@ -588,7 +614,12 @@ SAMPLES: list[Sample] = [
         file="022_rechnung_als_anhang.eml",
         expected_type="rechnung",
         expected_fields=_rechnung(
-            "Gerätewartung Muster KG", "GW-2026-117", "2026-09-22", "535.50", False
+            "Gerätewartung Muster KG",
+            "GW-2026-117",
+            "2026-09-22",
+            "535.50",
+            False,
+            ("450.00", "85.50", "19.00", ["360.00", "90.00"]),
         ),
         notes="Rechnung als PDF-Anhang einer E-Mail.",
         sender="Gerätewartung Muster KG <buchhaltung@wartung.example.com>",
@@ -605,7 +636,12 @@ SAMPLES: list[Sample] = [
         file="023_rechnung_xrechnung.eml",
         expected_type="rechnung",
         expected_fields=_rechnung(
-            "Handtuchservice Exempel GmbH", "HT-2026-0042", "2026-10-01", "297.50", True
+            "Handtuchservice Exempel GmbH",
+            "HT-2026-0042",
+            "2026-10-01",
+            "297.50",
+            True,
+            ("250.00", "47.50", None, ["250.00"]),
         ),
         notes="E-Rechnung im XRechnung-Format (XML-Anhang).",
         sender="Handtuchservice Exempel GmbH <rechnung@handtuch.example.org>",
@@ -620,7 +656,14 @@ SAMPLES: list[Sample] = [
     Sample(
         file="024_rechnung_ohne_nummer.pdf",
         expected_type="rechnung",
-        expected_fields=_rechnung("Getränke Dummy OHG", None, "2026-10-04", "178.50", False),
+        expected_fields=_rechnung(
+            "Getränke Dummy OHG",
+            None,
+            "2026-10-04",
+            "178.50",
+            False,
+            ("150.00", "28.50", "19.00", ["150.00"]),
+        ),
         difficulty="hard",
         notes="Pflichtangabe Rechnungsnummer fehlt.",
         pdf_lines=_invoice_lines(
