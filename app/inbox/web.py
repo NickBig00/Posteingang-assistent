@@ -294,7 +294,7 @@ def item_delete(session: SessionDep, item_id: int) -> RedirectResponse:
 def mail_fetch(
     request: Request, session: SessionDep, raw_dir: StorageDep, imap: ImapDep
 ) -> HTMLResponse:
-    """Fetch unread messages from the configured test mailbox."""
+    """Fetch new messages from the configured mailbox without changing it (M14)."""
     if imap is None:
         return _render_inbox(request, session, "Kein IMAP-Postfach konfiguriert.", error=True)
     try:

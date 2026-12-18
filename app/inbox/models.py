@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from pydantic import JsonValue
-from sqlalchemy import JSON, CheckConstraint, Column
+from sqlalchemy import JSON, BigInteger, CheckConstraint, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from app.core.approval import ReviewDecision
@@ -123,3 +123,24 @@ class Review(SQLModel, table=True):
     edited_text: str | None = None
     reviewed_at: datetime = Field(default_factory=utcnow, sa_column=timestamp_column())
     reviewer: str
+
+
+class ImapProcessedUid(SQLModel, table=True):
+    """Marker for a message the IMAP fetch has already handled (ROADMAP M14).
+
+    New messages are selected by UID instead of the Seen flag, so the fetch never has to
+    change the original mailbox. A UID is only meaningful together with the folder's
+    UIDVALIDITY; if that changes, the content hash of `InboxItem` prevents duplicates.
+    """
+
+    __table_args__ = (
+        UniqueConstraint("mailbox", "uidvalidity", "uid", name="uq_imap_processed_uid"),
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    # Pseudonymous key of account and folder (hash), never the login itself.
+    mailbox: str = Field(index=True)
+    # IMAP numbers are unsigned 32-bit values: BigInteger keeps them safe on PostgreSQL.
+    uidvalidity: int = Field(sa_column=Column(BigInteger, nullable=False))
+    uid: int = Field(sa_column=Column(BigInteger, nullable=False))
+    processed_at: datetime = Field(default_factory=utcnow, sa_column=timestamp_column())

@@ -479,8 +479,10 @@ uv run python -m app.cli fetch-mail
 ```
 
 Ist IMAP konfiguriert, erscheint auf der Startseite zusätzlich der Button „Postfach abrufen“.
-Abgerufen werden nur ungelesene Nachrichten; sie werden erst nach erfolgreichem Import als
-gelesen markiert. Nur ein Test-Postfach mit fiktiven Nachrichten verwenden.
+Der Abruf ändert nichts im Postfach: Der Ordner wird nur lesend geöffnet, der Gelesen-Status
+bleibt, wie er ist, nichts wird verschoben oder gelöscht. Neue Nachrichten erkennt die Anwendung
+an ihrer UID, die sie sich je Postfach merkt; auch bereits gelesene Nachrichten werden abgerufen,
+beim ersten Lauf also der ganze Ordner. Nur ein Test-Postfach mit fiktiven Nachrichten verwenden.
 
 ## Social Media
 

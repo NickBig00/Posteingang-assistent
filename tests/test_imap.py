@@ -17,9 +17,10 @@ from app.inbox.ingest.imap import (
     connect,
     fetch_new_mail,
     imap_config_from_env,
+    mailbox_key,
 )
 from app.inbox.ingest.service import MAX_UPLOAD_BYTES
-from app.inbox.models import InboxItem, ItemSource
+from app.inbox.models import ImapProcessedUid, InboxItem, ItemSource
 from app.inbox.web import get_imap_config
 from app.main import app
 
@@ -36,16 +37,28 @@ def _mail(subject: str, body: str = "Hallo Studio") -> bytes:
 
 
 class FakeImap:
-    """In-memory stand-in for an IMAP server (UID commands only)."""
+    """In-memory stand-in for an IMAP server (UID commands only).
 
-    def __init__(self, messages: dict[str, bytes], *, fail_login: bool = False) -> None:
+    Records every command; any command that could change the mailbox fails the test.
+    """
+
+    def __init__(
+        self,
+        messages: dict[str, bytes],
+        *,
+        fail_login: bool = False,
+        uidvalidity: int | None = 1001,
+    ) -> None:
         self.messages = messages
         self.seen: set[str] = set()
         self.fail_login = fail_login
+        self.uidvalidity = uidvalidity
         self.logged_in_with: tuple[str, str] | None = None
         self.selected: str | None = None
+        self.readonly: bool | None = None
         self.logged_out = False
         self.peeked: list[str] = []
+        self.commands: list[str] = []
 
     def login(self, user: str, password: str) -> object:
         if self.fail_login:
@@ -55,23 +68,25 @@ class FakeImap:
 
     def select(self, mailbox: str = "INBOX", readonly: bool = False) -> tuple[str, list]:
         self.selected = mailbox
+        self.readonly = readonly
         return ("OK", [str(len(self.messages)).encode()]) if mailbox == "INBOX" else ("NO", [])
 
+    def response(self, code: str) -> tuple[str, list]:
+        assert code == "UIDVALIDITY"
+        value = None if self.uidvalidity is None else str(self.uidvalidity).encode()
+        return code, [value]
+
     def uid(self, command: str, *args: str | None) -> tuple[str, list]:
+        self.commands.append(command)
         if command == "SEARCH":
-            unseen = [uid for uid in self.messages if uid not in self.seen]
-            return "OK", [" ".join(unseen).encode()]
+            assert args == (None, "ALL")
+            return "OK", [" ".join(self.messages).encode()]
         if command == "FETCH":
             uid, spec = args
             assert spec == "(BODY.PEEK[])"  # never marks as read implicitly
             self.peeked.append(str(uid))
             return "OK", [(f"{uid} (UID {uid} BODY[] {{}}".encode(), self.messages[str(uid)]), b")"]
-        if command == "STORE":
-            uid, _, flags = args
-            assert flags == "(\\Seen)"
-            self.seen.add(str(uid))
-            return "OK", []
-        raise AssertionError(command)
+        raise AssertionError(f"command {command} would change the mailbox")
 
     def logout(self) -> object:
         self.logged_out = True
@@ -92,19 +107,8 @@ def test_new_mails_appear_in_inbox(session: Session, raw_dir: Path) -> None:
     assert {i.source for i in items} == {ItemSource.IMAP}
     assert {i.filename for i in items} == {"imap-1.eml", "imap-2.eml"}
     assert all(i.text and "Hallo Studio" in i.text for i in items)
-    assert server.seen == {"1", "2"}
     assert server.logged_in_with == ("test@example.com", "nicht-echt")
     assert server.logged_out
-
-
-def test_only_unseen_mails_are_fetched(session: Session, raw_dir: Path) -> None:
-    server = FakeImap({"1": _mail("alt"), "2": _mail("neu")})
-    server.seen.add("1")
-
-    summary = _fetch(session, server, raw_dir)
-
-    assert summary.imported == 1
-    assert server.peeked == ["2"]
 
 
 def test_second_run_imports_nothing(session: Session, raw_dir: Path) -> None:
@@ -127,13 +131,18 @@ def test_mail_already_in_inbox_counts_as_duplicate(session: Session, raw_dir: Pa
     assert len(session.exec(select(InboxItem)).all()) == 1
 
 
-def test_oversized_mail_is_skipped_and_stays_unread(session: Session, raw_dir: Path) -> None:
+def test_oversized_mail_is_skipped_and_not_downloaded_again(
+    session: Session, raw_dir: Path
+) -> None:
     server = FakeImap({"1": b"X" * (MAX_UPLOAD_BYTES + 1)})
 
     summary = _fetch(session, server, raw_dir)
+    again = _fetch(session, server, raw_dir)
 
     assert summary.skipped == 1
-    assert server.seen == set()
+    assert again.skipped == 0
+    assert server.peeked == ["1"]
+    assert session.exec(select(InboxItem)).all() == []
 
 
 def test_login_failure(session: Session, raw_dir: Path) -> None:
@@ -162,8 +171,128 @@ def test_connection_lost_during_fetch(session: Session, raw_dir: Path) -> None:
     with pytest.raises(ImapFetchError, match="TimeoutError"):
         _fetch(session, server, raw_dir)
 
-    assert server.seen == set()
     assert server.logged_out
+    assert session.exec(select(ImapProcessedUid)).all() == []
+
+
+# --- M14: the original mailbox stays unchanged ---
+
+
+def test_fetch_never_changes_the_mailbox(session: Session, raw_dir: Path) -> None:
+    server = FakeImap({"1": _mail("A"), "2": _mail("B")})
+
+    _fetch(session, server, raw_dir)
+
+    assert server.readonly is True  # EXAMINE: the server refuses any change
+    assert set(server.commands) == {"SEARCH", "FETCH"}  # no STORE, COPY, MOVE, EXPUNGE
+    assert server.peeked == ["1", "2"]
+    assert server.seen == set()
+
+
+def test_mails_already_read_by_the_user_are_fetched(session: Session, raw_dir: Path) -> None:
+    server = FakeImap({"1": _mail("schon gelesen"), "2": _mail("ungelesen")})
+    server.seen.add("1")
+
+    summary = _fetch(session, server, raw_dir)
+
+    assert summary.imported == 2
+    assert server.seen == {"1"}  # read status as the user left it
+
+
+def test_processed_uid_is_not_imported_again_and_new_uids_arrive(
+    session: Session, raw_dir: Path
+) -> None:
+    server = FakeImap({"1": _mail("A"), "2": _mail("B")})
+    _fetch(session, server, raw_dir)
+    server.messages["3"] = _mail("C")
+
+    summary = _fetch(session, server, raw_dir)
+
+    assert (summary.imported, summary.duplicates) == (1, 0)
+    assert server.peeked == ["1", "2", "3"]
+    assert len(session.exec(select(InboxItem)).all()) == 3
+
+
+def test_uids_are_processed_in_ascending_order(session: Session, raw_dir: Path) -> None:
+    server = FakeImap({"10": _mail("A"), "9": _mail("B"), "100": _mail("C")})
+
+    _fetch(session, server, raw_dir)
+
+    assert server.peeked == ["9", "10", "100"]
+
+
+def test_deleted_item_is_not_fetched_again(session: Session, raw_dir: Path) -> None:
+    # After deletion (retention or by hand) the content hash is gone; the UID marker stays.
+    server = FakeImap({"1": _mail("A")})
+    _fetch(session, server, raw_dir)
+    session.delete(session.exec(select(InboxItem)).one())
+    session.commit()
+
+    summary = _fetch(session, server, raw_dir)
+
+    assert summary.imported == 0
+    assert session.exec(select(InboxItem)).all() == []
+
+
+def test_changed_uidvalidity_relies_on_the_content_hash(session: Session, raw_dir: Path) -> None:
+    server = FakeImap({"1": _mail("A"), "2": _mail("B")})
+    _fetch(session, server, raw_dir)
+    server.uidvalidity = 2002  # server renumbered the folder
+
+    summary = _fetch(session, server, raw_dir)
+
+    assert (summary.imported, summary.duplicates) == (0, 2)
+    assert len(session.exec(select(InboxItem)).all()) == 2
+    assert _fetch(session, server, raw_dir).duplicates == 0  # remembered for the new validity
+
+
+def test_failed_fetch_is_retried_on_the_next_run(session: Session, raw_dir: Path) -> None:
+    class FlakyImap(FakeImap):
+        failures = 1
+
+        def uid(self, command: str, *args: str | None) -> tuple[str, list]:
+            if command == "FETCH" and self.failures:
+                self.failures -= 1
+                return "NO", []
+            return super().uid(command, *args)
+
+    server = FlakyImap({"1": _mail("A")})
+
+    assert _fetch(session, server, raw_dir).skipped == 1
+    assert _fetch(session, server, raw_dir).imported == 1
+
+
+def test_missing_uidvalidity_is_refused(session: Session, raw_dir: Path) -> None:
+    server = FakeImap({"1": _mail("A")}, uidvalidity=None)
+
+    with pytest.raises(ImapFetchError, match="UIDVALIDITY"):
+        _fetch(session, server, raw_dir)
+
+    assert server.peeked == []
+    assert server.logged_out
+
+
+def test_uids_are_remembered_per_mailbox(session: Session, raw_dir: Path) -> None:
+    other = ImapConfig(host="imap.example.com", user="rechnung@example.com", password="x")
+    _fetch(session, FakeImap({"1": _mail("A")}), raw_dir)
+
+    summary = _fetch(session, FakeImap({"1": _mail("anderes Postfach")}), raw_dir, other)
+
+    assert summary.imported == 1
+    assert len(session.exec(select(ImapProcessedUid)).all()) == 2
+
+
+def test_mailbox_key_is_stable_and_contains_no_login() -> None:
+    key = mailbox_key(CONFIG)
+
+    assert key == mailbox_key(
+        ImapConfig(host="IMAP.example.com", user="TEST@example.com", password="y")
+    )
+    assert key != mailbox_key(
+        ImapConfig(host="imap.example.com", user="test@example.com", password="y", folder="Archiv")
+    )
+    assert "example" not in key
+    assert len(key) == 64
 
 
 @pytest.mark.parametrize(("use_ssl", "cls"), [(True, "IMAP4_SSL"), (False, "IMAP4")])
