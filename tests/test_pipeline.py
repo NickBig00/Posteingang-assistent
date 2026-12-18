@@ -13,6 +13,7 @@ from app.core.llm.fake import FakeProvider
 from app.core.models import AuditEntry
 from app.core.profiles import PROFILES_DIR
 from app.inbox import cli
+from app.inbox.health_filter import RULE_ACTOR_MODEL
 from app.inbox.ingest.service import import_samples
 from app.inbox.llm.client import LLMClient
 from app.inbox.models import (
@@ -57,7 +58,11 @@ def _item(session: Session, text: str | None = "Ich kündige M-10001 zum 31.10.2
 
 
 def _audit(session: Session) -> list[AuditEntry]:
-    return list(session.exec(select(AuditEntry).order_by(AuditEntry.id)).all())  # type: ignore[arg-type]
+    """AI entries only; the rule-based health pre-filter is tested in test_health_filter."""
+    statement = (
+        select(AuditEntry).where(AuditEntry.model != RULE_ACTOR_MODEL).order_by(AuditEntry.id)  # type: ignore[arg-type]
+    )
+    return list(session.exec(statement).all())
 
 
 def test_successful_processing(session: Session, profile: Profile) -> None:

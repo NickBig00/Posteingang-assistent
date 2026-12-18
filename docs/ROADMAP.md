@@ -195,7 +195,7 @@ Arbeitsspeicher. Keine Änderung am Datenmodell, daher keine Migration. Einricht
 `docs/DEPLOYMENT.md`, Abschnitt „Postfächer bei Microsoft 365 (OAuth)“. Annahmen:
 `docs/ENTSCHEIDUNGEN.md` 8.6.
 
-## [ ] M17 – Vorfilter Gesundheitsdaten vor jedem KI-Aufruf
+## [x] M17 – Vorfilter Gesundheitsdaten vor jedem KI-Aufruf
 
 - Deterministische Prüfung vor jedem KI-Aufruf; Mails mit Gesundheitsbezug gehen nicht an die
   KI, sondern in die manuelle Bearbeitung

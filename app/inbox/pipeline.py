@@ -10,6 +10,7 @@ from sqlmodel import Session, select
 
 from app.core.llm.base import VisualInput
 from app.core.llm.calls import LLMCall, audit_llm_call, call_with_retry
+from app.inbox.health_filter import HOLD_REASON, physio_suggestion, screen
 from app.inbox.llm.client import LLMClient
 from app.inbox.llm.schemas import ClassificationOutput
 from app.inbox.models import (
@@ -17,6 +18,7 @@ from app.inbox.models import (
     Classification,
     Extraction,
     InboxItem,
+    ItemSource,
     ItemStatus,
     RuleOutcome,
     RuleResult,
@@ -85,11 +87,19 @@ def _manual_review(
     return ProcessResult(item_id, item.status, doc_type, reason)
 
 
+def _health_hold(session: Session, item: InboxItem, item_id: int) -> ProcessResult:
+    """Stop processing: manual review with the (non-AI) suggestion to move the mail."""
+    session.add(physio_suggestion(item_id))
+    session.commit()
+    return _manual_review(session, item, item_id, HOLD_REASON, None)
+
+
 def process_item(
     session: Session, item: InboxItem, profile: Profile, client: LLMClient
 ) -> ProcessResult:
     """Classify an inbox item and extract the fields of its type.
 
+    The health pre-filter runs first; items that refer to health are not sent to the AI.
     Only items in status `new` are processed. The result is `processed` or
     `needs_manual_review`; nothing is executed or sent here.
     """
@@ -97,7 +107,13 @@ def process_item(
         raise ValueError("only persisted items with status 'new' can be processed")
     item_id = item.id
     provider = client.provider.name
+    # Health pre-filter (M17): runs before every AI call; a hit never reaches the LLM.
+    if screen(session, item_id, item.text, item.filename).hit:
+        return _health_hold(session, item, item_id)
     if not item.text:
+        if item.source == ItemSource.IMAP:
+            # A mail without text cannot be pre-filtered, so it is not sent to OCR.
+            return _manual_review(session, item, item_id, "kein Text extrahierbar", None)
         visual = visual_input(item)
         if visual is None:
             return _manual_review(session, item, item_id, "kein Text extrahierbar", None)
@@ -109,6 +125,9 @@ def process_item(
         item.text = ocr.output
         session.add(item)
         session.commit()
+        # The recognised text is checked before classification and drafting.
+        if screen(session, item_id, item.text).hit:
+            return _health_hold(session, item, item_id)
     text = item.text
 
     classification = _with_retry(session, item_id, provider, lambda: client.classify(text, profile))
