@@ -145,7 +145,7 @@ London und Zürich zählen nicht als EU. Offen: vor dem ersten Echtbetrieb im Sm
 dass der Bedrock-Endpunkt `bedrock-mantle` in der gewählten Region das EU-Profil annimmt und
 `output_config.effort` akzeptiert (ein Test-Aufruf mit synthetischem Text).
 
-## [ ] M14 – Mailabruf ohne Änderung am Original-Postfach
+## [x] M14 – Mailabruf ohne Änderung am Original-Postfach
 
 Entscheidung des Product Owners (Dezember 2026, `docs/ENTSCHEIDUNGEN.md` 2): Der Abruf darf den
 Gelesen-Status im Original-Postfach nicht ändern.
@@ -160,6 +160,10 @@ Gelesen-Status im Original-Postfach nicht ändern.
 **Akzeptanz:** Test mit Stub-Client, dass der Abruf keinen `STORE`-Befehl sendet und nur
 `BODY.PEEK` nutzt; Test, dass eine bereits verarbeitete UID beim nächsten Lauf nicht erneut
 importiert wird und neue UIDs ankommen; Migration getestet.
+
+Umgesetzt (Dezember 2026): Ordner nur lesend (`EXAMINE`), `UID SEARCH ALL`, `BODY.PEEK[]`;
+Merker `ImapProcessedUid` (Migration `0003`) mit pseudonymer Postfach-Kennung. Annahmen und die
+offene Frage zum ersten Lauf: `docs/ENTSCHEIDUNGEN.md` 8.4.
 
 ## [ ] M15 – Mehrere Postfächer
 

@@ -36,7 +36,7 @@ System). Im System sind beide Konten mit der Rolle `editor`; `admin` ist der Bet
   `docs/ROADMAP_social.md`, Offene Punkte.
 - Das **Postfach bleibt immer das Original**. Fällt das Tool aus, arbeitet der Kunde wie bisher
   weiter. **Entschieden (7.2):** Der Mailabruf ändert den Gelesen-Status im Original-Postfach
-  nicht. **Offen:** M14 (heute setzt der Abruf noch `\Seen`).
+  nicht. **Umgesetzt:** M14 (Abschnitt 8.4).
 
 ## 2. Posteingang (nicht im Pilot)
 
@@ -250,12 +250,33 @@ entschieden.
    | Ausweichmodell bei Ablehnung | keins (`LLM_FALLBACK` wirkt bei Bedrock nicht) | Bedrock bietet die serverseitige Funktion nicht; Ablehnung → manuelle Prüfung |
    | Zugang | Bedrock-API-Schlüssel (`AWS_BEARER_TOKEN_BEDROCK`) oder AWS-Zugangsschlüssel oder `AWS_PROFILE` | AWS empfiehlt kurzlebige Zugangsdaten; bei einem deutschen Hoster ohne AWS-Rolle ist ein eingeschränkter IAM-Nutzer der wahrscheinliche Weg |
 
+4. **Mailabruf ohne Änderung am Original-Postfach (M14, 18.12.2026).** Umsetzung der
+   Entscheidung 7.2. Der Abruf öffnet den Ordner nur lesend (`EXAMINE`), liest mit
+   `BODY.PEEK[]` und sendet weder `STORE` noch `COPY`, `MOVE` oder `EXPUNGE`. Neue Mails werden
+   nicht mehr über `UNSEEN`, sondern über die UID gefunden: verarbeitete UIDs stehen je Postfach
+   mit `UIDVALIDITY` in der Tabelle `imapprocesseduid` (Migration `0003`). Auch vom Nutzer
+   bereits gelesene Mails werden abgerufen.
+
+   **Annahmen (konservativ, offen zur Bestätigung):**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | Postfach-Kennung im Merker | SHA-256 aus Host, Port, Benutzer und Ordner, nicht der Login selbst | keine Zugangs- oder Personendaten in der Datenbank; M15 kann einen lesbaren Postfach-Namen ergänzen |
+   | Wann eine UID gemerkt wird | nach dem Import, bei einer Dublette (Inhalts-Hash) und bei einer zu großen Mail | zu große Mails nicht bei jedem Lauf neu herunterladen |
+   | Fehlgeschlagener Abruf einer Mail | nicht gemerkt, beim nächsten Lauf erneut versucht | keine Mail geht verloren |
+   | Server ohne `UIDVALIDITY` | Abruf bricht mit Meldung ab | ohne `UIDVALIDITY` ist eine UID nicht verlässlich |
+   | Gelöschte Eingänge (Aufbewahrungsfrist, Löschung von Hand) | werden nicht erneut abgerufen, solange `UIDVALIDITY` gleich bleibt | Löschung soll wirken; ändert sich `UIDVALIDITY`, kämen sie erneut (der Inhalts-Hash ist dann weg) |
+   | Erster Lauf | ruft **alle** Mails des Ordners ab, auch alte | so steht es in M14; eine Begrenzung (z. B. nur ab einem Datum) ist als offene Frage notiert |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
 - Bedrock (8.3): Ist Claude Opus 5.5 in `eu-central-1` als EU-Inferenzprofil freigeschaltet?
   Vor dem ersten Echtbetrieb mit einem synthetischen Test-Aufruf prüfen. Das AWS-Konto legt
   der Betreiber an.
+- Mailabruf (8.4): Soll der erste Abruf eines Postfachs nur Mails ab einem Stichtag holen
+  (z. B. `IMAP_SINCE`)? Heute holt er den ganzen Ordner, bei einem echten Postfach mit Jahren an
+  Mails also sehr viele Eingänge auf einmal.
 - Kategorien und Zuständigkeiten für den Posteingang mit der Büro-Mitarbeiterin abstimmen.
 - Nutzt der Kunde die separate Physio-Adresse konsequent für Patientenkommunikation?
 - Landen im Rechnungspostfach Schreiben von Krankenkassen oder Abrechnungsstellen?

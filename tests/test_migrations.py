@@ -9,7 +9,7 @@ from alembic import command
 from alembic.script import ScriptDirectory
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, inspect, text
-from sqlalchemy.exc import DatabaseError
+from sqlalchemy.exc import DatabaseError, IntegrityError
 from sqlmodel import Session, SQLModel, select
 
 import app.main as main_module
@@ -32,7 +32,7 @@ from app.core.migrations import (
 )
 from app.core.models import AuditEntry
 from app.core.users import Role, User
-from app.inbox.models import InboxItem, ItemSource, ItemStatus
+from app.inbox.models import ImapProcessedUid, InboxItem, ItemSource, ItemStatus
 from tests.conftest import TEST_PASSWORD_HASH
 
 
@@ -163,6 +163,32 @@ def test_data_is_kept_when_a_later_migration_rebuilds_tables(tmp_path: Path) -> 
     assert _audit_is_protected(engine)
     # The application code does not know this revision: it refuses to work on the database.
     assert schema_state(engine) == SchemaState.UNKNOWN
+
+
+def test_imap_uid_marker_migration_keeps_data(tmp_path: Path) -> None:
+    """M14: 0003 adds the UID marker to a database on 0002 and can be rolled back."""
+    engine = _engine(tmp_path)
+    migrate(engine, "0002")
+    _add_data(engine)
+    assert "imapprocesseduid" not in inspect(engine).get_table_names()
+
+    migrate(engine, "0003")
+
+    _assert_data(engine)
+    assert _audit_is_protected(engine)
+    with Session(engine) as session:
+        big = 2**32 - 1  # largest IMAP UID / UIDVALIDITY
+        session.add(ImapProcessedUid(mailbox="m", uidvalidity=big, uid=big))
+        session.commit()
+        assert session.exec(select(ImapProcessedUid)).one().uid == big
+        session.add(ImapProcessedUid(mailbox="m", uidvalidity=big, uid=big))
+        with pytest.raises(IntegrityError):
+            session.commit()
+
+    command.downgrade(alembic_config(engine), "0002")
+
+    assert "imapprocesseduid" not in inspect(engine).get_table_names()
+    _assert_data(engine)
 
 
 # --- schema check at start-up and in the CLI ---

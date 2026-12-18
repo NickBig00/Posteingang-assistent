@@ -1,6 +1,13 @@
-"""Fetching new e-mails from a test mailbox via IMAP (credentials only from env)."""
+"""Fetching new e-mails from a mailbox via IMAP (credentials only from env).
+
+The fetch never changes the original mailbox (ROADMAP M14, ENTSCHEIDUNGEN 2): the folder is
+opened read-only (EXAMINE), messages are read with BODY.PEEK and no STORE, COPY, MOVE or
+EXPUNGE is ever sent. New messages are found by their UID, remembered per mailbox together
+with UIDVALIDITY in `ImapProcessedUid`.
+"""
 
 import contextlib
+import hashlib
 import imaplib
 import logging
 import os
@@ -10,10 +17,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.inbox.ingest.service import MAX_UPLOAD_BYTES, ingest_file
-from app.inbox.models import ItemSource
+from app.inbox.models import ImapProcessedUid, ItemSource
 
 logger = logging.getLogger(__name__)
 
@@ -65,6 +72,7 @@ class ImapClient(Protocol):
     def login(self, user: str, password: str) -> object: ...
     def select(self, mailbox: str = ..., readonly: bool = ...) -> tuple[str, list]: ...
     def uid(self, command: str, *args: str | None) -> tuple[str, list]: ...
+    def response(self, code: str) -> tuple[str, list]: ...
     def logout(self) -> object: ...
 
 
@@ -93,15 +101,48 @@ def _message_bytes(fetch_data: list) -> bytes | None:
     return None
 
 
+def mailbox_key(config: ImapConfig) -> str:
+    """Stable, pseudonymous key of account and folder for the UID marker.
+
+    A hash, so the database holds no login name; it changes if host, port, user or folder do.
+    """
+    identity = f"{config.host.lower()}:{config.port}|{config.user.lower()}|{config.folder}"
+    return hashlib.sha256(identity.encode()).hexdigest()
+
+
+def _uidvalidity(client: ImapClient) -> int:
+    """UIDVALIDITY of the selected folder (RFC 3501 requires the server to send it)."""
+    _, data = client.response("UIDVALIDITY")
+    try:
+        return int(data[0])
+    except (IndexError, TypeError, ValueError) as error:
+        # Without UIDVALIDITY a UID cannot be trusted; refuse rather than guess.
+        raise ImapFetchError("Postfach meldet keine UIDVALIDITY") from error
+
+
+def _processed_uids(session: Session, mailbox: str, uidvalidity: int) -> set[int]:
+    query = select(ImapProcessedUid.uid).where(
+        ImapProcessedUid.mailbox == mailbox, ImapProcessedUid.uidvalidity == uidvalidity
+    )
+    return set(session.exec(query).all())
+
+
+def _remember(session: Session, mailbox: str, uidvalidity: int, uid: int) -> None:
+    session.add(ImapProcessedUid(mailbox=mailbox, uidvalidity=uidvalidity, uid=uid))
+    session.commit()
+
+
 def fetch_new_mail(
     session: Session,
     config: ImapConfig,
     raw_dir: Path,
     connector: Callable[[ImapConfig], ImapClient] | None = None,
 ) -> FetchSummary:
-    """Import all unread messages and mark them as read after a successful import.
+    """Import every message whose UID has not been handled yet, read or unread.
 
-    Messages are read with BODY.PEEK so a failure leaves them unread for the next run.
+    The mailbox stays unchanged: read-only EXAMINE, BODY.PEEK, no flags, no moving or
+    deleting. A UID is remembered once its message is imported, already present (content
+    hash) or too large; a failed fetch is retried on the next run.
     """
     summary = FetchSummary()
     try:
@@ -112,22 +153,28 @@ def fetch_new_mail(
             f"Anmeldung am Postfach fehlgeschlagen ({type(error).__name__})"
         ) from error
     try:
-        status, _ = client.select(config.folder)
+        status, _ = client.select(config.folder, readonly=True)
         if status != "OK":
             raise ImapFetchError(f"Ordner {config.folder!r} nicht verfügbar")
-        status, data = client.uid("SEARCH", None, "UNSEEN")
+        mailbox = mailbox_key(config)
+        uidvalidity = _uidvalidity(client)
+        status, data = client.uid("SEARCH", None, "ALL")
         if status != "OK":
             raise ImapFetchError("Suche nach neuen Nachrichten fehlgeschlagen")
-        uids = data[0].split() if data and data[0] else []
-        for raw_uid in uids:
-            uid = raw_uid.decode()
-            status, fetched = client.uid("FETCH", uid, "(BODY.PEEK[])")
+        known = _processed_uids(session, mailbox, uidvalidity)
+        uids = sorted({int(raw) for raw in data[0].split()} if data and data[0] else set())
+        for uid in (u for u in uids if u not in known):
+            status, fetched = client.uid("FETCH", str(uid), "(BODY.PEEK[])")
             content = _message_bytes(fetched) if status == "OK" else None
-            if content is None or len(content) > MAX_UPLOAD_BYTES:
-                summary.skipped += 1
+            if content is None:
+                summary.skipped += 1  # transient: try again next run
+                continue
+            if len(content) > MAX_UPLOAD_BYTES:
+                summary.skipped += 1  # permanent: do not download it again on every run
+                _remember(session, mailbox, uidvalidity, uid)
                 continue
             result = ingest_file(session, f"imap-{uid}.eml", content, ItemSource.IMAP, raw_dir)
-            client.uid("STORE", uid, "+FLAGS", "(\\Seen)")
+            _remember(session, mailbox, uidvalidity, uid)
             if result.created:
                 summary.imported += 1
             else:

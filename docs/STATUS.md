@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR #53; davor PR #51 und Auswahl der Handlungsaufforderung je Beitrag). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 18.12.2026 (M14 Mailabruf ohne Änderung am Postfach; davor M13 Claude über AWS Bedrock in der EU, PR #53). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -8,8 +8,8 @@ Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR #53; davor PR #51 
 - Das Social-Media-Modul ist pilotreif: alle Meilensteine aus `docs/ROADMAP_pilot.md` (P1–P8)
   sind gemergt. Ob der Pilot-Server schon läuft, steht nicht im Repository.
 - Der Posteingang ist als Demo fertig (M0–M12) und im Pilot ausgeschaltet. Die Ausbaustufe für
-  den Echtbetrieb (M13–M21) hat am 18.12.2026 begonnen: M13 (Claude über AWS Bedrock in der EU)
-  ist umgesetzt und freigegeben (PR #53).
+  den Echtbetrieb (M13–M21) hat am 18.12.2026 begonnen: M13 (Claude über AWS Bedrock in der EU,
+  PR #53) und M14 (Mailabruf ändert nichts im Postfach) sind umgesetzt.
 - Drei Widersprüche zwischen Planung und Repository hat der Product Owner am 16.12.2026
   entschieden (unten); der Social-Pilot nutzt OpenAI für Text und Bilder.
 
@@ -21,10 +21,10 @@ Stand: 18.12.2026 (M13 Claude über AWS Bedrock in der EU, PR #53; davor PR #51 
 | Umbau | S0 modularer Monolith | PR #20 |
 | Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
-| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit) | `docs/ROADMAP.md`, PR #53 |
+| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`) | `docs/ROADMAP.md`, PR #53, PR zu M14 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
-Tests nach M13: 1546, grün.
+Tests nach M14: 1556, grün.
 
 ## Offen
 
@@ -33,8 +33,8 @@ Tests nach M13: 1546, grün.
 - U8 – Usability-Test mit mindestens einer Person, die die App nicht kennt (Feinschliff erledigt,
   Test fehlt)
 - B11 – Medienbibliothek (neu aus der Planung)
-- M14–M21 – Ausbaustufe Echtbetrieb Posteingang: nächster Schritt Mailabruf
-  ohne Änderung am Postfach (M14), mehrere Postfächer, ggf. Microsoft-365-OAuth,
+- M15–M21 – Ausbaustufe Echtbetrieb Posteingang: nächster Schritt mehrere Postfächer (M15),
+  ggf. Microsoft-365-OAuth,
   Gesundheits-Vorfilter, Pseudonymisierung, Überblick mit Kategorie und Relevanz,
   Tagesübersicht, Rechnungsprüfung auf extrahierten Feldern (M21)
 
@@ -65,7 +65,7 @@ Am 16.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 7):
 
 - Social-Pilot: OpenAI für Text und Bilder, ein Anbieter; die OpenAI-Evaluation bleibt die
   Referenz. `.env.production.example` und `docs/DEPLOYMENT.md` sind angepasst.
-- Der Mailabruf ändert den Gelesen-Status im Original-Postfach nicht (M14).
+- Der Mailabruf ändert den Gelesen-Status im Original-Postfach nicht (umgesetzt in M14, 8.4).
 - Die Rechnungsprüfung nutzt extrahierte Felder plus Gegenprobe im Text (M21).
 
 Am 18.12.2026 umgesetzt und vom Product Owner bestätigt (`docs/ENTSCHEIDUNGEN.md` Abschnitt
@@ -94,6 +94,10 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 
 - Der Betreiber legt das AWS-Konto an (Region `eu-central-1`, Claude Opus 5.5 freischalten,
   IAM-Nutzer nur für Bedrock). Danach ein synthetischer Test-Aufruf vor dem Echtbetrieb.
+
+**Offen zu M14 (Mailabruf)**
+
+- Erster Abruf holt den ganzen Ordner. Nur Mails ab einem Stichtag holen? (`docs/ENTSCHEIDUNGEN.md` 9)
 
 **Offene Entscheidungen aus den Roadmaps**
 
