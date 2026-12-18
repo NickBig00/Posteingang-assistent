@@ -91,7 +91,8 @@ Antwortentwürfen):
 - Senden aus dem Tool, Postfach aufräumen und Mailverläufe: spätere Meilensteine. **Offen:**
   `docs/ROADMAP.md`, „Später“.
 - Bei Microsoft 365 ist IMAP mit Passwort nicht möglich, eine OAuth-Anbindung ist nötig.
-  **Offen:** M16, nur falls die Postfächer bei Microsoft 365 liegen (Frage in Abschnitt 9).
+  **Umgesetzt:** M16 (Abschnitt 8.6), vorsorglich; ob die Postfächer bei Microsoft 365 liegen,
+  ist weiter offen (Abschnitt 9).
 - KI im Echtbetrieb mit Kundendaten: **Claude über AWS Bedrock in einer EU-Region** (laut Planung
   bietet die direkte Anthropic-API keine EU-Verarbeitung). **Umgesetzt:** M13
   (`LLM_PROVIDER=bedrock`, Abschnitt 8.3). `docs/SPEC.md` §5 und §11 nennen den Anbieter noch
@@ -295,6 +296,32 @@ entschieden.
    | Ein Postfach nicht erreichbar | die anderen werden trotzdem abgerufen, die Meldung nennt das Postfach | ein Ausfall blockiert nicht den ganzen Posteingang |
    | Gleiche Mail in zwei Postfächern | der Inhalts-Hash verhindert eine Dublette; der Eingang behält das Postfach des ersten Abrufs | wie bisher (8.4) |
 
+6. **Anmeldung an Postfächern bei Microsoft 365 per OAuth (M16, 18.12.2026).** Exchange Online
+   nimmt IMAP mit Passwort nicht mehr an. Mit `IMAP_AUTH=m365` (gemeinsam oder je Postfach als
+   `IMAP_<NAME>_AUTH`) meldet sich der Assistent als App an: Er holt bei Entra ID ein
+   Zugriffstoken (OAuth-Client-Credentials-Flow, Bereich
+   `https://outlook.office365.com/.default`) und meldet sich damit per SASL `XOAUTH2` am
+   IMAP-Server an. Alles aus 8.4 und 8.5 gilt unverändert (nur lesend, UID-Merker, Ausschluss,
+   Stichtag). Einrichtung: `docs/DEPLOYMENT.md`. M16 ist vorsorglich umgesetzt; ob der Kunde
+   Microsoft 365 nutzt, ist weiter offen (Abschnitt 9). **Vom Product Owner am 18.12.2026
+   bestätigt** (PR #56): Anmeldung als App mit geheimem Clientschlüssel.
+
+   **Vorgaben:**
+
+   | Punkt | Annahme | Grund |
+   |---|---|---|
+   | Verfahren | Anmeldung als App (Client Credentials, Berechtigung `IMAP.AccessAsApp`), nicht im Namen einer Person (delegiert mit Browser-Anmeldung) | kein Refresh-Token, das gespeichert und geschützt werden müsste; keine Anmeldeseite in der App; die Postfächer sind Rollen-Postfächer, keine Personen |
+   | Welche Postfächer die App sieht | nur die vom Administrator des Kunden je Postfach freigegebenen (`Add-MailboxPermission`); die Anleitung gibt nur `info`, `fitness`, `rechnung` frei und zeigt die Prüfung | Microsoft vergibt den IMAP-Zugriff der App je Postfach; der Ausschluss aus 8.5 bleibt zusätzlich im Code |
+   | Umfang der Freigabe | `FullAccess`, weil Exchange für IMAP keine reine Leseberechtigung kennt; der Assistent selbst ändert nichts (8.4) | so von Microsoft vorgesehen; die Sicherung gegen Änderungen liegt im Code |
+   | Speicherung des Tokens | nur im Arbeitsspeicher des laufenden Prozesses, je Satz Zugangsdaten einmal, Erneuerung 5 Minuten vor Ablauf; nie in Datenbank, Datei, Log oder Fehlermeldung | „Token nur auf dem Server, nie im Repository“ (M16); nach einem Neustart wird einfach ein neues geholt |
+   | Zugangsdaten der App | `M365_TENANT_ID`, `M365_CLIENT_ID` (beide als GUID geprüft) und `M365_CLIENT_SECRET` nur aus der Umgebung; Ablauf des Schlüssels höchstens 12 Monate | geprüfte IDs, damit die Token-Adresse nicht über die Umgebung verbogen werden kann |
+   | Zertifikat statt geheimem Schlüssel | noch nicht unterstützt | Microsoft empfiehlt Zertifikate; bräuchte eine zusätzliche Bibliothek für signierte Anfragen; bei Bedarf eigener Schritt |
+   | Empfänger des Tokens | nur `outlook.office365.com` mit SSL; jeder andere Host wird bei der Konfiguration und noch einmal vor dem Senden abgelehnt | das Token darf nie an einen fremden Server gehen |
+   | Anmelde-Endpunkt | fest `login.microsoftonline.com` (globale Microsoft-Cloud) | nationale Clouds (z. B. China, US-Regierung) sind für den Kunden nicht relevant |
+   | Fehlermeldungen | nennen nur den OAuth-Fehlercode (z. B. `invalid_client`), nicht die Beschreibung von Microsoft | die Beschreibung enthält IDs des Mandanten |
+   | Gemischter Betrieb | je Postfach wählbar (Passwort oder `m365`) | falls nur ein Teil der Postfächer bei Microsoft liegt |
+   | Datenmodell | unverändert, keine Migration; die Postfach-Kennung (8.4) bleibt der Hash aus Host, Port, Adresse und Ordner | beim Wechsel von einem anderen Anbieter zu Microsoft ändert sich der Host, die Mails kommen dann ab dem Stichtag erneut, der Inhalts-Hash verhindert Dubletten |
+
 7. **Gesundheits-Vorfilter vor jedem KI-Aufruf (M17, 18.12.2026).** Bevor ein Eingang an die
    KI geht, prüft deterministischer Code Text (mit Betreff) und Dateinamen auf Gesundheitsbezug
    (`app/inbox/health_filter.py`, Version `health_filter_v1`). Bei einem Treffer gibt es keinen
@@ -321,7 +348,7 @@ entschieden.
    | Testsatz | `samples/health_filter/cases.json`: 35 Fälle mit Gesundheitsbezug, 27 ohne (davon 3 bewusst in Kauf genommene Fehlalarme) | Akzeptanz M17; Ergebnis v1: 35/35 erkannt, 0 unerwartete Fehlalarme |
 
 9. **Überblick mit Kategorie und Relevanz (M19, 18.12.2026, Annahmen, offen für den Product
-   Owner).** (Abschnitte 8.6 und 8.8 stehen in den offenen PRs zu M16 und M18.) Die KI schlägt
+   Owner).** (Abschnitt 8.8 steht im offenen PR zu M18.) Die KI schlägt
    bei der Klassifizierung zusätzlich Kategorie, Unterkategorie und Ton vor (ein Aufruf,
    Prompt `classify_v3`, Spalten in `classification`, Migration `0005`). Die Relevanz (Heute,
    Diese Woche, Nur Info, Unwichtig) berechnet deterministischer Code beim Anzeigen
@@ -394,7 +421,8 @@ entschieden.
 
 ## 9. Offene Fragen
 
-- Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (entscheidet über M16)
+- Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (M16 ist vorsorglich umgesetzt;
+  bei Microsoft 365 richtet der Administrator des Kunden die App nach `docs/DEPLOYMENT.md` ein)
 - Bedrock (8.3): Ist Claude Opus 5.5 in `eu-central-1` als EU-Inferenzprofil freigeschaltet?
   Vor dem ersten Echtbetrieb mit einem synthetischen Test-Aufruf prüfen. Das AWS-Konto legt
   der Betreiber an.

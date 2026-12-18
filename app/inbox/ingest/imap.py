@@ -9,6 +9,9 @@ Several mailboxes (ROADMAP M15, ENTSCHEIDUNGEN 8.5): each has a name (e.g. "info
 stored on every item it delivers. Only the role mailboxes in `ALLOWED_MAILBOX_NAMES` may be
 configured; physio, personal and private mailboxes are refused. Only messages that arrived
 on or after a cut-off date are fetched; the date is fixed on the first fetch of a mailbox.
+
+Microsoft 365 (ROADMAP M16, ENTSCHEIDUNGEN 8.6): with `IMAP_<NAME>_AUTH=m365` the mailbox
+signs in with an OAuth access token (SASL XOAUTH2) instead of a password; see `m365.py`.
 """
 
 import contextlib
@@ -27,6 +30,14 @@ from typing import Protocol
 from sqlmodel import Session, select
 
 from app.core.models import utcnow
+from app.inbox.ingest.m365 import (
+    M365_IMAP_HOST,
+    M365NotConfiguredError,
+    M365TokenError,
+    m365_credentials_from_env,
+    shared_token_provider,
+    xoauth2_response,
+)
 from app.inbox.ingest.service import MAX_UPLOAD_BYTES, ingest_file
 from app.inbox.models import ImapMailboxState, ImapProcessedUid, ItemSource
 
@@ -48,6 +59,11 @@ DEFAULT_MAILBOX_NAME = "info"
 
 # First fetch without IMAP_SINCE: only messages of the last N days (ENTSCHEIDUNGEN 8.5).
 DEFAULT_SINCE_DAYS = 30
+
+# Sign-in methods per mailbox (IMAP_<NAME>_AUTH or IMAP_AUTH).
+AUTH_PASSWORD = "password"  # noqa: S105 - name of the method, not a secret
+AUTH_M365 = "m365"
+AUTH_METHODS = (AUTH_PASSWORD, AUTH_M365)
 
 _NAME_PATTERN = re.compile(r"[a-z][a-z0-9_]{0,29}")
 # IMAP dates use English month abbreviations regardless of the locale (RFC 3501).
@@ -78,11 +94,12 @@ class ImapConfig:
     # Explicit cut-off date (IMAP_SINCE); None: fixed on the first fetch (DEFAULT_SINCE_DAYS).
     since: date | None = None
     since_days: int = DEFAULT_SINCE_DAYS
+    auth: str = AUTH_PASSWORD
 
     def __repr__(self) -> str:  # never expose the password or the login
         return (
             f"ImapConfig(name={self.name!r}, host={self.host!r}, user=***, port={self.port}, "
-            f"folder={self.folder!r})"
+            f"folder={self.folder!r}, auth={self.auth!r})"
         )
 
     @property
@@ -141,7 +158,17 @@ def _parse_since_days(raw: str) -> int:
     return days
 
 
+def _parse_auth(raw: str) -> str:
+    auth = raw.lower()
+    if auth not in AUTH_METHODS:
+        raise ImapNotConfiguredError("IMAP_AUTH muss password oder m365 sein")
+    return auth
+
+
 def _mailbox_config(name: str, *, specific_credentials: bool) -> ImapConfig:
+    auth = _parse_auth(_setting(name, "AUTH", AUTH_PASSWORD))
+    if auth == AUTH_M365:
+        return _m365_mailbox_config(name, specific_credentials=specific_credentials)
     if specific_credentials:
         user = os.environ.get(f"IMAP_{name.upper()}_USER", "").strip()
         password = os.environ.get(f"IMAP_{name.upper()}_PASSWORD", "")
@@ -176,6 +203,46 @@ def _mailbox_config(name: str, *, specific_credentials: bool) -> ImapConfig:
     return config
 
 
+def _m365_mailbox_config(name: str, *, specific_credentials: bool) -> ImapConfig:
+    """Mailbox at Microsoft 365: login is the mailbox address, no password (M16)."""
+    variable = f"IMAP_{name.upper()}_USER" if specific_credentials else "IMAP_USER"
+    user = os.environ.get(variable, "").strip()
+    if not user:
+        raise ImapNotConfiguredError(f"{variable} (Adresse des Postfachs) muss gesetzt sein")
+    host = _setting(name, "HOST", M365_IMAP_HOST).lower()
+    if host != M365_IMAP_HOST:
+        # The token must never reach another server.
+        raise ImapNotConfiguredError(
+            f"Postfach {name!r}: mit IMAP_AUTH=m365 ist nur der Host {M365_IMAP_HOST} erlaubt"
+        )
+    if _setting(name, "SSL", "true").lower() in {"0", "false", "no"}:
+        raise ImapNotConfiguredError(f"Postfach {name!r}: mit IMAP_AUTH=m365 nur mit SSL")
+    try:
+        port = int(_setting(name, "PORT", "993"))
+    except ValueError as error:
+        raise ImapNotConfiguredError(f"IMAP_PORT für Postfach {name!r} ist keine Zahl") from error
+    try:
+        m365_credentials_from_env()  # fail early on the setup page, not only on fetch
+    except M365NotConfiguredError as error:
+        raise ImapNotConfiguredError(str(error)) from error
+    config = ImapConfig(
+        host=host,
+        user=user,
+        password="",
+        port=port,
+        folder=_setting(name, "FOLDER", "INBOX"),
+        use_ssl=True,
+        name=name,
+        since=_parse_since(_setting(name, "SINCE")),
+        since_days=_parse_since_days(_setting(name, "SINCE_DAYS", str(DEFAULT_SINCE_DAYS))),
+        auth=AUTH_M365,
+    )
+    problem = exclusion_problem(config)
+    if problem:
+        raise ImapExcludedMailboxError(problem)
+    return config
+
+
 def imap_configs_from_env() -> list[ImapConfig]:
     """All configured mailboxes; an empty list if IMAP is not configured at all.
 
@@ -184,10 +251,14 @@ def imap_configs_from_env() -> list[ImapConfig]:
     per mailbox (`IMAP_<NAME>_HOST`) or shared (`IMAP_HOST`). Without `IMAP_MAILBOXES` the
     single-mailbox variables of M11 configure the mailbox "info". Any invalid or excluded
     mailbox stops the whole configuration, so nothing is fetched by mistake.
+
+    `IMAP_AUTH=m365` (shared or per mailbox) signs in at Microsoft 365 via OAuth (M16);
+    `IMAP_HOST` may then be left out.
     """
     raw_names = os.environ.get("IMAP_MAILBOXES", "").strip()
     if not raw_names:
-        if not os.environ.get("IMAP_HOST", "").strip():
+        single = os.environ.get("IMAP_HOST", "").strip() or os.environ.get("IMAP_AUTH", "").strip()
+        if not single:
             return []
         return [_mailbox_config(DEFAULT_MAILBOX_NAME, specific_credentials=False)]
     names = [n.strip().lower() for n in raw_names.split(",") if n.strip()]
@@ -203,6 +274,7 @@ def imap_configs_from_env() -> list[ImapConfig]:
 
 class ImapClient(Protocol):
     def login(self, user: str, password: str) -> object: ...
+    def authenticate(self, mechanism: str, authobject: Callable[[bytes], bytes]) -> object: ...
     def select(self, mailbox: str = ..., readonly: bool = ...) -> tuple[str, list]: ...
     def uid(self, command: str, *args: str | None) -> tuple[str, list]: ...
     def response(self, code: str) -> tuple[str, list]: ...
@@ -296,12 +368,38 @@ def fetch_since(
     return since
 
 
+# Returns an OAuth access token for Microsoft 365 mailboxes; replaceable in tests.
+TokenSource = Callable[[], str]
+
+
+def _m365_token() -> str:
+    try:
+        return shared_token_provider(m365_credentials_from_env()).token()
+    except M365NotConfiguredError as error:
+        raise ImapFetchError(str(error)) from error
+
+
+def _sign_in(client: ImapClient, config: ImapConfig, token_source: TokenSource | None) -> None:
+    if config.auth != AUTH_M365:
+        client.login(config.user, config.password)
+        return
+    if config.host != M365_IMAP_HOST or not config.use_ssl:  # second check before sending
+        raise ImapFetchError(f"Token wird nur an {M365_IMAP_HOST} mit SSL gesendet")
+    try:
+        token = (token_source or _m365_token)()
+    except M365TokenError as error:
+        raise ImapFetchError(str(error)) from error
+    response = xoauth2_response(config.user, token)
+    client.authenticate("XOAUTH2", lambda _challenge: response)
+
+
 def fetch_new_mail(
     session: Session,
     config: ImapConfig,
     raw_dir: Path,
     connector: Callable[[ImapConfig], ImapClient] | None = None,
     today: date | None = None,
+    token_source: TokenSource | None = None,
 ) -> FetchSummary:
     """Import every message since the cut-off date whose UID has not been handled yet.
 
@@ -314,8 +412,17 @@ def fetch_new_mail(
     summary = FetchSummary()
     try:
         client = (connector or connect)(config)
-        client.login(config.user, config.password)
     except (OSError, imaplib.IMAP4.error) as error:
+        raise ImapFetchError(
+            f"Anmeldung am Postfach fehlgeschlagen ({type(error).__name__})"
+        ) from error
+    try:
+        _sign_in(client, config, token_source)
+    except (OSError, imaplib.IMAP4.error, ImapFetchError) as error:
+        with contextlib.suppress(OSError, imaplib.IMAP4.error):
+            client.logout()
+        if isinstance(error, ImapFetchError):
+            raise
         raise ImapFetchError(
             f"Anmeldung am Postfach fehlgeschlagen ({type(error).__name__})"
         ) from error
@@ -401,12 +508,13 @@ def fetch_all_mailboxes(
     raw_dir: Path,
     connector: Callable[[ImapConfig], ImapClient] | None = None,
     today: date | None = None,
+    token_source: TokenSource | None = None,
 ) -> FetchReport:
     """Fetch every configured mailbox; one unreachable mailbox does not stop the others."""
     report = FetchReport()
     for config in configs:
         try:
-            summary = fetch_new_mail(session, config, raw_dir, connector, today)
+            summary = fetch_new_mail(session, config, raw_dir, connector, today, token_source)
         except ImapFetchError as error:
             report.results.append(MailboxFetchResult(config.name, error=str(error)))
         else:

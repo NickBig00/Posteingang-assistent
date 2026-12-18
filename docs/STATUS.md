@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 18.12.2026 (M17 Gesundheits-Vorfilter gemergt, PR #57; davor M21 Rechnungsprüfung auf extrahierten Feldern, M20, PR #61; M16 und M18 als offene PRs #56 und #58). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 18.12.2026 (M17 Gesundheits-Vorfilter gemergt, PR #57; davor M21 Rechnungsprüfung auf extrahierten Feldern, M20, PR #61; M16 gemergt, PR #56; M18 als offener PR #58). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -13,8 +13,8 @@ Stand: 18.12.2026 (M17 Gesundheits-Vorfilter gemergt, PR #57; davor M21 Rechnung
   Stichtag für den ersten Abruf, PR #55), M17 (Gesundheits-Vorfilter vor jedem KI-Aufruf,
   PR #57), M19 (Überblick mit Kategorie und Relevanz, PR #60), M20 (Tagesübersicht,
   Zuständigkeit, Korrekturen, PR #61) und M21 (Rechnungsprüfung auf extrahierten Feldern mit
-  Gegenprobe im Text, PR #62) sind gemergt. Offen sind nur noch die Freigaben für M16
-  (Microsoft-365-OAuth, PR #56) und M18 (Pseudonymisierung, PR #58).
+  Gegenprobe im Text, PR #62) sind gemergt, ebenso M16 (Microsoft-365-Anmeldung per OAuth,
+  vorsorglich, PR #56). Offen ist nur noch die Freigabe für M18 (Pseudonymisierung, PR #58).
 - Drei Widersprüche zwischen Planung und Repository hat der Product Owner am 16.12.2026
   entschieden (unten); der Social-Pilot nutzt OpenAI für Text und Bilder.
 
@@ -26,10 +26,10 @@ Stand: 18.12.2026 (M17 Gesundheits-Vorfilter gemergt, PR #57; davor M21 Rechnung
 | Umbau | S0 modularer Monolith | PR #20 |
 | Social Media | S1–S9; Löschkonzept, Fakten-Retry | `docs/ROADMAP_social.md`, PR #21–#24 |
 | Oberfläche und Bilder | U1–U7, U9, B1–B10 | PR #25–#39 |
-| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`); M17 Gesundheits-Vorfilter vor jedem KI-Aufruf (Treffer → manuelle Prüfung mit Vorschlag „Ins Physio-Postfach verschieben“, Audit ohne Inhalt, Testsatz `samples/health_filter/`); M19 Kategorie und Ton per KI, Relevanz (Heute/Diese Woche/Nur Info/Unwichtig) per Code aus Mahnungen, Fristen und Notfall-Stichwörtern, Filter, eigene Werbe-Ansicht (Migration `0005`); M20 Tagesübersicht je Relevanz, Postfach und Zuständigkeit (jede Zahl = Link auf die Liste), Zuständigkeit Inhaber/Büro als Vorschlag per Code aus dem Profil, Korrekturen von Kategorie, Ton und Zuständigkeit mit Audit und Auswertung (Migration `0006`); M21 Rechnungsprüfung nur auf extrahierten Feldern (Netto, Steuer, Steuersatz, Positionen) mit deterministischer Gegenprobe jedes Betrags im Text, sonst „nicht prüfbar“ | `docs/ROADMAP.md`, PR #53, PR #54, PR #55, PR #57, PR #60, PR #61, PR #62 |
+| Posteingang Echtbetrieb | M13 Claude über AWS Bedrock in der EU (`LLM_PROVIDER=bedrock`, Start-Prüfung: Posteingang im Produktivbetrieb nur damit); M14 Mailabruf nur lesend mit UID-Merker (Migration `0003`); M15 mehrere Postfächer (`info`, `fitness`, `rechnung`, Physio/persönlich/privat ausgeschlossen), Postfach-Filter, Stichtag für den ersten Abruf (Migration `0004`); M16 Anmeldung an Microsoft 365 per OAuth als App (`IMAP_AUTH=m365`, Token nur im Arbeitsspeicher, keine Migration); M17 Gesundheits-Vorfilter vor jedem KI-Aufruf (Treffer → manuelle Prüfung mit Vorschlag „Ins Physio-Postfach verschieben“, Audit ohne Inhalt, Testsatz `samples/health_filter/`); M19 Kategorie und Ton per KI, Relevanz (Heute/Diese Woche/Nur Info/Unwichtig) per Code aus Mahnungen, Fristen und Notfall-Stichwörtern, Filter, eigene Werbe-Ansicht (Migration `0005`); M20 Tagesübersicht je Relevanz, Postfach und Zuständigkeit (jede Zahl = Link auf die Liste), Zuständigkeit Inhaber/Büro als Vorschlag per Code aus dem Profil, Korrekturen von Kategorie, Ton und Zuständigkeit mit Audit und Auswertung (Migration `0006`); M21 Rechnungsprüfung nur auf extrahierten Feldern (Netto, Steuer, Steuersatz, Positionen) mit deterministischer Gegenprobe jedes Betrags im Text, sonst „nicht prüfbar“ | `docs/ROADMAP.md`, PR #53, PR #54, PR #55, PR #56, PR #57, PR #60, PR #61, PR #62 |
 | Pilotreife | P1 Login und Rollen, P2 Migrationen, P3 Produktivkonfiguration, P4 Container und Deployment, P5 Backups, P6 Überwachung und Updates, P7 Kosten und Kennzahlen, P8 Abnahme und Übergabe | `docs/ROADMAP_pilot.md`, PR #41–#48 |
 
-Tests nach M17 (auf Stand M21): 1813, grün.
+Tests nach M16 und M17 (auf Stand M21): 1868, grün.
 
 ## Offen
 
@@ -38,7 +38,7 @@ Tests nach M17 (auf Stand M21): 1813, grün.
 - U8 – Usability-Test mit mindestens einer Person, die die App nicht kennt (Feinschliff erledigt,
   Test fehlt)
 - B11 – Medienbibliothek (neu aus der Planung)
-- M16 und M18 – als PRs #56 und #58 umgesetzt, warten auf die Freigabe des Product Owners
+- M18 – als PR #58 umgesetzt, wartet auf die Freigabe des Product Owners
 
 **Offene Punkte aus den Roadmaps** (Auswahl, vollständig in den Dateien)
 
@@ -102,6 +102,11 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
 **Offen zu M15 (mehrere Postfächer)**
 
 - Ist jeder Login ein Rollen-Postfach? Bei der Einrichtung vom Betreiber zu bestätigen.
+
+**Offen zu M16 (Microsoft 365)**
+
+- Liegen die Postfächer des Kunden bei Microsoft 365? Nur dann richtet der Administrator des
+  Kunden die App ein (`docs/DEPLOYMENT.md`, Abschnitt „Postfächer bei Microsoft 365 (OAuth)“).
 
 **Offen zu M17 (Gesundheits-Vorfilter)**
 

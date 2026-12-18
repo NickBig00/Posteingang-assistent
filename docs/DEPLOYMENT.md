@@ -552,6 +552,114 @@ Löschen von Briefings (Aufbewahrungsfrist) erhalten. Personenbezogene Daten ode
 werden dafür nicht gelesen. Einmal im Monat die geschätzten Kosten mit der Rechnung des
 Anbieters vergleichen und `LLM_COST_PER_CALL_EUR` bzw. `IMAGE_COST_PER_IMAGE_EUR` anpassen.
 
+## Postfächer bei Microsoft 365 (OAuth)
+
+Nur nötig, wenn der Posteingang eingeschaltet wird und die Postfächer des Kunden bei Microsoft
+365 (Exchange Online) liegen: dort ist IMAP mit Passwort abgeschaltet (`docs/ROADMAP.md` M16,
+`docs/ENTSCHEIDUNGEN.md` 8.6). Der Assistent meldet sich dann als **App** an
+(OAuth-Client-Credentials-Flow) und liest per IMAP mit einem kurzlebigen Zugriffstoken.
+
+- Das Token holt die App beim Abruf selbst bei Microsoft und hält es nur im Arbeitsspeicher;
+  es steht nie in der Datenbank, in einer Datei, im Log oder im Repository. Ein
+  Refresh-Token gibt es in diesem Verfahren nicht.
+- Das Token wird nur an `outlook.office365.com` mit SSL gesendet; jeder andere Host wird
+  abgelehnt.
+- Die App sieht **nur die Postfächer, die in Schritt 3 freigegeben werden**. Freigeben nur
+  `info`, `fitness` und `rechnung`, **nie** das Physio-Postfach oder persönliche Postfächer.
+- Der Abruf bleibt nur lesend wie bei M14 (`EXAMINE`, `BODY.PEEK[]`).
+
+Platzhalter: `TENANT_ID` (Verzeichnis-ID), `CLIENT_ID` (Anwendungs-ID), `SP_OBJECT_ID`
+(Objekt-ID der Unternehmensanwendung), `info@kunde.example.invalid` usw. für die Adressen der
+Rollen-Postfächer. Die Schritte 1–3 macht ein globaler Administrator oder Exchange-Administrator
+des Kunden; Microsoft beschreibt sie unter „Authenticate an IMAP, POP or SMTP connection using
+OAuth“ (learn.microsoft.com, Abschnitt Client-Credentials-Flow).
+
+### 1. App registrieren (Microsoft Entra Admin Center)
+
+1. **Identität → Anwendungen → App-Registrierungen → Neue Registrierung**. Name z. B.
+   „Posteingang-Assistent“, nur Konten in diesem Organisationsverzeichnis, keine
+   Umleitungs-URI.
+2. Auf der Übersichtsseite **Anwendungs-ID** (`CLIENT_ID`) und **Verzeichnis-ID**
+   (`TENANT_ID`) notieren.
+3. **API-Berechtigungen → Berechtigung hinzufügen → Von meiner Organisation verwendete APIs →
+   „Office 365 Exchange Online“ → Anwendungsberechtigungen → `IMAP.AccessAsApp`**. Keine
+   weiteren Berechtigungen (insbesondere kein Microsoft Graph `Mail.*`).
+4. **Administratorzustimmung erteilen**.
+5. **Zertifikate & Geheimnisse → Neuer geheimer Clientschlüssel**, Ablauf höchstens
+   12 Monate. Den **Wert** sofort kopieren (wird nur einmal angezeigt) und direkt auf dem Server
+   eintragen (Schritt 4), nicht per Mail oder Chat weitergeben. Ablaufdatum im Kalender
+   vormerken: rechtzeitig einen neuen Schlüssel anlegen, eintragen, den alten löschen.
+
+### 2. Dienstprinzipal in Exchange Online registrieren
+
+**Unternehmensanwendungen → Posteingang-Assistent**: dort die **Objekt-ID** (`SP_OBJECT_ID`)
+ablesen. Achtung: nicht die Objekt-ID der App-Registrierung, sondern die der
+Unternehmensanwendung.
+
+```powershell
+Install-Module -Name ExchangeOnlineManagement   # einmalig
+Connect-ExchangeOnline -Organization TENANT_ID
+New-ServicePrincipal -AppId CLIENT_ID -ObjectId SP_OBJECT_ID
+```
+
+### 3. Nur die Rollen-Postfächer freigeben
+
+```powershell
+Add-MailboxPermission -Identity "info@kunde.example.invalid" -User SP_OBJECT_ID -AccessRights FullAccess
+Add-MailboxPermission -Identity "fitness@kunde.example.invalid" -User SP_OBJECT_ID -AccessRights FullAccess
+Add-MailboxPermission -Identity "rechnung@kunde.example.invalid" -User SP_OBJECT_ID -AccessRights FullAccess
+# IMAP muss je Postfach eingeschaltet sein:
+Get-CASMailbox "info@kunde.example.invalid" | Format-List ImapEnabled
+```
+
+Exchange kennt für IMAP keine reine Leseberechtigung; `FullAccess` ist die von Microsoft
+vorgesehene Freigabe. Dass nichts im Postfach geändert wird, stellt der Assistent selbst sicher
+(M14). Prüfen, dass kein weiteres Postfach freigegeben ist:
+
+```powershell
+Get-Mailbox -ResultSize Unlimited | Get-MailboxPermission -User SP_OBJECT_ID
+```
+
+Die Liste darf nur die drei Rollen-Postfächer zeigen. Freigabe entziehen:
+`Remove-MailboxPermission -Identity "…" -User SP_OBJECT_ID -AccessRights FullAccess`.
+
+### 4. Assistent konfigurieren
+
+In `/srv/posteingang/.env.production` (chmod 600, nie ins Repository):
+
+```dotenv
+M365_TENANT_ID=TENANT_ID
+M365_CLIENT_ID=CLIENT_ID
+M365_CLIENT_SECRET=wert-des-geheimen-clientschluessels
+IMAP_MAILBOXES=info,fitness,rechnung
+IMAP_AUTH=m365
+IMAP_INFO_USER=info@kunde.example.invalid
+IMAP_FITNESS_USER=fitness@kunde.example.invalid
+IMAP_RECHNUNG_USER=rechnung@kunde.example.invalid
+IMAP_SINCE_DAYS=30
+```
+
+`IMAP_HOST` kann entfallen (Standard `outlook.office365.com`), Passwörter entfallen.
+`IMAP_AUTH` lässt sich auch je Postfach setzen (`IMAP_INFO_AUTH=m365`), falls nur ein Teil der
+Postfächer bei Microsoft liegt. Tenant- und Anwendungs-ID müssen die GUIDs sein, ein
+Domainname wird abgelehnt.
+
+### 5. Prüfen
+
+```bash
+docker compose restart app
+docker compose exec app python -m app.inbox.cli fetch-mail
+```
+
+Erwartet: je Postfach eine Zeile „Info: N neue E-Mails“. Typische Meldungen:
+
+| Meldung | Ursache |
+|---|---|
+| „Microsoft 365 lehnt die Anmeldung ab (invalid_client)“ | geheimer Clientschlüssel falsch oder abgelaufen |
+| „… (unauthorized_client)“ oder „(invalid_request)“ | Tenant- oder Anwendungs-ID falsch |
+| „Anmeldung am Postfach fehlgeschlagen (error)“ | Dienstprinzipal nicht registriert (Schritt 2), Postfach nicht freigegeben (Schritt 3), Administratorzustimmung fehlt oder IMAP im Postfach aus; nach einer Änderung bis zu 30 Minuten warten |
+| „Microsoft 365 nicht erreichbar“ | keine Verbindung zu `login.microsoftonline.com` |
+
 ## Lokaler Test mit HTTPS-Proxy
 
 Auf dem eigenen Rechner mit Docker lässt sich der komplette Stack testen. Caddy stellt für
