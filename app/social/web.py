@@ -43,6 +43,12 @@ from app.social.assets import (
     usable_assets,
 )
 from app.social.audit import briefing_audit_trail
+from app.social.autopost import (
+    autopost_view,
+    autopost_views,
+    retry_unclear,
+    start_autopost,
+)
 from app.social.briefing_image import (
     BriefingImageError,
     briefing_image,
@@ -177,6 +183,13 @@ from app.social.post_image import (
     render_post_image,
 )
 from app.social.profiles import ADDRESS_FORM_LABELS, SocialConfig, load_social_config
+from app.social.publications import (
+    PublicationError,
+    latest_publication,
+    resolve_publication,
+    stop_publication,
+)
+from app.social.publishing.factory import get_publishing_provider
 from app.social.retention import delete_briefing, delete_campaign, delete_draft
 from app.social.review import (
     ReviewNotAllowedError,
@@ -564,6 +577,7 @@ def _render_briefing(
             "briefing": briefing,
             "drafts": drafts,
             "suggested_days": {d.id: planning_day for d in drafts},
+            "autoposts": autopost_views(session, drafts),
             "results": results,
             "lights": {draft_id: _light(r) for draft_id, r in results.items()},
             "blockers": {d.id: approval_blockers(session, d, config) for d in drafts},
@@ -660,6 +674,10 @@ TOASTS: dict[str, str] = {
     "hinweise": "Beschreibung geprüft – Hinweise bestätigen, dann erzeugen",
     "uebernommen": "Von Schritt 1 übernommen",
     "geplant": "Termin gespeichert",
+    "autopost": "Übergeben – wird gepostet",
+    "autopost_geplant": "Geplant – wird automatisch gepostet",
+    "autopost_gestoppt": "Automatisches Posten gestoppt",
+    "autopost_geklaert": "Festgehalten",
     "veroeffentlicht": "Als veröffentlicht markiert",
     "extern": "Als „eingeplant (extern)“ markiert",
     "karussell": "Karussell aktualisiert",
@@ -730,7 +748,13 @@ def _respond(
 ) -> HTMLResponse | RedirectResponse:
     try:
         action()
-    except (ReviewNotAllowedError, AssetError, CalendarError, BriefingImageError) as error:
+    except (
+        ReviewNotAllowedError,
+        AssetError,
+        CalendarError,
+        BriefingImageError,
+        PublicationError,
+    ) as error:
         return _render_briefing(request, session, config, draft.briefing_id, str(error), 409)
     return _back(draft, toast)
 
@@ -1300,6 +1324,110 @@ def draft_schedule(
     )
     if back.startswith("/social/calendar") and isinstance(response, RedirectResponse):
         return RedirectResponse(back, status_code=303)
+    return response
+
+
+@router.post("/social/drafts/{draft_id}/autopost", response_model=None)
+def draft_autopost(
+    request: Request,
+    session: SessionDep,
+    config: ConfigDep,
+    user: UserDep,
+    draft_id: int,
+    mode: Annotated[str, Form()] = "",
+    day: Annotated[str, Form()] = "",
+    time_of_day: Annotated[str, Form(alias="time")] = "",
+    back: Annotated[str, Form()] = "",
+) -> HTMLResponse | RedirectResponse:
+    """A person posts an approved post directly: `mode` "now" or "scheduled" (local time)."""
+    draft = _draft_or_404(session, draft_id)
+    when_local: datetime | None = None
+    # Posting at once only on the explicit value: a broken form never publishes anything.
+    if mode != "now":
+        try:
+            when_local = datetime.combine(date.fromisoformat(day), time.fromisoformat(time_of_day))
+        except ValueError:
+            return _render_briefing(
+                request, session, config, draft.briefing_id, "Bitte Datum und Uhrzeit angeben.", 422
+            )
+    response = _respond(
+        request,
+        session,
+        config,
+        draft,
+        lambda: start_autopost(session, config, draft, user, when_local),
+        "autopost" if when_local is None else "autopost_geplant",
+    )
+    if back.startswith("/social/calendar") and isinstance(response, RedirectResponse):
+        return RedirectResponse(back, status_code=303)
+    return response
+
+
+@router.post("/social/drafts/{draft_id}/autopost/stop", response_model=None)
+def draft_autopost_stop(
+    request: Request, session: SessionDep, config: ConfigDep, user: UserDep, draft_id: int
+) -> HTMLResponse | RedirectResponse:
+    """Stop a planned direct post; the post stays approved and leaves the calendar."""
+    draft = _draft_or_404(session, draft_id)
+
+    def stop() -> None:
+        stop_publication(session, draft, user)
+        unschedule_draft(session, draft, user)
+
+    return _respond(request, session, config, draft, stop, "autopost_gestoppt")
+
+
+@router.post("/social/drafts/{draft_id}/autopost/retry", response_model=None)
+def draft_autopost_retry(
+    request: Request, session: SessionDep, config: ConfigDep, user: UserDep, draft_id: int
+) -> HTMLResponse | RedirectResponse:
+    """Repeat an unanswered request (same key, never a second post)."""
+    draft = _draft_or_404(session, draft_id)
+    return _respond(
+        request,
+        session,
+        config,
+        draft,
+        lambda: retry_unclear(session, config, draft, user),
+        "autopost",
+    )
+
+
+@router.post("/social/drafts/{draft_id}/autopost/resolve", response_model=None)
+def draft_autopost_resolve(
+    request: Request,
+    session: SessionDep,
+    config: ConfigDep,
+    user: UserDep,
+    draft_id: int,
+    posted: Annotated[bool, Form()],
+) -> HTMLResponse | RedirectResponse:
+    """A person checked the platform and says whether the post is online."""
+    draft = _draft_or_404(session, draft_id)
+    return _respond(
+        request,
+        session,
+        config,
+        draft,
+        lambda: resolve_publication(session, draft, posted, user),
+        "autopost_geklaert",
+    )
+
+
+@router.get("/social/drafts/{draft_id}/publication", response_class=HTMLResponse)
+def draft_publication(request: Request, session: SessionDep, draft_id: int) -> HTMLResponse:
+    """HTMX while posting: the current state; reloads the page once the result is there."""
+    draft = _draft_or_404(session, draft_id)
+    publication = latest_publication(session, draft_id)
+    if publication is None:
+        raise HTTPException(status_code=404, detail="Kein automatisches Posten")
+    response = templates.TemplateResponse(
+        request,
+        "_flow_publication.html",
+        {"d": draft, "a": autopost_view(session, draft, publication)},
+    )
+    if not publication.in_progress:
+        response.headers["HX-Refresh"] = "true"
     return response
 
 
@@ -1922,6 +2050,8 @@ def calendar_page(
         .where(PostDraft.status == PostStatus.APPROVED)
         .order_by(col(PostDraft.id))
     ).all()
+    shown = [e.draft for week in weeks for cell in week for e in cell.entries]
+    shown += [draft for draft, _ in unplanned]
     return templates.TemplateResponse(
         request,
         "social_calendar.html",
@@ -1934,6 +2064,8 @@ def calendar_page(
             "following": following,
             "unplanned": [draft for draft, _ in unplanned],
             "suggested_days": {d.id: suggested_day(b, today) for d, b in unplanned},
+            "autoposts": autopost_views(session, shown),
+            "autopost_on": get_publishing_provider() is not None,
             "config": config,
             **_labels(config),
         },
@@ -2067,23 +2199,33 @@ def campaign_detail(
 # --- deletion concept ---
 
 
-@router.post("/social/briefings/{briefing_id}/delete")
-def briefing_delete(session: SessionDep, user: UserDep, briefing_id: int) -> RedirectResponse:
+@router.post("/social/briefings/{briefing_id}/delete", response_model=None)
+def briefing_delete(
+    request: Request, session: SessionDep, config: ConfigDep, user: UserDep, briefing_id: int
+) -> HTMLResponse | RedirectResponse:
     """Delete a briefing with drafts, checks, images and model outputs (audit stays)."""
     briefing = _briefing_or_404(session, briefing_id)
     campaign_id = briefing.campaign_id
-    delete_briefing(session, briefing_id, user)
+    try:
+        delete_briefing(session, briefing_id, user)
+    except PublicationError as error:
+        return _render_briefing(request, session, config, briefing_id, str(error), 409)
     if campaign_id is not None and session.get(Campaign, campaign_id) is not None:
         return RedirectResponse(f"/social/campaigns/{campaign_id}", status_code=303)
     return RedirectResponse("/social", status_code=303)
 
 
-@router.post("/social/drafts/{draft_id}/delete")
-def draft_delete(session: SessionDep, user: UserDep, draft_id: int) -> RedirectResponse:
+@router.post("/social/drafts/{draft_id}/delete", response_model=None)
+def draft_delete(
+    request: Request, session: SessionDep, config: ConfigDep, user: UserDep, draft_id: int
+) -> HTMLResponse | RedirectResponse:
     """Delete one draft (the briefing and its other drafts stay)."""
     draft = _draft_or_404(session, draft_id)
     briefing_id = draft.briefing_id
-    delete_draft(session, draft_id, user)
+    try:
+        delete_draft(session, draft_id, user)
+    except PublicationError as error:
+        return _render_briefing(request, session, config, briefing_id, str(error), 409)
     return RedirectResponse(f"/social/briefings/{briefing_id}", status_code=303)
 
 
@@ -2104,5 +2246,8 @@ def asset_revoke(
 def campaign_delete(session: SessionDep, user: UserDep, campaign_id: int) -> RedirectResponse:
     """Delete a campaign with all its briefings."""
     _campaign_or_404(session, campaign_id)
-    delete_campaign(session, campaign_id, user)
+    try:
+        delete_campaign(session, campaign_id, user)
+    except PublicationError as error:
+        raise HTTPException(status_code=409, detail=str(error)) from error
     return RedirectResponse("/social/campaigns", status_code=303)

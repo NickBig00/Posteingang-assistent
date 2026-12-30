@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from pydantic import JsonValue
-from sqlalchemy import JSON, Column, DateTime
+from sqlalchemy import JSON, Column, DateTime, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from app.core.approval import ReviewDecision
@@ -406,6 +406,71 @@ class CarouselCheck(SQLModel, table=True):
     consent_required: bool = False
     confirmed_by: str | None = None
     confirmed_at: datetime | None = Field(default=None, sa_column=_optional_timestamp_column())
+
+
+class PublicationStatus(StrEnum):
+    # The request to the service is on its way.
+    SENDING = "sending"
+    SCHEDULED = "scheduled"
+    PROCESSING = "processing"
+    PUBLISHED = "published"
+    FAILED = "failed"
+    # Stopped by a person before posting.
+    CANCELED = "canceled"
+    # No usable answer: a person has to check whether the service took the post.
+    UNCLEAR = "unclear"
+
+
+# While one of these holds, the post must not be posted or planned a second time.
+ACTIVE_PUBLICATIONS = frozenset(
+    {
+        PublicationStatus.SENDING,
+        PublicationStatus.SCHEDULED,
+        PublicationStatus.PROCESSING,
+        PublicationStatus.UNCLEAR,
+    }
+)
+
+
+class Publication(SQLModel, table=True):
+    """One order of a person to post an approved draft via a publishing service (8.15).
+
+    Holds no post content. A failed or stopped order stays as record; a new one gets the next
+    `attempt`, so two simultaneous clicks can never create two orders.
+    """
+
+    __table_args__ = (
+        UniqueConstraint("draft_id", "attempt", name="uq_publication_draft_attempt"),
+        {"sqlite_autoincrement": True},
+    )
+
+    id: int | None = Field(default=None, primary_key=True)
+    draft_id: int = Field(foreign_key="postdraft.id", index=True)
+    attempt: int = 1
+    provider: str
+    status: PublicationStatus = Field(default=PublicationStatus.SENDING, index=True)
+    # None: post right away.
+    scheduled_at: datetime | None = Field(default=None, sa_column=_optional_timestamp_column())
+    idempotency_key: str
+    remote_id: str | None = None
+    # The copy at the service is gone (stopped or deletion concept).
+    remote_deleted: bool = False
+    # The copy must go, but the service could not be reached yet: the sync tries again.
+    delete_pending: bool = False
+    permalink: str | None = None
+    error: str | None = None
+    requested_by: str
+    requested_at: datetime = Field(default_factory=utcnow, sa_column=timestamp_column())
+    checked_at: datetime | None = Field(default=None, sa_column=_optional_timestamp_column())
+
+    @property
+    def is_active(self) -> bool:
+        return self.status in ACTIVE_PUBLICATIONS
+
+    @property
+    def in_progress(self) -> bool:
+        """Posting right now: the page refreshes itself."""
+        return self.status in (PublicationStatus.SENDING, PublicationStatus.PROCESSING)
 
 
 class RevisionTarget(StrEnum):

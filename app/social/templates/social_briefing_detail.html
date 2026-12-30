@@ -90,7 +90,7 @@
       <div class="stepper pt-3">
         {% for d in drafts %}{% set f = flows[d.id] %}
         <div id="panel-{{ d.channel.value }}" role="tabpanel" aria-labelledby="tab-{{ d.channel.value }}" data-tab="{{ d.channel.value }}" {% if d.channel.value != active_tab %}hidden{% endif %}>
-          {% if f.released %}{% include "_flow_publish.html" %}{% else %}{% include "_flow_text.html" %}{% endif %}
+          {% if f.released %}{% include "_flow_publish.html" %}{% else %}{% set a = autoposts[d.id] %}{% if a.show_state %}<div class="mb-5">{% include "_flow_publication.html" %}</div>{% endif %}{% include "_flow_text.html" %}{% endif %}
         </div>
         {% endfor %}
 

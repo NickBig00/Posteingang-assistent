@@ -292,7 +292,25 @@ Freigabe) und Löschkonzept; Screenshots im PR.
 
 ---
 
+## [x] B12 – Direkt posten und planen
+
+Entscheidung des Product Owners vom 30.12.2026 (`docs/ENTSCHEIDUNGEN.md` 8.15).
+
+- Nach der Freigabe drei Wege: jetzt posten, zu einem Zeitpunkt posten, selbst posten
+- Austauschbarer Dienst (`app/social/publishing/`), zuerst Postproxy; ausgeschaltet, bis der
+  Betreiber ihn einrichtet
+- Verschieben, Stoppen, verständliche Fehler, kein doppeltes Posten
+- KI-Kennzeichnung, Widerruf und Löschkonzept gelten auch beim Dienst
+
+**Akzeptanz:** Tests ohne echte Aufrufe (Fake-Anbieter, nachgestellte Antworten) für alle Wege,
+Fehler, Widerruf und Löschen; ohne Einrichtung bleibt die App unverändert.
+
+---
+
 ## Offene Punkte
+
+- [ ] **Direktes Posten mit echtem Konto testen (B12):** Beitrag, Story, Karussell, Verschieben
+  und Stoppen einmal mit Postproxy und einem Testkonto durchspielen (`docs/DEPLOYMENT.md`).
 
 - [ ] **Kursleitung und Personenprüfung (B10):** Ein Name als Kursleitung löst wie jeder Name
   im Beitrag die Personen-Warnung aus (Bestätigung nötig). Zu entscheiden, ob die im Briefing

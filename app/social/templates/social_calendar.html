@@ -38,6 +38,10 @@
               {{ e.local_time.strftime("%H:%M") }} {{ channel_labels[e.draft.channel] }}</a>
             <div class="text-ink-muted">{{ occasion_labels.get(e.briefing.occasion_type, e.briefing.occasion_type) }} · {{ post_status_labels[e.draft.status] }}</div>
             {% if e.draft.is_scheduled_externally %}<div class="mt-0.5 font-medium text-sky-800" data-external>eingeplant (extern)</div>{% endif %}
+            {% set order = autoposts[e.draft.id].publication %}
+            {% if order and not published %}{% if order.status.value == "scheduled" %}<div class="mt-0.5 font-medium text-ink" data-autopost>postet automatisch</div>
+            {% elif order.in_progress %}<div class="mt-0.5 font-medium text-ink" data-autopost>wird gepostet …</div>
+            {% elif order.status.value in ("failed", "unclear") %}<div class="mt-0.5 font-medium text-red-700" data-autopost>{{ "nicht gepostet" if order.status.value == "failed" else "bitte klären" }}</div>{% endif %}{% endif %}
             {% if view == "week" and e.draft.status.value == "scheduled" %}
             <div class="mt-1">{% set d = e.draft %}{% set compact = true %}{% set back = request.url.path ~ "?" ~ request.url.query %}{% include "_social_schedule.html" %}{% set compact = false %}</div>
             {% endif %}
@@ -71,8 +75,8 @@
       {% endfor %}
     </ul>
     {% else %}<p class="text-sm text-ink-muted">Keine – alle freigegebenen Beiträge haben einen Termin.</p>{% endif %}
-    <p class="mt-3 text-xs text-ink-subtle">Veröffentlicht wird von Hand direkt in Instagram, Facebook bzw. LinkedIn.
-      „eingeplant (extern)“ und „Als veröffentlicht markieren“ halten nur fest, was dort geschehen ist.</p>
+    <p class="mt-3 text-xs text-ink-subtle">{% if autopost_on %}„Automatisch posten“ stellt den Beitrag zum Termin online. „Nur Termin“ trägt ihn nur im Kalender ein, gepostet wird dann von Hand.{% else %}Veröffentlicht wird von Hand direkt in Instagram, Facebook bzw. LinkedIn.
+      „eingeplant (extern)“ und „Als veröffentlicht markieren“ halten nur fest, was dort geschehen ist.{% endif %}</p>
   </div>
 </section>
 {% endblock %}

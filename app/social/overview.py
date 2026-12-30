@@ -7,11 +7,15 @@ from sqlmodel import Session, func, select
 from app.core.models import utcnow
 from app.core.overview import ModuleOverview, Tile, TodoItem
 from app.social.calendar import calendar_entries, to_local
-from app.social.models import CHANNEL_LABELS, PostDraft, PostStatus
+from app.social.models import CHANNEL_LABELS, PostDraft, PostStatus, PublicationStatus
+from app.social.publications import latest_publications
+from app.social.publishing.factory import get_publishing_provider
 
 LIST_PATH = "/social"
 # How far back overdue (scheduled, not yet marked as published) posts are listed.
 OVERDUE_DAYS = 30
+# How far ahead failed direct posts are listed (e.g. the service rejected the image early).
+PROBLEM_DAYS = 366
 
 
 def status_counts(session: Session) -> dict[PostStatus, int]:
@@ -54,7 +58,9 @@ def social_overview(session: Session, now: datetime | None = None) -> ModuleOver
             counts[PostStatus.SCHEDULED],
             status_href(PostStatus.SCHEDULED),
             "info",
-            "Von Hand veröffentlichen",
+            "Automatisch oder von Hand"
+            if get_publishing_provider() is not None
+            else "Von Hand veröffentlichen",
         ),
     ]
     today = to_local(now or utcnow()).date()
@@ -69,23 +75,38 @@ def social_overview(session: Session, now: datetime | None = None) -> ModuleOver
 
 
 def _publish_todos(session: Session, today: date) -> list[TodoItem]:
-    """Scheduled posts due today or overdue: they have to be published by hand."""
+    """Scheduled posts due today or overdue: they have to be published by hand,
+    or direct posting failed and a person has to decide."""
     entries = calendar_entries(
-        session, today - timedelta(days=OVERDUE_DAYS), today + timedelta(days=1)
+        session, today - timedelta(days=OVERDUE_DAYS), today + timedelta(days=PROBLEM_DAYS)
     )
+    orders = latest_publications(session, [e.draft.id for e in entries if e.draft.id is not None])
     todos = []
     for entry in entries:
         if entry.draft.status != PostStatus.SCHEDULED:
             continue
+        order = orders.get(entry.draft.id or 0)
+        problem = order is not None and order.status in (
+            PublicationStatus.FAILED,
+            PublicationStatus.UNCLEAR,
+        )
+        if order is not None and order.is_active and not problem:
+            continue  # posted by the service, nothing to do
+        if entry.local_time.date() > today and not problem:
+            continue
         overdue = entry.local_time.date() < today
-        when = entry.local_time.strftime("%d.%m. %H:%M" if overdue else "%H:%M")
+        when = entry.local_time.strftime(
+            "%d.%m. %H:%M" if entry.local_time.date() != today else "%H:%M"
+        )
         todos.append(
             TodoItem(
-                title=f"{CHANNEL_LABELS[entry.draft.channel]} veröffentlichen",
+                title=f"{CHANNEL_LABELS[entry.draft.channel]}: automatisches Posten prüfen"
+                if problem
+                else f"{CHANNEL_LABELS[entry.draft.channel]} veröffentlichen",
                 detail=f"Briefing {entry.briefing.id} · geplant {when} Uhr",
                 href=f"/social/briefings/{entry.briefing.id}#draft-{entry.draft.id}",
-                tone="error" if overdue else "warning",
-                badge="überfällig" if overdue else "heute",
+                tone="error" if overdue or problem else "warning",
+                badge="nicht gepostet" if problem else "überfällig" if overdue else "heute",
             )
         )
     return todos

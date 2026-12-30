@@ -6,6 +6,9 @@ its drafts, check results, review decisions, images (database entries and files)
 raw model outputs of its LLM calls. Audit entries stay: they only hold hashes, ids and
 metadata. A campaign without briefings is removed as well.
 
+Copies at the publishing service (direct posting, 8.15) are deleted first; a post that is
+handed over for posting cannot be deleted before a person stopped it.
+
 Retention: finished briefings – every post published or rejected – are deleted once their
 last activity is older than `RETENTION_DAYS`. Briefings with open posts are kept.
 """
@@ -35,6 +38,12 @@ from app.social.models import (
     as_utc,
 )
 from app.social.post_image import delete_briefing_image
+from app.social.publications import (
+    LOCKED,
+    PublicationError,
+    active_publication,
+    delete_publications,
+)
 from app.social.revisions import delete_revisions
 
 logger = logging.getLogger(__name__)
@@ -67,6 +76,8 @@ def delete_briefing(session: Session, briefing_id: int, user: str, reason: str =
     draft_ids = list(
         session.exec(select(PostDraft.id).where(PostDraft.briefing_id == briefing_id)).all()
     )
+    # First of all: raises while direct posting is planned or a copy there cannot be deleted.
+    delete_publications(session, [d for d in draft_ids if d is not None])
     entry_ids = [e.id for e in briefing_audit_trail(session, briefing_id) if e.id is not None]
     files = {
         a.stored_path
@@ -125,6 +136,7 @@ def delete_draft(session: Session, draft_id: int, user: str) -> bool:
     if draft is None:
         return False
     briefing_id = draft.briefing_id
+    delete_publications(session, [draft_id])
     entry_ids = [
         e.id
         for e in briefing_audit_trail(session, briefing_id)
@@ -165,6 +177,12 @@ def delete_campaign(session: Session, campaign_id: int, user: str) -> bool:
     briefing_ids = session.exec(
         select(Briefing.id).where(Briefing.campaign_id == campaign_id)
     ).all()
+    # All or nothing: no half-deleted campaign because one post is handed over for posting.
+    drafts = session.exec(
+        select(PostDraft.id).where(col(PostDraft.briefing_id).in_(briefing_ids))
+    ).all()
+    if any(active_publication(session, d) for d in drafts if d is not None):
+        raise PublicationError(LOCKED)
     for briefing_id in briefing_ids:
         if briefing_id is not None:
             delete_briefing(session, briefing_id, user)
@@ -208,7 +226,14 @@ def purge_expired(
         and is_finished(session, briefing)
         and last_activity(session, briefing) < cutoff
     ]
+    deleted = []
     for briefing_id in expired:
-        delete_briefing(session, briefing_id, SYSTEM_ACTOR, reason="retention")
-    logger.info("social retention purge deleted %d briefings", len(expired))
-    return PurgeSummary(deleted_briefing_ids=expired, cutoff=cutoff)
+        try:
+            delete_briefing(session, briefing_id, SYSTEM_ACTOR, reason="retention")
+        except PublicationError:
+            # The copy at the publishing service is still there: the next run tries again.
+            logger.warning("social briefing %s kept: copy at the service remains", briefing_id)
+            continue
+        deleted.append(briefing_id)
+    logger.info("social retention purge deleted %d briefings", len(deleted))
+    return PurgeSummary(deleted_briefing_ids=deleted, cutoff=cutoff)

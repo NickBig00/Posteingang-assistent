@@ -1,5 +1,9 @@
 {% if d.status.value in ("approved", "scheduled") %}
-<form method="post" action="/social/drafts/{{ d.id }}/schedule" class="flex flex-wrap items-center gap-2 text-sm"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+{# With direct posting (8.15) the planning says who posts: the app or a person. #}
+{% set auto = auto_state | default(none) or (autoposts | default({})).get(d.id) %}
+{% set moves_auto = auto and auto.publication and auto.publication.status.value == "scheduled" %}
+{% if not (auto and auto.locked and not moves_auto) %}
+<form method="post" action="/social/drafts/{{ d.id }}/{{ 'autopost' if moves_auto else 'schedule' }}" class="flex flex-wrap items-center gap-2 text-sm"><input type="hidden" name="csrf_token" value="{{ csrf_token }}">
   {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
   {# Campaign posts: the date of the step is prefilled, only the time is missing. #}
   {% set planned = (d.scheduled_at | local) if d.scheduled_at else none %}
@@ -7,7 +11,14 @@
   {% set input_class = "input py-1.5 " ~ ("w-full min-w-0 px-1.5 text-xs" if compact else "w-auto") %}
   <input type="date" name="day" required aria-label="Geplantes Datum" value="{{ planned_day.strftime('%Y-%m-%d') if planned_day else '' }}" class="{{ input_class }}">
   <input type="time" name="time" required aria-label="Geplante Uhrzeit" value="{{ planned.strftime('%H:%M') if planned else '' }}" class="{{ input_class }}">
+  {% if moves_auto %}<input type="hidden" name="mode" value="scheduled">{% endif %}
+  {% if auto and auto.can_start and not auto.problem and back %}
+  <button type="submit" class="btn btn-primary btn-sm" name="mode" value="scheduled" formaction="/social/drafts/{{ d.id }}/autopost">Automatisch posten</button>
+  <button type="submit" class="btn btn-secondary btn-sm">{{ "Verschieben" if d.status.value == "scheduled" else "Nur Termin" }}</button>
+  {% else %}
   <button type="submit" class="btn btn-secondary btn-sm">
     {{ "Verschieben" if d.status.value == "scheduled" else "Planen" }}</button>
+  {% endif %}
 </form>
+{% endif %}
 {% endif %}

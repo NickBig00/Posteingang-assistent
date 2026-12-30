@@ -16,6 +16,7 @@ from app.inbox.cli import main as inbox_main
 from app.social.cli import COMMANDS as SOCIAL_COMMANDS
 from app.social.cli import main as social_main
 from app.social.post_image import migrate_briefing_images
+from app.social.publishing.factory import publishing_problems
 
 IMAGE_MODELS_COMMAND = "image-models"
 CONFIG_CHECK_COMMAND = "config-check"
@@ -32,7 +33,8 @@ def config_check() -> int:
     except ModuleConfigError as error:
         print(error, file=sys.stderr)
         return 1
-    problems = production_problems(modules)
+    social_problems = publishing_problems(production=True) if "social" in modules else []
+    problems = production_problems(modules, social_problems)
     mode = "Produktivbetrieb" if is_production() else "Entwicklung (APP_ENV nicht production)"
     if problems:
         print(f"Betriebsart: {mode}. Für den Produktivbetrieb fehlt noch:", file=sys.stderr)

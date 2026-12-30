@@ -27,6 +27,8 @@ from app.inbox.overview import inbox_overview
 from app.social import web as social_web
 from app.social.overview import social_overview
 from app.social.profiles import profile_brand_color
+from app.social.publications import start_publication_sync
+from app.social.publishing.factory import publishing_problems
 
 # Available modules in navigation order: key -> (routes, sidebar entries, start page figures).
 MODULES: dict[str, tuple[APIRouter, list[NavEntry], OverviewProvider]] = {
@@ -47,11 +49,19 @@ BRAND_COLOR_PROVIDERS: dict[str, BrandColorProvider] = {"social": profile_brand_
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     setup_logging()
     # Production mode: refuse to start with missing or unsafe settings (clear list of problems).
-    require_production_config(enabled_modules(list(MODULES)))
+    enabled = enabled_modules(list(MODULES))
+    social_problems = publishing_problems(production=True) if "social" in enabled else []
+    require_production_config(enabled, social_problems)
     log_configuration_problems()
     # Schema changes only by migration (`db-upgrade`); never patched at start-up.
     require_current_schema(engine)
-    yield
+    # Direct posting: read back what the publishing service did (only if configured).
+    sync = start_publication_sync(engine) if "social" in enabled else None
+    try:
+        yield
+    finally:
+        if sync is not None:
+            sync.stop()
 
 
 def create_app() -> FastAPI:

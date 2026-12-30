@@ -17,7 +17,7 @@ Entscheidungen des Product Owners stehen gesammelt in `docs/ENTSCHEIDUNGEN.md`, 
 ## Architektur und Module
 
 - **Architektur:** Die Anwendung ist ein modularer Monolith mit `app/core/`, `app/inbox/` und `app/social/`. Module nutzen `core`, aber nicht die Interna anderer Module. Gemeinsame Funktionen gehören nach `core`. Spezifikationen: `docs/SPEC.md` (Kern und Posteingang), `docs/SPEC_social.md` (Social Media). Fahrpläne: `docs/ROADMAP.md`, `docs/ROADMAP_social.md`, `docs/ROADMAP_pilot.md` (Pilotreife: Betrieb des Social-Media-Moduls bei einem Pilotkunden).
-- **Social-Media-Regeln:** Kein automatisches Veröffentlichen. Keine Namen oder Daten von Mitgliedern oder Patienten in Beiträgen; ein Mitgliedername ist ein Fehler, den nur die bestätigte Einwilligung der Person aufhebt (Audit-Eintrag). Fakten aus dem Briefing (Datum, Uhrzeit, Preis, Ort) dürfen vom LLM nicht verändert werden. Warnungen zu Gesundheitsversprechen müssen vor der Freigabe bestätigt werden.
+- **Social-Media-Regeln:** Kein Veröffentlichen ohne Klick eines Menschen: Direkt gepostet oder zum Posten eingeplant wird nur ein freigegebener Beitrag, jeder einzeln durch einen Menschen (`docs/ENTSCHEIDUNGEN.md` 8.15). Aufrufe des Posting-Dienstes laufen nur über `app/social/publishing/`; Tests nutzen den Fake-Anbieter. Keine Namen oder Daten von Mitgliedern oder Patienten in Beiträgen; ein Mitgliedername ist ein Fehler, den nur die bestätigte Einwilligung der Person aufhebt (Audit-Eintrag). Fakten aus dem Briefing (Datum, Uhrzeit, Preis, Ort) dürfen vom LLM nicht verändert werden. Warnungen zu Gesundheitsversprechen müssen vor der Freigabe bestätigt werden.
 
 ## Tech-Stack
 

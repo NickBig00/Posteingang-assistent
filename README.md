@@ -58,8 +58,12 @@ startet die App mit Beispieldaten auf einer temporären Datenbank und legt PNGs 
 
 ### Veröffentlichen (Social Media)
 
-Das System postet nichts selbst; veröffentlicht wird von Hand direkt in Instagram, Facebook bzw.
-LinkedIn. Für freigegebene Beiträge gibt es „Text kopieren“ (inkl. Hashtags), den
+Nach der Freigabe entscheidet ein Mensch: **jetzt posten**, **zu einem Zeitpunkt posten** oder
+**selbst posten**. Die ersten beiden Wege laufen über einen externen Dienst (Postproxy) und sind
+ausgeschaltet, bis er eingerichtet ist (`docs/DEPLOYMENT.md`, Abschnitt „Direkt posten“). Zum
+Ausprobieren ohne Konto: `PUBLISHING_PROVIDER=fake`, dann geht nichts wirklich online.
+
+Für das Posten von Hand direkt in Instagram, Facebook bzw. LinkedIn: Für freigegebene Beiträge gibt es „Text kopieren“ (inkl. Hashtags), den
 Download des Bildes als JPEG im Format des Kanals (Instagram-Beitrag und Facebook 4:5, Story
 9:16, LinkedIn 1:1; Metadaten wie Standort werden entfernt) und die Markierung „eingeplant
 (extern)“ im Kalender. Die Entwurfsansicht zeigt eine ungefähre Vorschau je Kanal.
@@ -600,8 +604,9 @@ Fehler. Jedes Ergebnis hat eine Begründung; die betroffene Textstelle wird im E
 - **Planen/Verschieben:** freigegebene Beiträge bekommen einen Termin (Ortszeit
   Europe/Berlin, gespeichert in UTC; keine Termine in der Vergangenheit). „Aus Kalender nehmen“
   setzt den Beitrag zurück auf „Freigegeben“.
-- **Veröffentlicht per Klick:** veröffentlicht wird von Hand auf der Plattform; „Als
-  veröffentlicht markieren“ hält nur Zeitpunkt und Person fest. Das System postet nichts.
+- **Veröffentlicht per Klick:** beim Posten von Hand hält „Als veröffentlicht markieren“ nur
+  Zeitpunkt und Person fest. Beim direkten Posten setzt die App den Status selbst, sobald der
+  Dienst es bestätigt.
 - **Export:** Text kopieren, Beitrag als Textdatei (`/social/drafts/<id>/export`, erst nach der
   Freigabe) und der ganze Kalender als iCalendar-Datei (`/social/calendar.ics`, RFC 5545: UTC,
   Zeilen gefaltet, Text maskiert; mit der Bibliothek `icalendar` gegengeprüft).

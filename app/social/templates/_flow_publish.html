@@ -4,8 +4,40 @@
 {% set pi = post_images[d.id] %}
 {% call ui.step(4, "Veröffentlichen", "draft-" ~ d.id, "done" if d.status.value == "published" else "open", post_status_labels[d.status]) %}
 {% if review %}<p class="text-[13px] text-green-800">✓ Freigegeben von {{ review.reviewer }} am {{ review.reviewed_at.strftime("%d.%m.%Y %H:%M") }}</p>{% endif %}
+{% set a = autoposts[d.id] %}
+{% set platform = channel_labels[d.channel] | replace("-Beitrag", "") | replace("-Story", "") %}
+{% if a.test_mode %}{{ ui.alert("Testbetrieb: Direktes Posten wird nur simuliert, es geht nichts online.", "warning") }}{% endif %}
+{% if a.publication and a.show_state %}
+<div class="rounded-card border border-line bg-surface p-5 shadow-card">{% include "_flow_publication.html" %}</div>
+{% endif %}
+{% if a.can_start %}
+<div class="space-y-5 rounded-card border border-line bg-surface p-5 shadow-card" id="autopost-{{ d.id }}">
+  <p class="text-sm font-semibold">Wie soll der Beitrag online gehen?</p>
+  {% if a.problem %}{{ ui.alert(a.problem, "warning") }}{% else %}
+  <div class="space-y-2">
+    <p class="text-sm font-medium">Jetzt posten</p>
+    <p class="text-[13px] text-ink-muted">Geht sofort bei {{ platform }} online, genau wie in der Vorschau.</p>
+    <form method="post" action="/social/drafts/{{ d.id }}/autopost" onsubmit="return confirm('Jetzt bei {{ platform }} posten? Der Beitrag ist danach öffentlich.')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="mode" value="now"><button type="submit" class="btn btn-primary">Jetzt posten</button></form>
+  </div>
+  <div class="space-y-2 border-t border-line pt-4">
+    <p class="text-sm font-medium">Zu einem Zeitpunkt posten</p>
+    <p class="text-[13px] text-ink-muted">Die App postet dann von allein. Bis dahin können Sie verschieben oder stoppen.</p>
+    {% set planned = (d.scheduled_at | local) if d.scheduled_at else none %}
+    {% set planned_day = planned or suggested_days.get(d.id) %}
+    <form method="post" action="/social/drafts/{{ d.id }}/autopost" class="flex flex-wrap items-center gap-2 text-sm"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="mode" value="scheduled">
+      <input type="date" name="day" required aria-label="Datum zum Posten" value="{{ planned_day.strftime('%Y-%m-%d') if planned_day else '' }}" class="input w-auto py-1.5">
+      <input type="time" name="time" required aria-label="Uhrzeit zum Posten" value="{{ planned.strftime('%H:%M') if planned else '' }}" class="input w-auto py-1.5">
+      <button type="submit" class="btn btn-secondary">Posten planen</button></form>
+  </div>
+  {% if a.made_with_ai %}<p class="text-[13px] text-ink-muted" data-autopost-ai>Die KI-Kennzeichnung für das Bild wird beim Posten automatisch gesetzt.</p>{% endif %}
+  {% endif %}
+</div>
+{% endif %}
+{% if not a.locked and not (a.publication and a.publication.status.value == "published") %}
+{% if a.available %}<details id="selbst-posten-{{ d.id }}" {% if d.status.value == "scheduled" or a.problem %}open{% endif %}>
+<summary class="cursor-pointer text-sm font-medium text-brand-text">Selbst posten <span class="font-normal text-ink-subtle">(Text kopieren, Bild herunterladen)</span></summary><div class="mt-3">{% endif %}
 <div class="space-y-4 rounded-card border border-line bg-surface p-5 shadow-card" id="publish-aids-{{ d.id }}">
-  <p class="text-[13px] text-ink-muted">Das System postet nichts selbst: {{ 'Text und Bild' if d.has_post_text else 'Das Bild' }} übernehmen Sie von Hand in {{ channel_labels[d.channel] | replace("-Beitrag", "") | replace("-Story", "") }}.</p>
+  <p class="text-[13px] text-ink-muted">{% if a.available %}Hier postet die App nichts: {% else %}Das System postet nichts selbst: {% endif %}{{ 'Text und Bild' if d.has_post_text else 'Das Bild' }} übernehmen Sie von Hand in {{ channel_labels[d.channel] | replace("-Beitrag", "") | replace("-Story", "") }}.</p>
   <ol class="space-y-4">
     {% if d.has_post_text %}<li class="flex flex-wrap items-center gap-3"><span class="step-marker static step-open" aria-hidden="true">1</span>
       <button type="button" class="btn btn-primary" data-copy="{{ d.full_text }}">{{ ui.icon("copy") }}<span data-copy-label>Text kopieren</span></button>
@@ -34,7 +66,9 @@
   </ol>
   {% if d.scheduled_at %}<p class="flex items-center gap-2 text-sm">{{ ui.icon("calendar", "h-4 w-4 text-ink-subtle") }}Geplant: <strong>{{ (d.scheduled_at | local).strftime("%d.%m.%Y %H:%M") }} Uhr</strong></p>{% endif %}
 </div>
-{% if d.status.value in ("approved", "scheduled") %}
+{% if a.available %}</div></details>{% endif %}
+{% endif %}
+{% if d.status.value in ("approved", "scheduled") and not a.locked %}
 <form method="post" action="/social/drafts/{{ d.id }}/reject" onsubmit="return confirm('Freigabe zurückziehen und den Beitrag verwerfen?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn btn-link btn-sm px-0 text-ink-subtle">Freigabe zurückziehen (verwerfen)</button></form>
 {% endif %}
 <details class="text-sm">
