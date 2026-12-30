@@ -446,21 +446,18 @@ entschieden.
    | Prompt | unverändert (`extract_v2`); Format der Liste steht in der Feldbeschreibung | vermeidet eine Kollision mit `extract_v3` aus dem offenen M18-PR |
    | Evaluation | Labels um die neuen Felder ergänzt; Klassifizierung, Status und Treffer der bisherigen Felder unverändert (Fake-Anbieter); die Quote sinkt nur, weil der Fake-Anbieter die neuen Felder nicht liest | Akzeptanz M21; Evaluation mit dem echten Modell steht aus |
 
-12. **Story-Texte: keine Hashtags, automatisch kürzen (30.12.2026, vom Product Owner
-   entschieden).** Anlass: Story-Entwürfe waren teils länger als 250 Zeichen, weil Sprachmodelle
-   Zeichen nicht zuverlässig zählen und feste Hashtags einen großen Teil des Platzes belegen.
+12. **Storys ohne Beitragstext (30.12.2026, vom Product Owner entschieden).** Instagram zeigt
+   unter einer Story keinen Text. Der frühere Story-Text (höchstens 250 Zeichen inklusive
+   Hashtags) war unnötig und oft zu lang.
 
    | Punkt | Umsetzung | Begründung |
    |---|---|---|
-   | Hashtags in Storys | keine; der Prompt verlangt keine, Code entfernt gelieferte (`uses_hashtags` in `app/social/channels.py`). Von Hand eingetragene bleiben möglich und erzeugen eine Warnung ohne Bestätigung | Entscheidung; der Platz gehört dem Text. **Annahme:** Warnung statt Sperre |
-   | Zu langer Text | ein zweiter KI-Versuch mit dem zu langen Text, seiner Zeichenzahl und einem Ziel von 90 % des Limits; gilt technisch für alle Kanäle und auch für „Anders formulieren …“ | Entscheidung; Reserve, weil Modelle ungenau zählen |
-   | Höchstens zwei Versuche | fehlende Fakten und Überlänge teilen sich den einen Neuversuch | `CLAUDE.md`: einmal erneut versuchen |
-   | Welcher Versuch gilt | der zweite, außer ihm fehlen mehr Fakten oder er ist (bei gleich vielen Fakten) länger über dem Limit | Kürzen darf keine Fakten kosten |
-   | Danach noch zu lang | Text bleibt vollständig, die Längenprüfung sperrt die Freigabe | nie abschneiden |
-   | Audit | `retry_reason` = `too_long` (bzw. `missing_facts,too_long`), ohne Inhalt | Datensparsamkeit |
-
-   Offen: höchstens fünf Hashtags bei Instagram-Beiträgen, sobald der Kunde die Auswahl
-   bestätigt hat (Abschnitt 9).
+   | Story-Entwurf | kein Text, keine Hashtags, kein KI-Aufruf (`IMAGE_ONLY_CHANNELS` in `app/social/models.py`); das 250-Zeichen-Limit entfällt | Entscheidung |
+   | Text in der Story | nur im Bild über „Text aufs Bild“, optional mit kürzerem Story-Text; Prüfungen des Bildtexts wie bisher | bereits vorhanden (SPEC_social §14.1) |
+   | Freigabe | eine Story braucht ein Bild; Text auf dem Bild ist freiwillig | **Annahme:** ohne Bild gäbe es nichts zu posten |
+   | Veröffentlichen | nur Bild-Download, kein „Text kopieren“ und kein Text-Export | es gibt keinen Text |
+   | Frühere Story-Entwürfe | gespeicherter Text und Text-Prüfergebnisse werden ausgeblendet, nicht gelöscht; keine Migration | nichts ohne Rückfrage löschen |
+   | Evaluation | Storys zählen nicht mehr mit | kein Text zu messen |
 
 ## 9. Offene Fragen
 
@@ -491,6 +488,6 @@ entschieden.
 - Bildmodell und Kostenrahmen für Bilder je Monat: Vorschlag in Abschnitt 8.1
   (`gpt-image-2`, höchstens etwa 30 € im Monat); mit dem Kunden bestätigen und nach der ersten
   Monatsrechnung `IMAGE_COST_PER_IMAGE_EUR` anpassen (`docs/ROADMAP_social.md`).
-- Hashtags bei Instagram-Beiträgen (8.12): Instagram erlaubt laut Presseberichten seit Dezember
-  2025 nur noch fünf je Beitrag; die App prüft bisher gegen 30. Welche fünf je Bereich bleiben,
+- Hashtags bei Instagram-Beiträgen: Instagram erlaubt laut Presseberichten seit Dezember 2025
+  nur noch fünf je Beitrag; die App prüft bisher gegen 30. Welche fünf je Bereich bleiben,
   bestätigt der Kunde, danach Grenze und Markenprofil anpassen.

@@ -12,7 +12,6 @@ from app.core.llm.base import LLMTask
 from app.core.llm.fake import FakeProvider
 from app.core.llm.prompts import load_prompt
 from app.core.models import AuditEntry
-from app.core.outcomes import Outcome
 from app.main import app
 from app.social.briefings import BriefingFormError, create_briefing, parse_briefing_form
 from app.social.checking import ASSESS_STEP
@@ -21,7 +20,6 @@ from app.social.drafts import DRAFT_STEP, generate_drafts
 from app.social.facts import format_price, formatted_facts, parse_price_input
 from app.social.llm.client import SOCIAL_PROMPTS_DIR, SocialLLMClient
 from app.social.models import Briefing, Channel, PostDraft, PostStatus
-from app.social.review import approval_blockers, check_results
 from app.social.web import get_social_client, get_social_config
 from tests.social_helpers import course_input, demo_config, offer_facts, scripted
 
@@ -153,10 +151,9 @@ def _briefing(session: Session, **overrides: object) -> Briefing:
 
 
 def test_prompt_file_is_versioned() -> None:
-    # v1 and v2 stay for audit entries that refer to them; v3 is in use.
+    # v1 stays for audit entries that refer to it; v2 is in use.
     assert load_prompt("post_draft", "v1", SOCIAL_PROMPTS_DIR).prompt_id == "post_draft_v1"
     assert load_prompt("post_draft", "v2", SOCIAL_PROMPTS_DIR).prompt_id == "post_draft_v2"
-    assert load_prompt("post_draft", "v3", SOCIAL_PROMPTS_DIR).prompt_id == "post_draft_v3"
 
 
 def test_one_draft_per_channel_with_heuristic(session: Session) -> None:
@@ -182,15 +179,17 @@ def test_formal_area_uses_sie(session: Session) -> None:
     assert "freuen uns auf Sie" in draft.text
 
 
-def test_story_respects_channel_length(session: Session) -> None:
-    briefing = _briefing(
-        session, area="fitness", channels=[Channel.INSTAGRAM_STORY], notes="Lang " * 200
-    )
+def test_story_gets_no_text_and_no_llm_call(session: Session) -> None:
+    provider = FakeProvider()
+    briefing = _briefing(session, area="fitness", channels=[Channel.INSTAGRAM_STORY])
 
-    (draft,) = generate_drafts(session, CONFIG, SocialLLMClient(FakeProvider()), briefing)
+    (draft,) = generate_drafts(session, CONFIG, SocialLLMClient(provider), briefing)
 
-    assert len(draft.full_text) <= 250
-    assert "03.11.2026" in draft.text
+    assert (draft.text, draft.hashtags, draft.full_text) == ("", [], "")
+    assert not draft.is_ai_suggestion
+    assert draft.status is PostStatus.IN_REVIEW
+    assert provider.calls == []
+    assert session.exec(select(AuditEntry)).all() == []
 
 
 def test_every_call_is_audited(session: Session) -> None:
@@ -205,7 +204,7 @@ def test_every_call_is_audited(session: Session) -> None:
         assert entry.prompt_version == "post_assess_v2"
         assert entry.model_params["draft_id"] == draft.id
     for entry, draft in zip(entries[::2], drafts, strict=True):
-        assert entry.prompt_version == "post_draft_v3"
+        assert entry.prompt_version == "post_draft_v2"
         assert entry.item_id is None
         assert entry.model == "fake-heuristic-v1"
         assert entry.model_params["briefing_id"] == briefing.id
@@ -460,106 +459,3 @@ def test_missing_facts_helper() -> None:
     assert missing_facts("Aktion vom 1.–14.11. für 19 €", offer_facts()) == []
     assert missing_facts("Aktion vom 1.–14.11. für 29 €", offer_facts()) == ["preis"]
     assert missing_facts("Aktion ab 1.11. für 19 €", offer_facts()) == ["zeitraum"]
-
-
-# --- stories: no hashtags, second attempt for texts above the limit ---
-
-
-def _story(session: Session, *answers: str) -> tuple[PostDraft, FakeProvider]:
-    provider = scripted(post_draft=list(answers))
-    briefing = _briefing(session, channels=[Channel.INSTAGRAM_STORY])
-    (draft,) = generate_drafts(session, CONFIG, SocialLLMClient(provider), briefing)
-    return draft, provider
-
-
-def _prompts(provider: FakeProvider) -> list[tuple[str, str]]:
-    return [(system, user) for task, system, user in provider.calls if task == "post_draft"]
-
-
-def test_story_gets_no_hashtags_even_if_the_model_adds_them(session: Session) -> None:
-    draft, provider = _story(session, _draft_json(COMPLETE))
-
-    assert draft.hashtags == []
-    assert draft.full_text == COMPLETE
-    ((system, user),) = _prompts(provider)
-    assert "Verwende keine Hashtags" in system
-    assert "<hashtags></hashtags>" in user
-    assert "#" not in user
-
-
-def test_other_channels_keep_their_hashtags(session: Session) -> None:
-    provider = scripted(post_draft=[_draft_json(COMPLETE)])
-    briefing = _briefing(session, channels=[Channel.INSTAGRAM_POST])
-
-    (draft,) = generate_drafts(session, CONFIG, SocialLLMClient(provider), briefing)
-
-    assert draft.hashtags == ["#Kurse"]
-    assert "Text und Hashtags dürfen zusammen höchstens 2200" in _prompts(provider)[0][0]
-
-
-def test_exactly_at_the_limit_needs_no_retry(session: Session) -> None:
-    text = COMPLETE + "x" * (250 - len(COMPLETE))
-
-    draft, _ = _story(session, _draft_json(text))
-
-    assert len(draft.full_text) == 250
-    assert len(_entries(session)) == 1
-
-
-def test_too_long_story_is_shortened_in_a_second_attempt(session: Session) -> None:
-    long = COMPLETE + "x" * (251 - len(COMPLETE))
-
-    draft, provider = _story(session, _draft_json(long), _draft_json(COMPLETE))
-
-    assert draft.text == COMPLETE
-    assert draft.status is PostStatus.IN_REVIEW
-    (first_system, first_user), (system, user) = _prompts(provider)
-    assert "zu lang" not in first_system
-    assert "<zu_langer_entwurf>" not in first_user
-    assert "hat 251 Zeichen" in system
-    assert "höchstens 225 Zeichen" in system
-    assert f"<zu_langer_entwurf>\n{long}\n</zu_langer_entwurf>" in user
-    entries = _entries(session)
-    assert entries[1].model_params["retry_reason"] == "too_long"
-    assert COMPLETE not in json.dumps(entries[1].model_params)
-
-
-def test_story_still_too_long_is_kept_uncut_and_blocked(session: Session) -> None:
-    longer, long = COMPLETE + "x" * 300, COMPLETE + "x" * 250
-
-    draft, _ = _story(session, _draft_json(longer), _draft_json(long))
-
-    assert draft.text == long  # the shorter one, never cut
-    assert len(_entries(session)) == 2
-    length = next(r for r in check_results(session, draft.id or 0) if r.check_key == "laenge")
-    assert length.outcome is Outcome.ERROR
-    assert any("höchstens 250" in b for b in approval_blockers(session, draft, CONFIG))
-
-
-@pytest.mark.parametrize("second", ["Rücken-Fit im Kursraum 2.", COMPLETE + "x" * 400])
-def test_worse_second_attempt_is_not_used(session: Session, second: str) -> None:
-    long = COMPLETE + "x" * 250
-
-    draft, _ = _story(session, _draft_json(long), _draft_json(second))
-
-    assert draft.text == long
-    assert draft.status is PostStatus.IN_REVIEW
-
-
-def test_invalid_shortening_keeps_the_first_text(session: Session) -> None:
-    long = COMPLETE + "x" * 250
-
-    draft, _ = _story(session, _draft_json(long), "kein json")
-
-    assert draft.text == long
-
-
-def test_missing_fact_and_length_share_the_one_retry(session: Session) -> None:
-    draft, provider = _story(
-        session, _draft_json("Rücken-Fit im Kursraum 2." + "x" * 300), _draft_json(COMPLETE)
-    )
-
-    assert draft.text == COMPLETE
-    user = _prompts(provider)[1][1]
-    assert "<fehlende_fakten>" in user and "<zu_langer_entwurf>" in user
-    assert _entries(session)[1].model_params["retry_reason"] == "missing_facts,too_long"

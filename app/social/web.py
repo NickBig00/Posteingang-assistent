@@ -139,6 +139,7 @@ from app.social.metrics import format_eur, format_hours, format_share, pilot_met
 from app.social.models import (
     CHANNEL_IMAGE_FORMATS,
     CHANNEL_LABELS,
+    IMAGE_ONLY_CHANNELS,
     IMAGE_SOURCE_LABELS,
     POST_STATUS_LABELS,
     POST_STATUS_TONES,
@@ -272,7 +273,10 @@ def _results_by_draft(session: Session, draft_ids: list[int]) -> dict[int, list[
     results: dict[int, list[CheckResult]] = {draft_id: [] for draft_id in draft_ids}
     statement = (
         select(CheckResult)
+        .join(PostDraft, col(PostDraft.id) == col(CheckResult.draft_id))
         .where(CheckResult.draft_id.in_(draft_ids))  # type: ignore[union-attr]
+        # Stories have no post text: results of older drafts no longer count.
+        .where(col(PostDraft.channel).not_in(IMAGE_ONLY_CHANNELS))
         .order_by(CheckResult.id)  # type: ignore[arg-type]
     )
     for result in session.exec(statement).all():

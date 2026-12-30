@@ -3,7 +3,7 @@
 {% from "_social_revise.html" import revise_form with context %}
 {% set bi = briefing_image %}
 {% set selected = (bi.source.value if bi else "upload") %}
-{% set image_state_label = "gesperrt" if image_locked else ("gewählt" if bi and not image_problems else ("bitte prüfen" if bi else "optional")) %}
+{% set image_state_label = "gesperrt" if image_locked else ("gewählt" if bi and not image_problems else ("bitte prüfen" if bi else ("für die Story nötig" if has_story else "optional"))) %}
 {% call ui.step(1, "Bild", "bild", "locked" if image_locked else ("done" if bi and not image_problems else ("error" if image_problems else "open")), image_state_label, '<span class="text-[13px] text-ink-subtle">gilt für alle Kanäle</span>') %}
 {% if image_locked %}
 <p class="text-[13px] text-ink-muted" data-image-locked>Das Bild ist mit einem freigegebenen Beitrag freigegeben. Zum Ändern den Beitrag verwerfen und wieder öffnen.</p>
