@@ -158,6 +158,7 @@ Wichtigste.
 ### Gute Gewohnheiten
 
 - Stichpunkte **knapp und sachlich**, ohne personenbezogene Daten.
+- Stichpunkte **konkret**: was, für wen, was ist besonders. Je konkreter, desto eigener der Text.
 - Jeden Text einmal **laut lesen**, bevor Sie freigeben: Klingt das nach uns? Stimmt alles?
 - Im Zweifel **nicht freigeben** und die Verantwortliche bzw. den Verantwortlichen fragen.
 - Fehler oder seltsame Ergebnisse der KI der Administration melden (mit Briefing-Nummer, ohne

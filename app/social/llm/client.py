@@ -17,10 +17,11 @@ from app.social.llm.schemas import (
 )
 from app.social.models import CHANNEL_LABELS, Channel
 from app.social.profiles import ADDRESS_FORM_LABELS, SocialConfig
+from app.social.variety import DraftVariety
 
 SOCIAL_PROMPTS_DIR = PROMPTS_DIR / "social"
 PROMPT_VERSIONS: dict[LLMTask, str] = {
-    "post_draft": "v2",
+    "post_draft": "v3",
     "post_assess": "v2",
     "image_prompt": "v1",
     "post_revise": "v1",
@@ -50,13 +51,15 @@ class SocialLLMClient:
         channel: Channel,
         facts: BriefingFacts,
         notes: str,
+        variety: DraftVariety,
         call_to_action: str | None = None,
         campaign_step: str | None = None,
         missing_facts: list[FactKey] | None = None,
     ) -> LLMCall[DraftOutput]:
         """Draft for one channel. `call_to_action`: the one a person chose (None: the area's
         default). `missing_facts`: facts the previous attempt dropped or changed; the prompt
-        names them explicitly (second attempt)."""
+        names them explicitly (second attempt). `variety`: what sets this post apart from the
+        recent ones."""
         brand = config.brand
         area = brand.area(area_key)
         formatted = formatted_facts(facts)
@@ -83,6 +86,9 @@ class SocialLLMClient:
             call_to_action=brand.call_to_action_for(area_key, call_to_action),
             hashtags=brand.fixed_hashtags(area_key),
             examples=area.examples,
+            angle=variety.angle,
+            background_facts=variety.background,
+            recent_openings=variety.recent_openings,
         )
         completion, error, duration = timed_complete(self.provider, "post_draft", prompt)
         call: LLMCall[DraftOutput] = LLMCall(
