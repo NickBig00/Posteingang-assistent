@@ -81,6 +81,18 @@ und den Abschnitt wiederholen.
 - [ ] „Kalender als .ics“ herunterladen und in einem Kalenderprogramm öffnen: Termin stimmt.
 - [ ] „Aus Kalender nehmen“, danach „Freigabe zurückziehen (verwerfen)“.
 
+### Direkt posten (nur wenn eingerichtet)
+
+Mit einem **Testkonto**, nicht mit den Konten des Kunden.
+
+- [ ] „Posten planen“ für morgen: Der Beitrag steht bei Postproxy und im Kalender („postet
+      automatisch“). „Verschieben“: Bei Postproxy gibt es nur noch den neuen Termin.
+- [ ] „Automatisches Posten stoppen“: Der Beitrag ist bei Postproxy verschwunden.
+- [ ] „Jetzt posten“ für Beitrag, Karussell und Story: Bild und Text stimmen, der Status springt
+      auf „veröffentlicht“, „Beitrag ansehen“ führt zum Beitrag.
+- [ ] KI-Bild: Die Plattform zeigt die KI-Kennzeichnung.
+- [ ] Testbeiträge auf der Plattform von Hand löschen.
+
 ## 7. Backup
 
 - [ ] Backup von Hand auslösen: `/srv/posteingang/app/deploy/backup.sh` (als `deploy`, ohne `sudo`: der Timer läuft als `deploy` mit dessen SSH-Schlüssel für den Backup-Speicher) endet mit „Backup

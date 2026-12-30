@@ -497,6 +497,41 @@ git show origin/main:deploy/update.sh | bash -s -- origin/main
 | 14.12.2026 | lokaler Durchlauf (Docker, restic): Stand P5 → Stand P6 | keine (0001) | bestanden; Daten, Konten und `/health` danach geprüft | Entwicklung (P6) |
 | 14.12.2026 | lokaler Rückweg: Stand P6 → Stand P5 | – | bestanden; Schema unverändert, daher ohne Wiederherstellung, nach dem Update angelegtes Konto blieb erhalten | Entwicklung (P6) |
 
+## Direkt posten (Postproxy)
+
+Optional. Ohne diese Einrichtung wird von Hand gepostet, die App bleibt wie bisher
+(`docs/ENTSCHEIDUNGEN.md` 8.14).
+
+1. **Konto** bei [Postproxy](https://postproxy.dev) anlegen. Gratis sind laut
+   [Preisseite](https://postproxy.dev/pricing/) 10 Beiträge im Monat, danach kostet es 17 $ im
+   Monat (Stand 30.12.2026). Den [AV-Vertrag](https://postproxy.dev/dpa/) abschließen und den
+   Dienst in der Datenschutzinformation des Kunden nennen: Er erhält Text, Bilder und Termin der
+   Beiträge sowie den Zugang zu den verbundenen Konten.
+2. **Konten verbinden** (in Postproxy): Instagram als professionelles Konto und die
+   Facebook-Seite. Das macht der Kunde selbst oder ist dabei; Passwörter nie weitergeben.
+3. **API-Schlüssel** erzeugen, möglichst nur für die Profilgruppe dieses Kunden.
+4. In `.env.production` eintragen, zuerst nur Anbieter und Schlüssel:
+
+   ```bash
+   PUBLISHING_PROVIDER=postproxy
+   POSTPROXY_API_KEY=
+   ```
+
+   Die Kennungen der Konten zeigt dieser Befehl:
+
+   ```bash
+   docker compose run --rm app python -m app.cli social-accounts
+   ```
+
+   Damit `POSTPROXY_INSTAGRAM_PROFILE_ID` und für Facebook `POSTPROXY_FACEBOOK_PROFILE_ID` und
+   `POSTPROXY_FACEBOOK_PAGE_ID` ergänzen. Ein Kanal ohne Kennung bleibt manuell.
+5. `docker compose run --rm app python -m app.cli config-check`, dann `docker compose up -d`.
+6. Abschnitt „Direkt posten“ in [SMOKETEST.md](SMOKETEST.md) mit einem **Testkonto** durchgehen.
+
+Vor dem Ausschalten geplante Beiträge in der App stoppen. Der Dienst postet sie sonst weiter.
+Das gilt auch, wenn der Server steht. Nach dem Einspielen eines Backups geplante Beiträge mit
+Postproxy vergleichen: Aufträge, die erst nach dem Backup entstanden sind, kennt die App nicht mehr.
+
 ## Kosten und Pilot-Kennzahlen
 
 Die KI-Kosten entstehen beim Anbieter und werden dort abgerechnet. Die App selbst kann sie

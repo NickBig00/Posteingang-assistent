@@ -102,6 +102,8 @@ Antwortentwürfen):
 ## 3. Social Media
 
 - **Kein automatisches Veröffentlichen.** **Umgesetzt** (`CLAUDE.md`, SPEC_social §2 und §12).
+  **Geändert** am 30.12.2026 (Abschnitt 8.14): Ein Mensch kann einen freigegebenen Beitrag direkt
+  aus der App posten oder für einen Zeitpunkt einplanen. Ohne seinen Klick geht nichts online.
 - **Geändert:** Veröffentlicht und eingeplant wird **direkt in Instagram, Facebook bzw. LinkedIn**
   mit deren Planungsfunktion, **nicht über die Meta Business Suite**. Das Tool liefert „Text
   kopieren“, JPEG-Download und den Vermerk „eingeplant (extern)“ auf Status `scheduled`.
@@ -472,8 +474,31 @@ entschieden.
    | Mensch in der Schleife | das vorausgefüllte Datum plant nichts; erst „Planen“ mit Uhrzeit trägt den Beitrag ein | `CLAUDE.md` |
    | Ältere Briefings mit Wunschtermin | Wert bleibt gespeichert, wird angezeigt und ebenso vorausgefüllt; keine Migration | **Annahme:** keine Eingaben verlieren |
 
+14. **Direkt posten und planen über einen externen Dienst (30.12.2026, vom Product Owner
+   entschieden).** Vorher: Die App postete nichts, Text und Bild wurden von Hand übernommen.
+   Jetzt gibt es nach der Freigabe drei Wege: **Jetzt posten**, **Zu einem Zeitpunkt posten**
+   oder wie bisher **Selbst posten** (Text kopieren, Bild herunterladen).
+
+   | Punkt | Umsetzung | Begründung |
+   |---|---|---|
+   | Dienst | Postproxy (64Bit Labs UG, Deutschland; Unterauftragnehmer laut Anbieter nur in der EU, Stand 21.10.2026), austauschbar über ein Interface (`app/social/publishing/`) | **Annahme:** Mit „dem externen Anbieter“ ist die Empfehlung aus dem Vergleich vom 18.12.2026 gemeint |
+   | Standard | ausgeschaltet; ohne `PUBLISHING_PROVIDER` bleibt alles wie bisher | Update des Pilot-Servers ändert nichts, bis der Betreiber es einrichtet |
+   | Mensch in der Schleife | nur freigegebene Beiträge, jeder einzeln per Klick, mit Audit-Eintrag (wer, wann, Kanal, nur Hashes von Text und Bildern) | `CLAUDE.md`; der Klick ist die Freigabe für genau dieses Posten |
+   | Kanäle | Instagram-Beitrag (auch Karussell), Instagram-Story, Facebook-Seite; LinkedIn bleibt manuell | **Annahme:** Der Pilotkunde nutzt kein LinkedIn |
+   | Termin | der Dienst postet zum Termin, auch wenn der eigene Server gerade nicht läuft | robuster als ein eigener Zeitplaner |
+   | Verschieben und Stoppen | erst wird der alte Auftrag beim Dienst nachweislich gestoppt, dann ein neuer erteilt; läuft das Posten schon, meldet die App „zu spät“ | nie doppelt posten |
+   | Keine Antwort vom Dienst | einmal mit demselben Schlüssel wiederholen (Idempotenz), danach „unklar“: ein Mensch klärt es | nicht raten, nicht doppelt posten |
+   | Ergebnis | ein Hintergrundabgleich alle 30 Sekunden setzt „veröffentlicht“ mit Link oder meldet den Fehler | das System hält nur fest, was der Mensch beauftragt hat; kein öffentlicher Webhook nötig |
+   | KI-Bilder | die KI-Kennzeichnung der Plattform wird automatisch gesetzt (`made_with_ai`) | Kennzeichnungspflicht, kann nicht vergessen werden |
+   | Widerruf einer Einwilligung | geplante Posts werden gestoppt, die Kopie beim Dienst gelöscht; ist er nicht erreichbar, versucht es die App weiter und warnt | Datenschutz |
+   | Löschkonzept | mit Beitrag oder Briefing wird auch die Kopie beim Dienst gelöscht; geplante Posts müssen vorher gestoppt werden. Der Dienst selbst hält Datenbank-Sicherungen bis zu 30 Tage | keine vergessenen Kopien |
+   | Datenmodell | neue Tabelle `publication` ohne Inhalte (Migration `0007`) | `CLAUDE.md` |
+
 ## 9. Offene Fragen
 
+- Direktes Posten (8.14): Test mit einem echten Postproxy-Konto steht aus (bisher nur
+  Fake-Anbieter und nachgestellte Antworten). Zu prüfen sind vor allem Story, Karussell,
+  Verschieben und Stoppen. AV-Vertrag und Datenschutzinformation des Kunden ergänzen.
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (M16 ist vorsorglich umgesetzt;
   bei Microsoft 365 richtet der Administrator des Kunden die App nach `docs/DEPLOYMENT.md` ein)
 - Bedrock (8.3): Ist Claude Opus 5.5 in `eu-central-1` als EU-Inferenzprofil freigeschaltet?

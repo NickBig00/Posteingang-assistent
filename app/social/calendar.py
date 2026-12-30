@@ -1,7 +1,8 @@
 """Editorial calendar: planning approved posts, marking them published, exports.
 
-Times are entered and shown in local time (Europe/Berlin) and stored in UTC. Publishing
-happens by hand on the platform; the click only records it. Nothing is posted by the system.
+Times are entered and shown in local time (Europe/Berlin) and stored in UTC. This module is
+for posting by hand: the click only records it. Direct posting is `app/social/autopost.py`;
+while an order runs there, nothing can be changed here.
 """
 
 import calendar as month_calendar
@@ -15,6 +16,7 @@ from sqlmodel import Session, col, select
 from app.core.audit import write_human_audit_entry
 from app.core.models import utcnow
 from app.social.models import CHANNEL_LABELS, Briefing, PostDraft, PostStatus, as_utc
+from app.social.publications import LOCKED, active_publication
 from app.social.status import transition
 
 LOCAL_TZ = ZoneInfo("Europe/Berlin")
@@ -58,6 +60,11 @@ def suggested_day(briefing: Briefing, today: date) -> date | None:
     return day if day is not None and day >= today else None
 
 
+def _require_not_handed_over(session: Session, draft: PostDraft) -> None:
+    if active_publication(session, draft.id or 0) is not None:
+        raise CalendarError(LOCKED)
+
+
 def schedule_draft(
     session: Session,
     draft: PostDraft,
@@ -68,6 +75,7 @@ def schedule_draft(
     """Set or move the planned date of an approved post."""
     if draft.status not in (PostStatus.APPROVED, PostStatus.SCHEDULED):
         raise CalendarError("Nur freigegebene Beiträge können geplant werden.")
+    _require_not_handed_over(session, draft)
     when = local_to_utc(when_local)
     if when < (now or utcnow()):
         raise CalendarError("Der Termin liegt in der Vergangenheit.")
@@ -102,6 +110,7 @@ def mark_scheduled_externally(
     """
     if draft.status is not PostStatus.SCHEDULED:
         raise CalendarError("Nur geplante Beiträge können als extern eingeplant markiert werden.")
+    _require_not_handed_over(session, draft)
     draft.external_scheduled_at = now or utcnow()
     draft.external_scheduled_by = user
     session.add(draft)
@@ -128,6 +137,7 @@ def unschedule_draft(session: Session, draft: PostDraft, user: str) -> PostDraft
     """Take a planned post off the calendar (it stays approved)."""
     if draft.status is not PostStatus.SCHEDULED:
         raise CalendarError("Nur geplante Beiträge können aus dem Kalender genommen werden.")
+    _require_not_handed_over(session, draft)
     draft.scheduled_at = None
     draft.external_scheduled_at = None
     draft.external_scheduled_by = None
@@ -142,6 +152,7 @@ def publish_draft(
     """Record that a person published the planned post on the platform."""
     if draft.status is not PostStatus.SCHEDULED:
         raise CalendarError("Nur geplante Beiträge können als veröffentlicht markiert werden.")
+    _require_not_handed_over(session, draft)
     draft.published_at = now or utcnow()
     transition(session, draft, PostStatus.PUBLISHED)
     _audit(session, draft, PUBLISH_STEP, user, published_at=draft.published_at.isoformat())

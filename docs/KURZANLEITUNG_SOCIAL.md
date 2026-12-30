@@ -1,13 +1,13 @@
 # Kurzanleitung Social Media
 
 Für Mitarbeitende, die mit dem Assistenten Beiträge für Instagram, Facebook und LinkedIn
-vorbereiten. Das System schlägt Texte vor und prüft sie. **Es veröffentlicht nichts selbst.**
-Was online geht, entscheiden und posten Sie.
+vorbereiten. Das System schlägt Texte vor und prüft sie. **Ohne Ihren Klick geht nichts online.**
+Bei jedem Beitrag entscheiden Sie, ob und wann er gepostet wird.
 
 ## Überblick in sechs Schritten
 
 ```
-Briefing anlegen → Text prüfen → Bild wählen → freigeben → in der Plattform einplanen → Status setzen
+Briefing anlegen → Text prüfen → Bild wählen → freigeben → posten oder einplanen → Status prüfen
 ```
 
 Anmelden unter der Adresse, die Sie von der Administration bekommen haben. Passwort vergessen?
@@ -78,6 +78,24 @@ dabei neu).
 
 ## 5. In Instagram bzw. Facebook einplanen
 
+Nach der Freigabe fragt die App: **„Wie soll der Beitrag online gehen?“**
+
+- **„Jetzt posten“:** Der Beitrag geht sofort online, genau wie in der Vorschau.
+- **„Posten planen“:** Datum und Uhrzeit wählen. Die App postet dann von allein. Bis dahin können
+  Sie **„Verschieben“** oder **„Automatisches Posten stoppen“**. Danach lässt sich der Beitrag
+  wieder ändern oder selbst posten.
+- **„Selbst posten“:** wie unten beschrieben, von Hand auf der Plattform.
+
+Beim Posten aus der App wird die KI-Kennzeichnung für KI-Bilder automatisch gesetzt, und der
+Status springt von allein auf „veröffentlicht“. Klappt etwas nicht, steht der Grund am Beitrag und
+auf der Startseite. Bei **„Unklar, ob der Beitrag online geht“** bitte erst auf der Plattform
+nachsehen, damit nichts doppelt erscheint.
+
+Sehen Sie „Jetzt posten“ nicht, ist das direkte Posten für diesen Kanal nicht eingerichtet
+(bei LinkedIn immer). Dann gilt der folgende Weg.
+
+### Selbst posten
+
 Gepostet wird **direkt in der App oder Website der Plattform**, mit deren eigener
 Planungsfunktion. Die Meta Business Suite wird nicht genutzt.
 
@@ -101,7 +119,8 @@ setzen.
 
 ## 6. Status setzen
 
-Ist der Beitrag online, im Assistenten **„Als veröffentlicht markieren“**. Der Reiter zeigt
+Beim Posten aus der App müssen Sie hier nichts tun. Haben Sie selbst gepostet: Ist der Beitrag
+online, im Assistenten **„Als veröffentlicht markieren“**. Der Reiter zeigt
 dann ✓✓, und der Kalender zeigt den Beitrag als veröffentlicht.
 
 | Symbol am Reiter | Bedeutung |
@@ -140,7 +159,8 @@ Wichtigste.
   Regeln. Die Prüfung findet typische Formulierungen, aber nicht alle.
 - **Es kennt keine Personen.** Ob jemand eingewilligt hat, wissen nur Sie.
 - **Es trifft keine medizinischen Einschätzungen** und gibt keine Gesundheitsberatung.
-- **Es postet nichts und plant nichts auf der Plattform.** Das machen immer Sie.
+- **Es entscheidet nicht, was online geht.** Es postet nur, was Sie freigegeben und zum Posten
+  angeklickt haben.
 - **Grünes Häkchen heißt nicht „fehlerfrei“**, sondern nur, dass keine Regel angeschlagen hat.
 
 ### Worauf Sie bei Prüfhinweisen achten

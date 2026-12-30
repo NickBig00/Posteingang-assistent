@@ -529,6 +529,7 @@ dependencies = [
     { name = "anthropic", extra = ["bedrock"] },
     { name = "argon2-cffi" },
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "jinja2" },
     { name = "openai" },
     { name = "pillow" },
@@ -544,7 +545,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "fpdf2" },
-    { name = "httpx" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "types-pyyaml" },
@@ -556,6 +556,7 @@ requires-dist = [
     { name = "anthropic", extras = ["bedrock"], specifier = ">=1.14.0" },
     { name = "argon2-cffi", specifier = ">=23.1" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "jinja2", specifier = ">=3.1" },
     { name = "openai", specifier = ">=3.31.0" },
     { name = "pillow", specifier = ">=11" },
@@ -571,7 +572,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "fpdf2", specifier = ">=2.8.9" },
-    { name = "httpx", specifier = ">=0.27" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.6" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20260906" },

@@ -14,6 +14,7 @@ from sqlmodel import Session, col, select
 from app.core.audit import write_human_audit_entry
 from app.core.models import utcnow
 from app.social.models import Asset, Briefing, PostDraft, PostStatus
+from app.social.publications import withdraw_publications
 from app.social.status import transition
 
 MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -246,6 +247,8 @@ def revoke_consent(session: Session, asset: Asset, user: str) -> Revocation:
             back.append(draft)
         elif draft.status is PostStatus.PUBLISHED:
             published.append(draft)
+    # Stop planned direct posts and delete the copies at the publishing service (8.14).
+    withdraw_publications(session, [d.id for d in drafts if d.id is not None])
     _remove_file(session, asset.stored_path, exclude_id=asset.id)
     # AI-edited versions show the same people: the withdrawal applies to them as well.
     derived = [d for source in (asset, *copies) for d in derived_assets(session, source)]

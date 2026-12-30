@@ -1,0 +1,33 @@
+{# State of the latest order to the publishing service (8.14). Needs d, a (AutopostView).
+   While posting it reloads itself; when the result is there, the whole page reloads. #}
+{% import "_ui.html" as ui with context %}
+{% set p = a.publication %}
+<div id="publication-{{ d.id }}" data-publication="{{ p.status.value }}" class="space-y-3"
+  {% if p.in_progress %}hx-get="/social/drafts/{{ d.id }}/publication" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  {% if p.delete_pending %}
+  {% call ui.alert("", "error", "alert") %}<strong>Die Einwilligung wurde widerrufen, {{ a.label }} ließ sich aber noch nicht erreichen.</strong> Die App versucht es weiter. Bitte zur Sicherheit auch dort prüfen, dass der Beitrag nicht online geht.{% endcall %}
+  {% elif p.status.value == "published" and d.status.value != "published" %}
+  {% call ui.alert("", "error", "alert") %}<strong>Der Beitrag ist noch online gegangen.</strong> Bitte auf der Plattform von Hand entfernen.{% if p.permalink %} <a href="{{ p.permalink }}" target="_blank" rel="noopener noreferrer">Beitrag ansehen</a>{% endif %}{% endcall %}
+  {% elif p.in_progress %}
+  <p class="flex items-center gap-2 text-sm" role="status">{{ ui.icon("clock", "h-4 w-4 text-ink-subtle") }}<strong>Wird gepostet …</strong> Das kann ein paar Minuten dauern. Die Seite aktualisiert sich selbst.</p>
+  {% elif p.status.value == "scheduled" %}
+  <p class="flex items-center gap-2 text-sm">{{ ui.icon("calendar", "h-4 w-4 text-ink-subtle") }}<span>Wird automatisch gepostet: <strong>{{ (p.scheduled_at | local).strftime("%d.%m.%Y %H:%M") }} Uhr</strong></span></p>
+  <p class="text-[13px] text-ink-muted">Geplant von {{ p.requested_by }}. Bis dahin müssen Sie nichts tun.</p>
+  <div class="flex flex-wrap items-end gap-3">
+    {% set back = "" %}{% set auto_state = a %}{% include "_social_schedule.html" %}
+    <form method="post" action="/social/drafts/{{ d.id }}/autopost/stop"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn btn-ghost btn-sm">Automatisches Posten stoppen</button></form>
+  </div>
+  {% elif p.status.value == "published" %}
+  <p class="flex flex-wrap items-center gap-3 text-sm"><span>Automatisch gepostet.</span>{% if p.permalink %}<a href="{{ p.permalink }}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-sm">Beitrag ansehen</a>{% endif %}</p>
+  {% elif p.status.value == "failed" %}
+  {% call ui.alert("", "error", "alert") %}<strong>Das Posten hat nicht geklappt.</strong> {{ p.error or "" }} Der Beitrag ist nicht online. Sie können es unten erneut versuchen oder selbst posten.{% endcall %}
+  {% endif %}
+  {% if a.can_resolve and not p.delete_pending %}
+  {% call ui.alert("", "warning", "alert") %}<strong>Unklar, ob der Beitrag online geht.</strong> {{ p.error or "Direktes Posten ist nicht mehr eingerichtet." }} Bitte auf der Plattform und bei {{ a.label }} nachsehen, damit nichts doppelt erscheint.{% endcall %}
+  <div class="flex flex-wrap gap-2">
+    {% if a.can_retry %}<form method="post" action="/social/drafts/{{ d.id }}/autopost/retry"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn btn-primary btn-sm" title="Dieselbe Übergabe noch einmal, ohne Gefahr eines doppelten Beitrags.">Erneut senden</button></form>{% endif %}
+    <form method="post" action="/social/drafts/{{ d.id }}/autopost/resolve"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="posted" value="1"><button type="submit" class="btn btn-secondary btn-sm">Er ist online</button></form>
+    <form method="post" action="/social/drafts/{{ d.id }}/autopost/resolve" onsubmit="return confirm('Haben Sie nachgesehen, dass der Beitrag weder online noch beim Dienst geplant ist?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="posted" value="0"><button type="submit" class="btn btn-secondary btn-sm">Er ist nicht online und nicht geplant</button></form>
+  </div>
+  {% endif %}
+</div>

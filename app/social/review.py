@@ -20,6 +20,7 @@ from app.social.llm.client import SocialLLMClient
 from app.social.models import POST_STATUS_LABELS, CheckResult, PostDraft, PostReview, PostStatus
 from app.social.post_image import post_image_blockers
 from app.social.profiles import HASHTAG_PATTERN, SocialConfig, load_social_config
+from app.social.publications import LOCKED, active_publication
 from app.social.status import ALLOWED_TRANSITIONS, transition
 
 CONFIRM_STEP = "social.confirm_warning"
@@ -166,6 +167,8 @@ def _review(
 
 def reject_draft(session: Session, draft: PostDraft, user: str) -> PostReview:
     """Reject (or withdraw before publishing) a draft."""
+    if active_publication(session, draft.id or 0) is not None:
+        raise ReviewNotAllowedError(LOCKED)
     return _review(session, draft, ReviewDecision.REJECTED, PostStatus.REJECTED, user)
 
 

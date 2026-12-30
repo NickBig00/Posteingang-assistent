@@ -1,6 +1,7 @@
 """Social media commands of the command line interface (entry point: `python -m app.cli`)."""
 
 import argparse
+import sys
 from pathlib import Path
 
 from sqlmodel import Session
@@ -9,12 +10,30 @@ from app.core.db import engine
 from app.core.db_cli import check_schema
 from app.core.llm.factory import get_provider
 from app.core.logging_config import setup_logging
+from app.core.provider_errors import ProviderConfigError
 from app.social.evaluation import evaluate_social, write_report
 from app.social.llm.client import SocialLLMClient
 from app.social.profiles import load_social_config
+from app.social.publishing.base import PublishingError
+from app.social.publishing.postproxy import PostproxyProvider
 from app.social.retention import purge_expired
 
-COMMANDS = ("social-evaluate", "social-purge")
+COMMANDS = ("social-evaluate", "social-purge", "social-accounts")
+
+
+def list_accounts() -> int:
+    """Connected accounts of Postproxy with the ids for the environment file."""
+    try:
+        provider = PostproxyProvider()
+        for account in provider.accounts():
+            print(f"{account.platform}: {account.name} · Profil-ID {account.id} ({account.status})")
+            if account.platform == "facebook":
+                for page in provider.pages(account.id):
+                    print(f"  Seite: {page.name} · Seiten-ID {page.id}")
+    except (PublishingError, ProviderConfigError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -28,8 +47,14 @@ def main(argv: list[str] | None = None) -> int:
     commands.add_parser(
         "social-purge", help="Abgeschlossene Briefings nach Ablauf der Aufbewahrungsfrist löschen"
     )
+    commands.add_parser(
+        "social-accounts", help="Bei Postproxy verbundene Konten mit ihren IDs anzeigen"
+    )
     args = parser.parse_args(argv)
     setup_logging()
+
+    if args.command == "social-accounts":
+        return list_accounts()
 
     if args.command == "social-purge":
         if not check_schema(engine):

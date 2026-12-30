@@ -7,6 +7,7 @@ file inside the container). Secrets are only read from environment variables.
 """
 
 import os
+from collections.abc import Sequence
 from pathlib import Path
 
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -76,12 +77,15 @@ def _require(name: str, problems: list[str], hint: str = "") -> str:
     return value
 
 
-def production_problems(enabled_modules: list[str]) -> list[str]:
+def production_problems(
+    enabled_modules: list[str], module_problems: Sequence[str] = ()
+) -> list[str]:
     """Missing or unsafe settings for production mode (empty list = ready to start).
 
-    Only names of variables are reported, never their values.
+    Only names of variables are reported, never their values. `module_problems`: findings of
+    the modules themselves (core does not know their settings).
     """
-    problems: list[str] = []
+    problems: list[str] = [*module_problems]
     _require(MODULES_VARIABLE, problems, "ausdrücklich setzen, im Pilot: social")
 
     hosts = allowed_hosts()
@@ -164,11 +168,13 @@ def _key_problem(variable: str, problems: list[str]) -> None:
         problems.append(problem)
 
 
-def require_production_config(enabled_modules: list[str]) -> None:
+def require_production_config(
+    enabled_modules: list[str], module_problems: Sequence[str] = ()
+) -> None:
     """Start-up check: raise with all problems in production mode, do nothing otherwise."""
     if not is_production():
         return
-    problems = production_problems(enabled_modules)
+    problems = production_problems(enabled_modules, module_problems)
     if problems:
         raise ProductionConfigError(problems)
 
