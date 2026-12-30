@@ -102,7 +102,7 @@ Antwortentwürfen):
 ## 3. Social Media
 
 - **Kein automatisches Veröffentlichen.** **Umgesetzt** (`CLAUDE.md`, SPEC_social §2 und §12).
-  **Geändert** am 30.12.2026 (Abschnitt 8.14): Ein Mensch kann einen freigegebenen Beitrag direkt
+  **Geändert** am 30.12.2026 (Abschnitt 8.15): Ein Mensch kann einen freigegebenen Beitrag direkt
   aus der App posten oder für einen Zeitpunkt einplanen. Ohne seinen Klick geht nichts online.
 - **Geändert:** Veröffentlicht und eingeplant wird **direkt in Instagram, Facebook bzw. LinkedIn**
   mit deren Planungsfunktion, **nicht über die Meta Business Suite**. Das Tool liefert „Text
@@ -474,7 +474,7 @@ entschieden.
    | Mensch in der Schleife | das vorausgefüllte Datum plant nichts; erst „Planen“ mit Uhrzeit trägt den Beitrag ein | `CLAUDE.md` |
    | Ältere Briefings mit Wunschtermin | Wert bleibt gespeichert, wird angezeigt und ebenso vorausgefüllt; keine Migration | **Annahme:** keine Eingaben verlieren |
 
-14. **Direkt posten und planen über einen externen Dienst (30.12.2026, vom Product Owner
+15. **Direkt posten und planen über einen externen Dienst (30.12.2026, vom Product Owner
    entschieden).** Vorher: Die App postete nichts, Text und Bild wurden von Hand übernommen.
    Jetzt gibt es nach der Freigabe drei Wege: **Jetzt posten**, **Zu einem Zeitpunkt posten**
    oder wie bisher **Selbst posten** (Text kopieren, Bild herunterladen).
@@ -496,7 +496,7 @@ entschieden.
 
 ## 9. Offene Fragen
 
-- Direktes Posten (8.14): Test mit einem echten Postproxy-Konto steht aus (bisher nur
+- Direktes Posten (8.15): Test mit einem echten Postproxy-Konto steht aus (bisher nur
   Fake-Anbieter und nachgestellte Antworten). Zu prüfen sind vor allem Story, Karussell,
   Verschieben und Stoppen. AV-Vertrag und Datenschutzinformation des Kunden ergänzen.
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (M16 ist vorsorglich umgesetzt;

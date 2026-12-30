@@ -1,4 +1,4 @@
-"""Orders to a publishing service: direct and planned posting (ENTSCHEIDUNGEN 8.14).
+"""Orders to a publishing service: direct and planned posting (ENTSCHEIDUNGEN 8.15).
 
 New table; no existing data changes. Holds no post content.
 

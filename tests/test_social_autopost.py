@@ -1,4 +1,4 @@
-"""Direct posting via a publishing service (ENTSCHEIDUNGEN 8.14). No real service is called."""
+"""Direct posting via a publishing service (ENTSCHEIDUNGEN 8.15). No real service is called."""
 
 import json
 from collections.abc import Callable, Iterator

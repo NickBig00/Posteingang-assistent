@@ -433,7 +433,7 @@ ACTIVE_PUBLICATIONS = frozenset(
 
 
 class Publication(SQLModel, table=True):
-    """One order of a person to post an approved draft via a publishing service (8.14).
+    """One order of a person to post an approved draft via a publishing service (8.15).
 
     Holds no post content. A failed or stopped order stays as record; a new one gets the next
     `attempt`, so two simultaneous clicks can never create two orders.

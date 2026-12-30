@@ -1,5 +1,5 @@
 {% if d.status.value in ("approved", "scheduled") %}
-{# With direct posting (8.14) the planning says who posts: the app or a person. #}
+{# With direct posting (8.15) the planning says who posts: the app or a person. #}
 {% set auto = auto_state | default(none) or (autoposts | default({})).get(d.id) %}
 {% set moves_auto = auto and auto.publication and auto.publication.status.value == "scheduled" %}
 {% if not (auto and auto.locked and not moves_auto) %}

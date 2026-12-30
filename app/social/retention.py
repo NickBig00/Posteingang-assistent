@@ -6,7 +6,7 @@ its drafts, check results, review decisions, images (database entries and files)
 raw model outputs of its LLM calls. Audit entries stay: they only hold hashes, ids and
 metadata. A campaign without briefings is removed as well.
 
-Copies at the publishing service (direct posting, 8.14) are deleted first; a post that is
+Copies at the publishing service (direct posting, 8.15) are deleted first; a post that is
 handed over for posting cannot be deleted before a person stopped it.
 
 Retention: finished briefings – every post published or rejected – are deleted once their

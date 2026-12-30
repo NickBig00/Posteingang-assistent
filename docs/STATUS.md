@@ -1,6 +1,6 @@
 # STATUS
 
-Stand: 30.12.2026 (B12 direkt posten und planen über Postproxy, `docs/ENTSCHEIDUNGEN.md` 8.14; davor Wunschtermin bei einzelnen Beiträgen entfernt, Kampagnendatum beim Planen vorausgefüllt, `docs/ENTSCHEIDUNGEN.md` 8.13, PR #64; davor Storys ohne Beitragstext, 8.12, PR #63; davor M18 Pseudonymisierung gemergt, PR #58; davor M16 Microsoft-365-OAuth, PR #56, M17 Gesundheits-Vorfilter, PR #57, und M19–M21, PR #60–#62). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
+Stand: 30.12.2026 (B12 direkt posten und planen über Postproxy, `docs/ENTSCHEIDUNGEN.md` 8.15; davor Wunschtermin bei einzelnen Beiträgen entfernt, Kampagnendatum beim Planen vorausgefüllt, `docs/ENTSCHEIDUNGEN.md` 8.13, PR #64; davor Storys ohne Beitragstext, 8.12, PR #63; davor M18 Pseudonymisierung gemergt, PR #58; davor M16 Microsoft-365-OAuth, PR #56, M17 Gesundheits-Vorfilter, PR #57, und M19–M21, PR #60–#62). Wird nach jedem Meilenstein aktualisiert. Entscheidungen:
 `docs/ENTSCHEIDUNGEN.md`.
 
 ## Kurzfassung
@@ -63,7 +63,7 @@ Planungsstand und Repository wichen ab, das Repository gilt (Einzelheiten:
 `docs/ENTSCHEIDUNGEN.md` Abschnitt 6):
 
 - Keine Meta Business Suite; eingeplant wird direkt in Instagram, Facebook, LinkedIn oder seit
-  30.12.2026 wahlweise aus der App (`docs/ENTSCHEIDUNGEN.md` 8.14).
+  30.12.2026 wahlweise aus der App (`docs/ENTSCHEIDUNGEN.md` 8.15).
 - Das Bildmodell darf Text im KI-Bild zeichnen (Hinweis in der Oberfläche); Fakten bevorzugt über
   die Info-Grafik.
 - Bild-Hinweise werden nur aufgelistet, ohne Bestätigung.
@@ -162,6 +162,6 @@ Am 17.12.2026 entschieden (`docs/ENTSCHEIDUNGEN.md` Abschnitt 8):
   Kampagnen das berechnete Datum beim Planen vorausfüllen (`docs/ENTSCHEIDUNGEN.md` 8.13).
 - `docs/SPEC_social.md` §1, §2, §5, §8.1, §10, §11 und §12: direktes Posten und Einplanen über
   einen externen Dienst nach Klick eines Menschen statt „nicht geplant“; §7: Entität
-  `Publication` (`docs/ENTSCHEIDUNGEN.md` 8.14).
+  `Publication` (`docs/ENTSCHEIDUNGEN.md` 8.15).
 - `docs/SPEC.md` §3 und §7: Gesundheits-Vorfilter als ersten Schritt der Pipeline vor jedem
   KI-Aufruf aufnehmen (M17, `docs/ENTSCHEIDUNGEN.md` 8.7).

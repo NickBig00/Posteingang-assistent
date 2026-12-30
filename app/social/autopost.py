@@ -1,4 +1,4 @@
-"""Direct posting of an approved post on a person's click: now or at a set time (8.14).
+"""Direct posting of an approved post on a person's click: now or at a set time (8.15).
 
 A person decides every single time; there is no rule that posts by itself. What is sent is
 exactly what the page shows and the download contains: the approved text and the rendered

@@ -247,7 +247,7 @@ def revoke_consent(session: Session, asset: Asset, user: str) -> Revocation:
             back.append(draft)
         elif draft.status is PostStatus.PUBLISHED:
             published.append(draft)
-    # Stop planned direct posts and delete the copies at the publishing service (8.14).
+    # Stop planned direct posts and delete the copies at the publishing service (8.15).
     withdraw_publications(session, [d.id for d in drafts if d.id is not None])
     _remove_file(session, asset.stored_path, exclude_id=asset.id)
     # AI-edited versions show the same people: the withdrawal applies to them as well.

@@ -1,4 +1,4 @@
-"""State of the orders to a publishing service: reading, stopping, syncing, deleting (8.14).
+"""State of the orders to a publishing service: reading, stopping, syncing, deleting (8.15).
 
 Rules:
 - An active order locks the post: no second order, no manual planning, no withdrawal of the

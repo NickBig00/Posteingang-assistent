@@ -500,7 +500,7 @@ git show origin/main:deploy/update.sh | bash -s -- origin/main
 ## Direkt posten (Postproxy)
 
 Optional. Ohne diese Einrichtung wird von Hand gepostet, die App bleibt wie bisher
-(`docs/ENTSCHEIDUNGEN.md` 8.14).
+(`docs/ENTSCHEIDUNGEN.md` 8.15).
 
 1. **Konto** bei [Postproxy](https://postproxy.dev) anlegen. Gratis sind laut
    [Preisseite](https://postproxy.dev/pricing/) 10 Beiträge im Monat, danach kostet es 17 $ im

@@ -34,7 +34,7 @@ INSTAGRAM_VARIABLE = "POSTPROXY_INSTAGRAM_PROFILE_ID"
 FACEBOOK_VARIABLE = "POSTPROXY_FACEBOOK_PROFILE_ID"
 FACEBOOK_PAGE_VARIABLE = "POSTPROXY_FACEBOOK_PAGE_ID"
 
-# LinkedIn is not connected: posts there stay manual (ENTSCHEIDUNGEN 8.14).
+# LinkedIn is not connected: posts there stay manual (ENTSCHEIDUNGEN 8.15).
 _PLATFORMS = {
     Channel.INSTAGRAM_POST: "instagram",
     Channel.INSTAGRAM_STORY: "instagram",

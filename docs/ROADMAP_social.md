@@ -294,7 +294,7 @@ Freigabe) und Löschkonzept; Screenshots im PR.
 
 ## [x] B12 – Direkt posten und planen
 
-Entscheidung des Product Owners vom 30.12.2026 (`docs/ENTSCHEIDUNGEN.md` 8.14).
+Entscheidung des Product Owners vom 30.12.2026 (`docs/ENTSCHEIDUNGEN.md` 8.15).
 
 - Nach der Freigabe drei Wege: jetzt posten, zu einem Zeitpunkt posten, selbst posten
 - Austauschbarer Dienst (`app/social/publishing/`), zuerst Postproxy; ausgeschaltet, bis der
