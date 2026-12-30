@@ -95,6 +95,12 @@ def run_checks(
     briefing = session.get(Briefing, draft.briefing_id)
     if briefing is None:
         raise ValueError(f"briefing {draft.briefing_id} not found")
+    if not draft.has_post_text:
+        # Nothing to check here: the image and the text on it have their own checks.
+        store_findings(session, draft, [])
+        if draft.status in OPEN_STATUSES:
+            transition(session, draft, PostStatus.IN_REVIEW)
+        return []
     text = draft.full_text
     area = config.brand.area(briefing.area)
     sensitive = area.label if config.is_sensitive(briefing.area) else None

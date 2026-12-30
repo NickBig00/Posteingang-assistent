@@ -215,6 +215,8 @@ def month_view(session: Session, day: date) -> list[list[CalendarDay]]:
 def export_text(draft: PostDraft) -> str:
     if draft.status not in EXPORTABLE:
         raise CalendarError("Export erst nach der Freigabe.")
+    if not draft.has_post_text:
+        raise CalendarError("Storys haben keinen Beitragstext.")
     return draft.full_text + "\n"
 
 

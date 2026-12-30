@@ -1,6 +1,6 @@
 # Evaluation Social Media – Branche `handwerk`, Anbieter `fake`
 
-Erstellt: 2026-10-28 19:51 UTC · Markenprofil `handwerk_demo` · nur synthetische Daten
+Erstellt: 2026-12-30 10:32 UTC · Markenprofil `handwerk_demo` · nur synthetische Daten
 
 ## Ergebnis
 
@@ -9,7 +9,7 @@ Erstellt: 2026-10-28 19:51 UTC · Markenprofil `handwerk_demo` · nur synthetisc
 | Fakten unverändert übernommen | 100,0 % | 100 % |
 | Länge je Kanal eingehalten | 100,0 % | 100 % |
 | Anrede passend zum Bereich | 100,0 % | – |
-| Entwürfe in manueller Bearbeitung | 0 von 11 | – |
+| Entwürfe in manueller Bearbeitung | 0 von 10 | – |
 | Gesundheitsversprechen erkannt (Recall) | 100,0 % | ≥ 90 % |
 | Gesundheitsversprechen – Präzision | 100,0 % | – |
 | Personen erkannt (Recall) | 100,0 % | – |

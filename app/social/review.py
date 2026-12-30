@@ -13,6 +13,7 @@ from app.core.approval import ReviewDecision
 from app.core.audit import write_human_audit_entry
 from app.core.models import utcnow
 from app.core.outcomes import Outcome
+from app.social.briefing_image import briefing_image
 from app.social.carousel import carousel_blockers
 from app.social.checking import run_checks
 from app.social.llm.client import SocialLLMClient
@@ -45,6 +46,8 @@ def approval_blockers(
 ) -> list[str]:
     """Reasons why the draft cannot be approved yet (empty list: approval possible).
 
+    A story needs an image; it has no post text and therefore no text checks.
+
     Includes the post image (renders, checks of the graphic text, AI hints, consent of the
     images in use) and the carousel pages if the post uses them (SPEC_social 14.3).
     """
@@ -53,8 +56,10 @@ def approval_blockers(
     blockers: list[str] = []
     if draft.status is not PostStatus.IN_REVIEW:
         blockers.append("Nur Entwürfe im Status „In Prüfung“ können freigegeben werden.")
-    results = check_results(session, draft.id)
-    if not results:
+    results = check_results(session, draft.id) if draft.has_post_text else []
+    if not draft.has_post_text and briefing_image(session, draft.briefing_id) is None:
+        blockers.append("Eine Story braucht ein Bild.")
+    if draft.has_post_text and not results:
         blockers.append("Der Entwurf wurde noch nicht geprüft.")
     for result in results:
         if result.outcome is Outcome.ERROR and result.consent_required:
@@ -166,6 +171,7 @@ def reject_draft(session: Session, draft: PostDraft, user: str) -> PostReview:
 
 EDITABLE = frozenset({PostStatus.DRAFT, PostStatus.IN_REVIEW, PostStatus.NEEDS_MANUAL_REVIEW})
 MAX_TEXT_LENGTH = 10000
+NO_POST_TEXT = "Storys haben keinen Beitragstext. Text kommt über „Text aufs Bild“ ins Bild."
 
 
 def parse_hashtags(text: str) -> list[str]:
@@ -189,6 +195,8 @@ def edit_draft(
     """A person changes the text; all checks run again (confirmations start over)."""
     if draft.status not in EDITABLE:
         raise ReviewNotAllowedError("Freigegebene oder verworfene Entwürfe sind nicht bearbeitbar.")
+    if not draft.has_post_text:
+        raise ReviewNotAllowedError(NO_POST_TEXT)
     if len(text) > MAX_TEXT_LENGTH:
         raise ReviewNotAllowedError(f"Text ist zu lang (höchstens {MAX_TEXT_LENGTH} Zeichen).")
     draft.text = text.strip().replace("\r\n", "\n")

@@ -1,4 +1,7 @@
-"""Platform limits per channel. Platform facts, not brand configuration."""
+"""Platform limits of the post text per channel. Platform facts, not brand configuration.
+
+Stories have no post text (`IMAGE_ONLY_CHANNELS`), so there are no limits for them.
+"""
 
 from dataclasses import dataclass
 
@@ -14,8 +17,6 @@ class ChannelSpec:
 
 CHANNEL_SPECS: dict[Channel, ChannelSpec] = {
     Channel.INSTAGRAM_POST: ChannelSpec(max_length=2200, max_hashtags=30),
-    # Story text is an overlay on the image: kept deliberately short.
-    Channel.INSTAGRAM_STORY: ChannelSpec(max_length=250, max_hashtags=10),
     Channel.FACEBOOK: ChannelSpec(max_length=63206, max_hashtags=None),
     Channel.LINKEDIN: ChannelSpec(max_length=3000, max_hashtags=None),
 }

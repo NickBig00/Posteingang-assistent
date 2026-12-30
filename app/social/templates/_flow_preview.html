@@ -3,7 +3,7 @@
   if chosen) and post text; download and approval refer to exactly this. Needs d, f.
 #}
 {% import "_ui.html" as ui with context %}
-{% set limits = {"instagram_post": 125, "instagram_story": 160, "facebook": 280, "linkedin": 210} %}
+{% set limits = {"instagram_post": 125, "facebook": 280, "linkedin": 210} %}
 {% set ratios = {"1:1": "aspect-square", "4:5": "aspect-[4/5]", "9:16": "aspect-[9/16]"} %}
 {% set fmt = channel_formats[d.channel].value %}
 {% set limit = limits.get(d.channel.value, 200) %}
@@ -34,10 +34,9 @@
     <span>Vorschau {{ channel_labels[d.channel] }}</span>{{ ui.badge(post_status_labels[d.status], post_status_tones[d.status], 'data-status="' ~ d.status.value ~ '"') }}</figcaption>
   {% if d.channel.value == "instagram_story" %}
   <div class="relative mx-auto w-52 overflow-hidden rounded-2xl bg-slate-800 {{ ratios[fmt] }}">
-    {% if has_image %}<img id="post-image-{{ d.id }}" src="{{ pi.src }}" alt="Story-Bild" class="absolute inset-0 h-full w-full object-cover" data-post-image>{% else %}<span id="post-image-{{ d.id }}"></span>{% endif %}
+    {% if has_image %}<img id="post-image-{{ d.id }}" src="{{ pi.src }}" alt="Story-Bild" class="absolute inset-0 h-full w-full object-cover" data-post-image>{% else %}<span id="post-image-{{ d.id }}" class="absolute inset-0 flex items-center justify-center p-4 text-center text-xs text-white">{{ pi.problems[0] if pi.problems else "Noch kein Bild" }}</span>{% endif %}
     <div class="absolute inset-x-0 top-0 flex items-center gap-2 p-2 text-[10px] font-semibold text-white">
       <span class="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-brand-on" aria-hidden="true">{{ name[:1] }}</span>{{ name | truncate(22, true, "…") }}</div>
-    {% if text and not (briefing_image and briefing_image.with_text) %}<div class="absolute inset-x-2 bottom-3 rounded-lg bg-black/60 p-2 text-[11px] leading-snug text-white">{{ text | truncate(limit, true, "…") }}</div>{% endif %}
   </div>
   {% else %}
   <div class="preview-card">
@@ -66,7 +65,7 @@
   </div>
   {% endif %}
   <p class="mt-2 flex flex-wrap items-center gap-2 text-xs text-ink-subtle">
-    {% if d.is_ai_suggestion and not d.edited_by_human %}{{ ui.ai_badge("Text: KI-Vorschlag") }}{% endif %}
+    {% if d.has_post_text and d.is_ai_suggestion and not d.edited_by_human %}{{ ui.ai_badge("Text: KI-Vorschlag") }}{% endif %}
     {% if chosen_asset and chosen_asset.ai_generated %}{{ ui.ai_badge(ai_image_label) }}{% elif chosen_asset and chosen_asset.ai_edited %}{{ ui.ai_badge(ai_edited_label) }}{% endif %}
     <span>Format {{ fmt }}</span>{% if briefing_image and briefing_image.with_text %}<span>· Text auf dem Bild</span>{% endif %}
   </p>

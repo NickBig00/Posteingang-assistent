@@ -1,5 +1,7 @@
 """Draft generation per channel via the LLM interface (SPEC_social section 5, step 2).
 
+Stories get no text and no LLM call: they consist of the image of the briefing.
+
 Every LLM call is audited. One retry: after invalid output, or – naming them explicitly –
 after facts of the briefing were dropped or changed. Invalid output twice: the draft goes to
 `needs_manual_review` with an empty text; facts still missing: `needs_manual_review` with the
@@ -37,9 +39,13 @@ def generate_draft(
     if briefing.id is None:
         raise ValueError("briefing must be persisted before drafts are generated")
     draft = PostDraft(briefing_id=briefing.id, channel=channel)
+    draft.is_ai_suggestion = draft.has_post_text
     session.add(draft)
     session.commit()
     session.refresh(draft)
+    if not draft.has_post_text:
+        run_checks(session, config, client, draft)
+        return draft
     facts = BriefingFacts.from_json(briefing.facts)
     context: dict[str, JsonValue] = {
         "briefing_id": briefing.id,

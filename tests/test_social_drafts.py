@@ -178,15 +178,17 @@ def test_formal_area_uses_sie(session: Session) -> None:
     assert "freuen uns auf Sie" in draft.text
 
 
-def test_story_respects_channel_length(session: Session) -> None:
-    briefing = _briefing(
-        session, area="fitness", channels=[Channel.INSTAGRAM_STORY], notes="Lang " * 200
-    )
+def test_story_gets_no_text_and_no_llm_call(session: Session) -> None:
+    provider = FakeProvider()
+    briefing = _briefing(session, area="fitness", channels=[Channel.INSTAGRAM_STORY])
 
-    (draft,) = generate_drafts(session, CONFIG, SocialLLMClient(FakeProvider()), briefing)
+    (draft,) = generate_drafts(session, CONFIG, SocialLLMClient(provider), briefing)
 
-    assert len(draft.full_text) <= 250
-    assert "03.11.2026" in draft.text
+    assert (draft.text, draft.hashtags, draft.full_text) == ("", [], "")
+    assert not draft.is_ai_suggestion
+    assert draft.status is PostStatus.IN_REVIEW
+    assert provider.calls == []
+    assert session.exec(select(AuditEntry)).all() == []
 
 
 def test_every_call_is_audited(session: Session) -> None:

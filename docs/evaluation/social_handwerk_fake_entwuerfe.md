@@ -1,6 +1,6 @@
 # Entwürfe der Evaluation – Branche `handwerk`, Anbieter `fake`
 
-Erstellt: 2026-10-28 19:51 UTC · Markenprofil `handwerk_demo` · nur synthetische Daten
+Erstellt: 2026-12-30 10:32 UTC · Markenprofil `handwerk_demo` · nur synthetische Daten
 
 Alle Texte sind KI-Vorschläge aus der Evaluation und wurden nicht freigegeben.
 
@@ -27,34 +27,6 @@ Jetzt Termin vereinbaren – Wir freuen uns auf Sie!
 **Prüfergebnisse:**
 
 - ok – Länge: 210 von höchstens 63206 Zeichen.
-- ok – Hashtags: 2 Hashtags (höchstens 5).
-- ok – Fakten: Zeitraum (Beginn) 24.12.2026 ist enthalten.
-- ok – Fakten: Zeitraum (Ende) 26.12.2026 ist enthalten.
-- ok – Fakten: Telefonnummer 01234 98765 ist enthalten.
-- ok – Verbotene Begriffe: Keine verbotenen Begriffe.
-- ok – Vorher-nachher-Bilder: Vorher-nachher-Bilder: nichts gefunden.
-- ok – Emojis: 0 Emojis.
-- ok – Anrede: Anrede passt zum Bereich (Sie).
-- ok – Gesundheitsversprechen: Keine Gesundheitsversprechen gefunden.
-- ok – Personenbezug: Keine Personen namentlich genannt.
-
-### Instagram-Story · Status `in_review`
-
-~~~text
-Notdienst!
-Notdienst über die Feiertage für Heizung und Sanitär
-
-Zeitraum: 24.12.2026 bis 26.12.2026
-Telefonnummer: 01234 98765
-
-Jetzt Termin vereinbaren – Wir freuen uns auf Sie!
-~~~
-
-**Hashtags:** #DemoHaustechnik #Musterstadt
-
-**Prüfergebnisse:**
-
-- ok – Länge: 210 von höchstens 250 Zeichen.
 - ok – Hashtags: 2 Hashtags (höchstens 5).
 - ok – Fakten: Zeitraum (Beginn) 24.12.2026 ist enthalten.
 - ok – Fakten: Zeitraum (Ende) 26.12.2026 ist enthalten.

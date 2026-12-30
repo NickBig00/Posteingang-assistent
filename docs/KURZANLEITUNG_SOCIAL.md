@@ -49,7 +49,10 @@ Ein Bild gilt für alle Kanäle des Briefings. Unter **„Welches Bild?“** gib
   erzeugen“ und eine Variante wählen. Pro Briefing sind nur wenige Versuche möglich
   (Kostenbremse).
 - **Farbfläche:** Fläche in der Markenfarbe, meist mit **„Text aufs Bild?“ → Ja**.
-- **Ohne Bild posten** ist ebenfalls möglich.
+- **Ohne Bild posten** ist ebenfalls möglich, außer bei Storys.
+
+**Storys** haben keinen Text unter dem Bild, weil Instagram dort keinen anzeigt. Was die Story
+sagen soll, kommt über **„Text aufs Bild?“ → Ja** direkt ins Bild.
 
 Die **Vorschau** zeigt immer genau das, was gepostet wird: Bild und Text.
 
@@ -80,7 +83,7 @@ Planungsfunktion. Die Meta Business Suite wird nicht genutzt.
 
 1. Auf der Briefing-Seite im Reiter des Kanals: **„Text kopieren“** und **„Bild
    herunterladen“**. Das Bild hat schon das passende Format (Instagram-Beitrag und Facebook
-   4:5, Story 9:16, LinkedIn 1:1).
+   4:5, Story 9:16, LinkedIn 1:1). Bei Storys gibt es nur das Bild.
 2. Im Assistenten **„Planen“** mit Datum und Uhrzeit. Der Beitrag erscheint im **Kalender**.
    Bei Kampagnen ist das berechnete Datum schon eingetragen, es fehlt nur die Uhrzeit.
 3. In Instagram bzw. Facebook einen neuen Beitrag anlegen, Bild und Text einfügen und die

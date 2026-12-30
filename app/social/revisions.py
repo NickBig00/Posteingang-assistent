@@ -33,6 +33,7 @@ from app.social.models import (
     RevisionTarget,
 )
 from app.social.profiles import SocialConfig
+from app.social.review import NO_POST_TEXT
 
 EDITABLE_STATUSES = frozenset(
     {PostStatus.DRAFT, PostStatus.IN_REVIEW, PostStatus.NEEDS_MANUAL_REVIEW}
@@ -173,6 +174,8 @@ def revise_post(
     """New AI version of the post text; all checks run again (confirmations start over)."""
     if draft.status not in EDITABLE_STATUSES:
         raise RevisionError("Nur offene Entwürfe lassen sich überarbeiten.")
+    if not draft.has_post_text:
+        raise RevisionError(NO_POST_TEXT)
     instruction = clean_instruction(instruction)
     briefing = _briefing(session, draft.briefing_id)
     context: dict[str, JsonValue] = {

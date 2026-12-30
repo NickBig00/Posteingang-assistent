@@ -446,6 +446,19 @@ entschieden.
    | Prompt | unverändert (`extract_v2`); Format der Liste steht in der Feldbeschreibung | vermeidet eine Kollision mit `extract_v3` aus dem offenen M18-PR |
    | Evaluation | Labels um die neuen Felder ergänzt; Klassifizierung, Status und Treffer der bisherigen Felder unverändert (Fake-Anbieter); die Quote sinkt nur, weil der Fake-Anbieter die neuen Felder nicht liest | Akzeptanz M21; Evaluation mit dem echten Modell steht aus |
 
+12. **Storys ohne Beitragstext (30.12.2026, vom Product Owner entschieden).** Instagram zeigt
+   unter einer Story keinen Text. Der frühere Story-Text (höchstens 250 Zeichen inklusive
+   Hashtags) war unnötig und oft zu lang.
+
+   | Punkt | Umsetzung | Begründung |
+   |---|---|---|
+   | Story-Entwurf | kein Text, keine Hashtags, kein KI-Aufruf (`IMAGE_ONLY_CHANNELS` in `app/social/models.py`); das 250-Zeichen-Limit entfällt | Entscheidung |
+   | Text in der Story | nur im Bild über „Text aufs Bild“, optional mit kürzerem Story-Text; Prüfungen des Bildtexts wie bisher | bereits vorhanden (SPEC_social §14.1) |
+   | Freigabe | eine Story braucht ein Bild; Text auf dem Bild ist freiwillig | **Annahme:** ohne Bild gäbe es nichts zu posten |
+   | Veröffentlichen | nur Bild-Download, kein „Text kopieren“ und kein Text-Export | es gibt keinen Text |
+   | Frühere Story-Entwürfe | gespeicherter Text und Text-Prüfergebnisse werden ausgeblendet, nicht gelöscht; keine Migration | nichts ohne Rückfrage löschen |
+   | Evaluation | Storys zählen nicht mehr mit | kein Text zu messen |
+
 13. **Kein Wunschtermin bei einzelnen Beiträgen, Kampagnendatum vorausgefüllt (30.12.2026, vom
    Product Owner entschieden).** Vorher: Das Feld „Wunschtermin“ im Briefing war nur eine Notiz,
    das Datum wurde beim Planen noch einmal eingegeben.
@@ -488,3 +501,6 @@ entschieden.
 - Bildmodell und Kostenrahmen für Bilder je Monat: Vorschlag in Abschnitt 8.1
   (`gpt-image-2`, höchstens etwa 30 € im Monat); mit dem Kunden bestätigen und nach der ersten
   Monatsrechnung `IMAGE_COST_PER_IMAGE_EUR` anpassen (`docs/ROADMAP_social.md`).
+- Hashtags bei Instagram-Beiträgen: Instagram erlaubt laut Presseberichten seit Dezember 2025
+  nur noch fünf je Beitrag; die App prüft bisher gegen 30. Welche fünf je Bereich bleiben,
+  bestätigt der Kunde, danach Grenze und Markenprofil anpassen.
