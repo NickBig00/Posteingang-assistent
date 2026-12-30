@@ -61,7 +61,6 @@ const SHOTS = {
     ["leer-social", "/social", { empty: true }],
   ],
   B4: [
-    ["briefing-wunschtermin", "/social/briefings/new", { selector: "#desired-date-hint", fullPage: true }],
     ["grafik-farbflaeche-hochformat", "/social/briefings/{briefing}#grafik", { selector: "#grafik" }],
     ["grafik-faktenauswahl", "/social/briefings/{approved_briefing}?graphic_format=9:16&graphic_headline=Zwei%20Wochen%20gratis&graphic_facts=zeitraum#grafik", { selector: "#grafik" }],
   ],
@@ -246,7 +245,7 @@ async function seed(withImages) {
   for (const [index, id] of draftIds.entries()) {
     await post(`/social/drafts/${id}/approve`);
     if (index === 0) {
-      await post(`/social/drafts/${id}/schedule`, { when: `${isoDate(when)}T09:00` });
+      await post(`/social/drafts/${id}/schedule`, { day: isoDate(when), time: "09:00" });
       await post(`/social/drafts/${id}/external`);
     }
   }

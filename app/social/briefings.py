@@ -36,6 +36,7 @@ class BriefingInput:
     notes: str
     channels: list[Channel]
     facts: BriefingFacts
+    # Date of a campaign step, computed by code; never entered in the form.
     desired_date: date | None = None
     # Chosen call to action (text from the brand profile); None: the area's default.
     call_to_action: str | None = None
@@ -124,12 +125,6 @@ def parse_briefing_form(
             field = "zeitraum_von" if key == "zeitraum" else key
             errors[field] = f"{FACT_LABELS[key]} ist Pflichtangabe für den Anlass „{label}“."
 
-    desired: date | None = None
-    if text := _value(form, "desired_date"):
-        try:
-            desired = _parse_date(text)
-        except ValueError:
-            errors["desired_date"] = "Ungültiges Datum."
     if errors:
         raise BriefingFormError(errors)
     return BriefingInput(
@@ -138,7 +133,6 @@ def parse_briefing_form(
         notes=notes,
         channels=selected,
         facts=facts,
-        desired_date=desired,
         call_to_action=call_to_action,
     )
 

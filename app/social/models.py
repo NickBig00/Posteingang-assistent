@@ -117,6 +117,8 @@ class Briefing(SQLModel, table=True):
     # Hard facts, structured (see `app.social.facts.BriefingFacts`), e.g. {"preis": "19.00"}.
     facts: dict[str, JsonValue] = Field(default_factory=dict, sa_column=Column(JSON))
     channels: list[str] = Field(default_factory=list, sa_column=Column(JSON))
+    # Intended publishing date: set by the campaign plan, prefills the date when planning.
+    # Older single briefings may still carry a date a person entered.
     desired_date: date | None = None
     campaign_id: int | None = Field(default=None, foreign_key="campaign.id", index=True)
     # Step of the campaign plan (e.g. `erinnerung`); None outside campaigns.
