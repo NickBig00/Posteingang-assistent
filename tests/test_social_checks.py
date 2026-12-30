@@ -336,6 +336,13 @@ def test_hashtags_over_platform_limit_error() -> None:
     assert finding.outcome is Outcome.ERROR
     assert "höchstens 30" in finding.reason
     assert check_hashtags(_tags(11), Channel.INSTAGRAM_STORY, 30)[0].outcome is Outcome.ERROR
+
+
+def test_hashtags_in_a_story_are_a_warning_without_confirmation() -> None:
+    (finding,) = check_hashtags(f"Text {_tags(1)}", Channel.INSTAGRAM_STORY, 30)
+    assert finding.outcome is Outcome.WARNING
+    assert not finding.requires_confirmation
+    assert check_hashtags("Text", Channel.INSTAGRAM_STORY, 30)[0].outcome is Outcome.OK
     # No platform limit on Facebook: only the brand limit applies.
     assert check_hashtags(_tags(40), Channel.FACEBOOK, 6)[0].outcome is Outcome.WARNING
 

@@ -105,7 +105,7 @@ Versionen.
 
 Bei Beitragstexten und KI-Bildern gibt es das Feld **„Was soll anders werden?“** (eigene Worte
 oder Schnellauswahl). Die KI liefert eine neue Version (versionierte Prompts
-`prompts/social/post_revise_v1.md`, `image_prompt_revise_v1.md`, ein Retry); sie ist wieder ein
+`prompts/social/post_revise_v2.md`, `image_prompt_revise_v1.md`, ein Retry); sie ist wieder ein
 KI-Vorschlag und läuft durch alle Prüfungen bzw. den Bild-Prompt-Check. Bei ungültiger Ausgabe
 bleibt der bisherige Stand. Jede Anweisung steht im Audit (wer, wann, Hash; Klartext in der
 löschbaren Audit-Ausgabe); „Überarbeiten und neu erzeugen“ zählt für die Kostenbremse.
@@ -514,7 +514,7 @@ Spezifikation: [`docs/SPEC_social.md`](docs/SPEC_social.md).
   Uhrzeit, Preis, Ort, Zeitraum, Telefonnummer), Kanäle (vorbelegt aus dem Bereich) und
   Wunschtermin. Pflichtfakten des Anlass-Typs sind markiert und werden deterministisch geprüft.
 - Je gewähltem Kanal (Instagram-Beitrag, Instagram-Story, Facebook, LinkedIn) entsteht ein
-  KI-Entwurf über das LLM-Interface in `core` (Prompt `prompts/social/post_draft_v2.md`).
+  KI-Entwurf über das LLM-Interface in `core` (Prompt `prompts/social/post_draft_v3.md`).
   Anrede, Ton, Emojis, Hashtags und Handlungsaufforderung kommen aus dem gewählten Bereich.
 - Die Ausgabe (`{"text", "hashtags"}`) wird strikt gegen ein Pydantic-Schema geprüft, bei
   ungültiger Ausgabe einmal wiederholt, danach steht der Entwurf auf „Manuelle Bearbeitung“.
@@ -522,6 +522,9 @@ Spezifikation: [`docs/SPEC_social.md`](docs/SPEC_social.md).
   er ebenfalls genau einmal neu erzeugt; der Prompt nennt dann die fehlenden Fakten
   ausdrücklich. Fehlen sie danach noch, bleibt der Text erhalten und der Entwurf steht auf
   „Manuelle Bearbeitung“. Im Audit stehen Grund und Schlüssel der fehlenden Fakten, keine Werte.
+  Ist der Text länger als im Kanal erlaubt, kürzt ihn die KI ebenfalls in diesem einen zweiten
+  Versuch (auch beim Überarbeiten). Abgeschnitten wird nie: Ist er danach noch zu lang, sperrt
+  die Längenprüfung die Freigabe. **Storys bekommen keine Hashtags.**
   Jeder Aufruf erzeugt einen Audit-Eintrag (`social.post_draft`, mit Briefing, Entwurf, Kanal).
 - Entwürfe sind in Oberfläche und Speicherung als KI-Vorschlag gekennzeichnet
   (`is_ai_suggestion`). Die Kennzeichnung steht nie im Beitragstext selbst.
@@ -534,7 +537,7 @@ das LLM:
 | Prüfung | Ergebnis |
 |---|---|
 | Länge je Kanal (Instagram 2.200, Story 250, LinkedIn 3.000, Facebook 63.206 Zeichen) | Fehler über Limit |
-| Anzahl Hashtags | Warnung über Markenprofil-Grenze, Fehler über Plattform-Grenze (Instagram 30, Story 10) |
+| Anzahl Hashtags | Warnung über Markenprofil-Grenze, Fehler über Plattform-Grenze (Instagram 30, Story 10); in Storys Warnung ab dem ersten Hashtag |
 | Fakten aus dem Briefing | Fehler, wenn Datum, Uhrzeit, Preis, Ort, Zeitraum oder Telefonnummer fehlen oder abweichen |
 | Verbotene Begriffe (Markenprofil) | Fehler |
 | Begriffs- und Pflichtangaben-Regeln (Branchenprofil, z. B. Vorher-nachher) | laut Profil |

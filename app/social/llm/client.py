@@ -20,15 +20,39 @@ from app.social.profiles import ADDRESS_FORM_LABELS, SocialConfig
 
 SOCIAL_PROMPTS_DIR = PROMPTS_DIR / "social"
 PROMPT_VERSIONS: dict[LLMTask, str] = {
-    "post_draft": "v2",
+    "post_draft": "v3",
     "post_assess": "v2",
     "image_prompt": "v1",
-    "post_revise": "v1",
+    "post_revise": "v2",
     "image_prompt_revise": "v1",
     "graphic_text": "v1",
     "graphic_text_revise": "v1",
     "carousel_plan": "v1",
 }
+
+
+# Models count characters poorly: the shortening attempt aims below the hard limit.
+SHORTEN_TARGET_PERCENT = 90
+
+
+def _length_context(channel: Channel, too_long: str | None) -> dict[str, object]:
+    """Prompt values on length and hashtags. `too_long`: previous version (as published)
+    that exceeded the limit and has to be shortened."""
+    spec = CHANNEL_SPECS[channel]
+    return {
+        "max_length": spec.max_length,
+        "uses_hashtags": spec.uses_hashtags,
+        "too_long": too_long,
+        "too_long_length": len(too_long or ""),
+        "target_length": spec.max_length * SHORTEN_TARGET_PERCENT // 100,
+    }
+
+
+def _without_unused_hashtags(call: LLMCall[DraftOutput], channel: Channel) -> LLMCall[DraftOutput]:
+    """Channels without hashtags never get any, whatever the model answered."""
+    if call.output is not None and not CHANNEL_SPECS[channel].uses_hashtags:
+        call.output = call.output.model_copy(update={"hashtags": []})
+    return call
 
 
 class SocialLLMClient:
@@ -53,10 +77,12 @@ class SocialLLMClient:
         call_to_action: str | None = None,
         campaign_step: str | None = None,
         missing_facts: list[FactKey] | None = None,
+        too_long: str | None = None,
     ) -> LLMCall[DraftOutput]:
         """Draft for one channel. `call_to_action`: the one a person chose (None: the area's
         default). `missing_facts`: facts the previous attempt dropped or changed; the prompt
-        names them explicitly (second attempt)."""
+        names them explicitly (second attempt). `too_long`: the previous attempt if it
+        exceeded the channel limit; the prompt asks to shorten it."""
         brand = config.brand
         area = brand.area(area_key)
         formatted = formatted_facts(facts)
@@ -66,7 +92,7 @@ class SocialLLMClient:
             brand_description=brand.description,
             channel=channel.value,
             channel_label=CHANNEL_LABELS[channel],
-            max_length=CHANNEL_SPECS[channel].max_length,
+            **_length_context(channel, too_long),
             area_label=area.label,
             tone=area.tone,
             address_form=area.address_form.value,
@@ -81,7 +107,7 @@ class SocialLLMClient:
             missing_facts=[(FACT_LABELS[key], formatted[key]) for key in missing_facts or []],
             notes=notes,
             call_to_action=brand.call_to_action_for(area_key, call_to_action),
-            hashtags=brand.fixed_hashtags(area_key),
+            hashtags=brand.fixed_hashtags(area_key) if CHANNEL_SPECS[channel].uses_hashtags else [],
             examples=area.examples,
         )
         completion, error, duration = timed_complete(self.provider, "post_draft", prompt)
@@ -93,7 +119,7 @@ class SocialLLMClient:
                 call.output = DraftOutput.model_validate(parse_json_object(completion.text))
             except (ValueError, ValidationError) as exc:
                 call.error = f"invalid output: {short_error(exc)}"
-        return call
+        return _without_unused_hashtags(call, channel)
 
     def assess_post(self, config: SocialConfig, text: str) -> LLMCall[AssessmentOutput]:
         """Assessment of health claims, named persons and address form. Only the post text
@@ -169,20 +195,22 @@ class SocialLLMClient:
         text: str,
         hashtags: list[str],
         instruction: str,
+        too_long: str | None = None,
     ) -> LLMCall[DraftOutput]:
         """New version of a post following a person's instruction (SPEC_social 13.8).
 
         Sent: post text, hashtags, facts, tone and the instruction – not the key points.
+        `too_long`: the previous attempt if it exceeded the channel limit.
         """
         brand = config.brand
         area = brand.area(area_key)
-        return self._structured(
+        call = self._structured(
             "post_revise",
             DraftOutput,
             brand_name=brand.name,
             channel=channel.value,
             channel_label=CHANNEL_LABELS[channel],
-            max_length=CHANNEL_SPECS[channel].max_length,
+            **_length_context(channel, too_long),
             area_label=area.label,
             tone=area.tone,
             address_form_label=ADDRESS_FORM_LABELS[area.address_form],
@@ -190,9 +218,10 @@ class SocialLLMClient:
             max_hashtags=brand.max_hashtags,
             facts=[(FACT_LABELS[k], v) for k, v in formatted_facts(facts).items()],
             text=text,
-            hashtags=hashtags,
+            hashtags=hashtags if CHANNEL_SPECS[channel].uses_hashtags else [],
             instruction=instruction,
         )
+        return _without_unused_hashtags(call, channel)
 
     def revise_image_prompt(
         self, config: SocialConfig, *, area_key: str, prompt: str, instruction: str

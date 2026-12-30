@@ -116,7 +116,8 @@ Wichtigste.
 
 ### Was das System kann
 
-- **Texte vorschlagen** im Ton Ihres Betriebs, je Kanal in passender Länge, mit Hashtags.
+- **Texte vorschlagen** im Ton Ihres Betriebs, je Kanal in passender Länge, mit Hashtags
+  (Storys ohne).
 - **Fakten absichern:** Datum, Uhrzeit, Preis und Ort aus dem Briefing werden per Programmcode
   (nicht per KI) mit dem Text verglichen. Fehlt etwas oder ist es verändert, gibt es einen
   Fehler.

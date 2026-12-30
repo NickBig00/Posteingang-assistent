@@ -1,8 +1,9 @@
 """Revising AI results by instruction: "Was soll anders werden?" (SPEC_social 13.8).
 
 A person writes in their own words what to change; the AI produces a new version, which is
-again an AI suggestion and runs through all checks. One retry like every LLM call; invalid
-output twice keeps the previous version. Every request is stored (`RevisionRequest`) and
+again an AI suggestion and runs through all checks. One retry like every LLM call, for posts
+also if the new version exceeds the channel limit; invalid output twice keeps the previous
+version. Every request is stored (`RevisionRequest`) and
 audited: who, when, hash of the instruction; the instruction itself goes into the deletable
 audit output. Image revisions are subject to the cost brake of the image generation.
 """
@@ -20,6 +21,8 @@ from app.core.images.base import ImageProvider
 from app.core.llm.calls import LLMCall, audit_llm_call, call_with_retry
 from app.social.briefing_image import image_locked
 from app.social.checking import run_checks
+from app.social.checks import excess_length
+from app.social.drafts import better_version, published_text
 from app.social.facts import BriefingFacts
 from app.social.images import generate_variants, latest_proposal
 from app.social.llm.client import SocialLLMClient
@@ -180,22 +183,40 @@ def revise_post(
         "draft_id": draft.id,
         "channel": draft.channel.value,
     }
-    call = _audited(
-        session,
-        client,
-        POST_REVISE_STEP,
-        context,
-        lambda: client.revise_post(
+    facts = BriefingFacts.from_json(briefing.facts)
+
+    def attempt(number: int, too_long: str | None = None) -> DraftOutput | None:
+        call = client.revise_post(
             config,
             area_key=briefing.area,
             channel=draft.channel,
-            facts=BriefingFacts.from_json(briefing.facts),
+            facts=facts,
             text=draft.text,
             hashtags=draft.hashtags,
             instruction=instruction,
-        ),
-    )
-    output = call.output if call.ok else None
+            too_long=too_long,
+        )
+        retry: dict[str, JsonValue] = {}
+        if number > 1:
+            retry = {"retry_reason": "too_long" if too_long else "invalid_output"}
+        audit_llm_call(
+            session,
+            call,
+            attempt=number,
+            provider=client.provider.name,
+            step=POST_REVISE_STEP,
+            context=context | retry,
+        )
+        return call.output if call.ok else None
+
+    # One retry (CLAUDE.md): for invalid output or a version above the channel limit.
+    output = attempt(1)
+    if output is None:
+        output = attempt(2)
+    else:
+        text = published_text(draft.channel, output)
+        if excess_length(text, draft.channel):
+            output = better_version(draft.channel, facts, output, attempt(2, text))
     record_request(
         session,
         briefing_id=draft.briefing_id,

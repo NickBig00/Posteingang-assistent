@@ -66,11 +66,16 @@ def _ok(key: str, reason: str) -> Finding:
 # --- length, hashtags, emojis ---
 
 
+def excess_length(text: str, channel: Channel) -> int:
+    """Characters above the channel limit (0: the text fits)."""
+    return max(0, len(text) - CHANNEL_SPECS[channel].max_length)
+
+
 def check_length(text: str, channel: Channel) -> list[Finding]:
     limit = CHANNEL_SPECS[channel].max_length
     if not text.strip():
         return [Finding("laenge", Outcome.ERROR, "Der Beitrag hat keinen Text.")]
-    if len(text) > limit:
+    if excess_length(text, channel):
         return [
             Finding(
                 "laenge",
@@ -94,6 +99,16 @@ def check_hashtags(text: str, channel: Channel, brand_max: int) -> list[Finding]
                 Outcome.ERROR,
                 f"{count} Hashtags – {CHANNEL_LABELS[channel]} erlaubt höchstens {platform_max}.",
                 spans[platform_max],
+            )
+        ]
+    if count and not CHANNEL_SPECS[channel].uses_hashtags:
+        return [
+            Finding(
+                "hashtags",
+                Outcome.WARNING,
+                f"{count} Hashtags – für {CHANNEL_LABELS[channel]} sind keine vorgesehen, "
+                "sie verbrauchen Platz für den Text.",
+                spans[0],
             )
         ]
     if count > brand_max:
