@@ -28,7 +28,7 @@
   <summary class="cursor-pointer text-sm text-ink-muted">{{ ui.icon("check", "inline h-4 w-4 text-green-700") }} {{ f.ok_items | length }} {{ "Prüfung" if f.ok_items | length == 1 else "Prüfungen" }} ok</summary>
   <ul class="divide-y divide-line">{% for i in f.ok_items %}{{ item_row(i) }}{% endfor %}</ul>
 </details>
-{% elif not f.items %}<p class="text-sm text-ink-subtle">Noch keine Prüfergebnisse – nach dem Speichern des Texts prüft das System.</p>{% endif %}
+{% elif not f.items %}<p class="text-sm text-ink-subtle">{{ "Noch keine Prüfergebnisse – nach dem Speichern des Texts prüft das System." if d.has_post_text else "Noch keine Prüfergebnisse – geprüft werden das Bild und der Text darauf." }}</p>{% endif %}
 {% if f.blockers and d.status.value == "in_review" %}
 <details class="text-[13px] text-ink-muted"><summary class="cursor-pointer">Warum noch keine Freigabe?</summary>
   <ul class="mt-1 list-disc pl-5" aria-label="Freigabe noch nicht möglich">{% for b in f.blockers %}<li>{{ b }}</li>{% endfor %}</ul></details>

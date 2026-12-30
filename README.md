@@ -516,6 +516,8 @@ Spezifikation: [`docs/SPEC_social.md`](docs/SPEC_social.md).
 - Je gewähltem Kanal (Instagram-Beitrag, Instagram-Story, Facebook, LinkedIn) entsteht ein
   KI-Entwurf über das LLM-Interface in `core` (Prompt `prompts/social/post_draft_v2.md`).
   Anrede, Ton, Emojis, Hashtags und Handlungsaufforderung kommen aus dem gewählten Bereich.
+  **Ausnahme Story:** Sie besteht nur aus dem Bild (Text über „Text aufs Bild“), bekommt keinen
+  Beitragstext und braucht für die Freigabe ein Bild.
 - Die Ausgabe (`{"text", "hashtags"}`) wird strikt gegen ein Pydantic-Schema geprüft, bei
   ungültiger Ausgabe einmal wiederholt, danach steht der Entwurf auf „Manuelle Bearbeitung“.
   Fehlen im Entwurf Fakten des Briefings oder weichen sie ab (deterministische Prüfung), wird
@@ -533,8 +535,8 @@ das LLM:
 
 | Prüfung | Ergebnis |
 |---|---|
-| Länge je Kanal (Instagram 2.200, Story 250, LinkedIn 3.000, Facebook 63.206 Zeichen) | Fehler über Limit |
-| Anzahl Hashtags | Warnung über Markenprofil-Grenze, Fehler über Plattform-Grenze (Instagram 30, Story 10) |
+| Länge je Kanal (Instagram 2.200, LinkedIn 3.000, Facebook 63.206 Zeichen) | Fehler über Limit |
+| Anzahl Hashtags | Warnung über Markenprofil-Grenze, Fehler über Plattform-Grenze (Instagram 30) |
 | Fakten aus dem Briefing | Fehler, wenn Datum, Uhrzeit, Preis, Ort, Zeitraum oder Telefonnummer fehlen oder abweichen |
 | Verbotene Begriffe (Markenprofil) | Fehler |
 | Begriffs- und Pflichtangaben-Regeln (Branchenprofil, z. B. Vorher-nachher) | laut Profil |

@@ -125,6 +125,8 @@ def _status(
 
 
 def _post_items(session: Session, draft: PostDraft, labels: dict[str, str]) -> list[ReviewItem]:
+    if not draft.has_post_text:
+        return []
     items = []
     for r in check_results(session, draft.id or 0):
         consent = r.consent_required and r.outcome is Outcome.ERROR
@@ -294,7 +296,7 @@ def checklist(flow_items: list[ReviewItem], draft: PostDraft, blockers: list[str
     if draft.status not in EDITABLE:
         return []
     entries: list[ChecklistEntry] = []
-    if not draft.text:
+    if draft.has_post_text and not draft.text:
         entries.append(ChecklistEntry("Text schreiben", f"#text-{draft.id}"))
     # Without text the checks of the post text only repeat "missing" (facts, length): they
     # are left out until a text is there; "Text schreiben" covers them.
@@ -318,7 +320,8 @@ def checklist(flow_items: list[ReviewItem], draft: PostDraft, blockers: list[str
     if image_problems:
         entries.append(ChecklistEntry("Bild prüfen", "#bild"))
     if not has_image:
-        entries.append(ChecklistEntry("Bild wählen", "#bild", optional=True))
+        # A post works without an image, a story does not.
+        entries.append(ChecklistEntry("Bild wählen", "#bild", optional=draft.has_post_text))
     required = [e for e in entries if not e.optional]
     if blockers and not required:
         # Anything else that blocks (e.g. not checked yet, wrong status): show it plainly.
@@ -361,7 +364,7 @@ def draft_flow(
     blockers = approval_blockers(session, draft, config) if editable else []
     has_image = briefing_image(session, briefing.id or 0) is not None
     return DraftFlow(
-        ai_error=None if draft.text else last_text_error(session, draft),
+        ai_error=None if draft.text or not draft.has_post_text else last_text_error(session, draft),
         draft=draft,
         items=items,
         checklist=checklist(items, draft, blockers, has_image, problems),

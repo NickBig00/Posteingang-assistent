@@ -125,6 +125,10 @@ class Briefing(SQLModel, table=True):
     call_to_action: str | None = None
 
 
+# Instagram shows no text below a story: it only has the image (and the text on it).
+IMAGE_ONLY_CHANNELS = frozenset({Channel.INSTAGRAM_STORY})
+
+
 class PostDraft(SQLModel, table=True):
     # Never reuse the number of a deleted row (SQLite would): audit entries refer to it.
     __table_args__ = {"sqlite_autoincrement": True}
@@ -158,8 +162,16 @@ class PostDraft(SQLModel, table=True):
         return self.status == PostStatus.SCHEDULED and self.external_scheduled_at is not None
 
     @property
+    def has_post_text(self) -> bool:
+        """False for stories: they consist of the image only."""
+        return self.channel not in IMAGE_ONLY_CHANNELS
+
+    @property
     def full_text(self) -> str:
-        """Text as published: body plus hashtags."""
+        """Text as published: body plus hashtags (empty for stories, also for older drafts
+        that still have a stored text)."""
+        if not self.has_post_text:
+            return ""
         if not self.hashtags:
             return self.text
         return f"{self.text}\n\n{' '.join(self.hashtags)}" if self.text else " ".join(self.hashtags)

@@ -40,7 +40,10 @@ def test_samples_cover_all_areas_and_are_consistent() -> None:
 def test_evaluation_with_fake_provider() -> None:
     report = evaluate_social(CONFIG, SocialLLMClient(FakeProvider()), SAMPLES)
 
-    assert len(report.drafts) == sum(len(b["channels"]) for b in _briefings())
+    # Stories have no post text and are not part of the evaluation.
+    assert len(report.drafts) == sum(
+        channel != "instagram_story" for b in _briefings() for channel in b["channels"]
+    )
     assert report.facts_rate == 1.0
     assert report.length_rate == 1.0
     assert report.address_rate == 1.0

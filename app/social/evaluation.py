@@ -242,6 +242,8 @@ def _evaluate_drafts(
         if expected is not config.brand.address_form(sample["area"]):
             raise ValueError(f"{sample['id']}: label address_form does not match the area")
         for draft in generate_drafts(session, config, client, briefing):
+            if not draft.has_post_text:
+                continue  # stories have no text to measure
             statement = select(CheckResult).where(CheckResult.draft_id == draft.id)
             results = list(session.exec(statement.order_by(col(CheckResult.id))).all())
             problems = [r.reason for r in results if r.outcome is Outcome.ERROR]

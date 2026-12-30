@@ -1,7 +1,7 @@
 {# Step ② Text of one channel (SPEC_social 8.1). Needs: d, f. #}
 {% import "_ui.html" as ui with context %}
 {% from "_social_revise.html" import revise_form with context %}
-{% set label %}{% if d.is_ai_suggestion and not d.edited_by_human %}{{ ui.ai_badge() }}{% elif d.edited_by_human %}<span class="badge badge-neutral">von Mensch bearbeitet</span>{% endif %}{% endset %}
+{% set label %}{% if not d.has_post_text %}{% elif d.is_ai_suggestion and not d.edited_by_human %}{{ ui.ai_badge() }}{% elif d.edited_by_human %}<span class="badge badge-neutral">von Mensch bearbeitet</span>{% endif %}{% endset %}
 {% set extra %}{{ label }}
 <details class="popover popover-right" data-popover id="draft-menu-{{ d.id }}">
   <summary class="btn btn-ghost btn-sm" aria-label="Weitere Aktionen für {{ channel_labels[d.channel] }}">{{ ui.icon("more") }}</summary>
@@ -11,11 +11,16 @@
       <button type="submit" class="nav-link w-full text-red-700">{{ ui.icon("trash") }}Entwurf löschen</button></form>
   </div>
 </details>{% endset %}
-{% call ui.step(2, "Text", "draft-" ~ d.id, "done" if d.text else "error", ("fertig" if d.text else "fehlt"), extra) %}
+{% set on_image = briefing_image and briefing_image.with_text %}
+{% set state = ("done" if on_image else "open") if not d.has_post_text else ("done" if d.text else "error") %}
+{% set state_label = ("auf dem Bild" if on_image else "optional") if not d.has_post_text else ("fertig" if d.text else "fehlt") %}
+{% call ui.step(2, "Text", "draft-" ~ d.id, state, state_label, extra) %}
 {% if d.status.value == "rejected" %}
 <p class="text-sm text-ink-muted">Dieser Beitrag ist verworfen.</p>
 <p class="whitespace-pre-wrap text-sm text-ink-subtle line-through">{{ d.full_text }}</p>
 <form method="post" action="/social/drafts/{{ d.id }}/reopen"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" class="btn btn-secondary btn-sm">Wieder öffnen</button></form>
+{% elif not d.has_post_text %}
+<p class="text-sm text-ink-muted" data-story-note>Instagram zeigt unter einer Story keinen Text. Was die Story sagen soll, steht direkt im Bild: oben im Schritt <a class="font-medium text-brand-text" href="#bild">Bild</a> unter „Text aufs Bild?“.</p>
 {% else %}
 {% if f.ai_error %}
 <div data-ai-error>{% call ui.alert("", "error", "alert") %}

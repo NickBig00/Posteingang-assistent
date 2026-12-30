@@ -1,6 +1,6 @@
 # Evaluation Social Media – Branche `fitness`, Anbieter `fake`
 
-Erstellt: 2026-10-28 19:51 UTC · Markenprofil `demo` · nur synthetische Daten
+Erstellt: 2026-12-30 10:32 UTC · Markenprofil `demo` · nur synthetische Daten
 
 ## Ergebnis
 
@@ -9,7 +9,7 @@ Erstellt: 2026-10-28 19:51 UTC · Markenprofil `demo` · nur synthetische Daten
 | Fakten unverändert übernommen | 100,0 % | 100 % |
 | Länge je Kanal eingehalten | 100,0 % | 100 % |
 | Anrede passend zum Bereich | 100,0 % | – |
-| Entwürfe in manueller Bearbeitung | 0 von 26 | – |
+| Entwürfe in manueller Bearbeitung | 0 von 22 | – |
 | Gesundheitsversprechen erkannt (Recall) | 93,3 % | ≥ 90 % |
 | Gesundheitsversprechen – Präzision | 100,0 % | – |
 | Personen erkannt (Recall) | 100,0 % | – |

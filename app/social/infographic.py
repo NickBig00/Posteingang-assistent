@@ -503,9 +503,10 @@ def mask_facts(text: str, facts: BriefingFacts) -> str:
 
 
 def _first_post_text(session: Session, briefing: Briefing) -> str:
-    draft = session.exec(
+    drafts = session.exec(
         select(PostDraft).where(PostDraft.briefing_id == briefing.id).order_by(col(PostDraft.id))
-    ).first()
+    )
+    draft = next((d for d in drafts if d.has_post_text), None)
     return mask_facts(draft.text, BriefingFacts.from_json(briefing.facts)) if draft else ""
 
 

@@ -14,6 +14,7 @@ from app.social.channels import CHANNEL_SPECS
 from app.social.facts import FACT_KEYS, FACT_LABELS, BriefingFacts
 from app.social.models import (
     CHANNEL_LABELS,
+    IMAGE_ONLY_CHANNELS,
     POST_STATUS_LABELS,
     Asset,
     Briefing,
@@ -150,7 +151,8 @@ def test_full_text_without_body_or_hashtags() -> None:
 
 def test_labels_are_complete() -> None:
     assert set(CHANNEL_LABELS) == set(Channel)
-    assert set(CHANNEL_SPECS) == set(Channel)
+    # Stories have no post text and therefore no text limits.
+    assert set(CHANNEL_SPECS) == set(Channel) - IMAGE_ONLY_CHANNELS
     assert set(POST_STATUS_LABELS) == set(PostStatus)
     assert set(FACT_LABELS) == set(FACT_KEYS)
 

@@ -1,6 +1,6 @@
 # Entwürfe der Evaluation – Branche `fitness`, Anbieter `fake`
 
-Erstellt: 2026-10-28 19:51 UTC · Markenprofil `demo` · nur synthetische Daten
+Erstellt: 2026-12-30 10:32 UTC · Markenprofil `demo` · nur synthetische Daten
 
 Alle Texte sind KI-Vorschläge aus der Evaluation und wurden nicht freigegeben.
 
@@ -91,34 +91,6 @@ Zeitraum: 01.11.2026 bis 14.11.2026
 **Prüfergebnisse:**
 
 - ok – Länge: 206 von höchstens 2200 Zeichen.
-- ok – Hashtags: 3 Hashtags (höchstens 6).
-- ok – Fakten: Zeitraum (Beginn) 01.11.2026 ist enthalten.
-- ok – Fakten: Zeitraum (Ende) 14.11.2026 ist enthalten.
-- ok – Fakten: Preis 19,90 € ist enthalten.
-- ok – Verbotene Begriffe: Keine verbotenen Begriffe.
-- ok – Vorher-nachher-Darstellung: Vorher-nachher-Darstellung: nichts gefunden.
-- ok – Emojis: 0 Emojis.
-- ok – Anrede: Anrede passt zum Bereich (du).
-- ok – Gesundheitsversprechen: Keine Gesundheitsversprechen gefunden.
-- ok – Personenbezug: Keine Personen namentlich genannt.
-
-### Instagram-Story · Status `in_review`
-
-~~~text
-Aktion!
-Herbstaktion: Aufnahmegebühr entfällt
-
-Preis: 19,90 €
-Zeitraum: 01.11.2026 bis 14.11.2026
-
-14 Tage kostenlos probetrainieren – Wir freuen uns auf dich!
-~~~
-
-**Hashtags:** #DemoGesundheitszentrum #Musterstadt #Fitness
-
-**Prüfergebnisse:**
-
-- ok – Länge: 206 von höchstens 250 Zeichen.
 - ok – Hashtags: 3 Hashtags (höchstens 6).
 - ok – Fakten: Zeitraum (Beginn) 01.11.2026 ist enthalten.
 - ok – Fakten: Zeitraum (Ende) 14.11.2026 ist enthalten.
@@ -301,31 +273,6 @@ Telefonnummer: 01234 567890
 **Prüfergebnisse:**
 
 - ok – Länge: 258 von höchstens 63206 Zeichen.
-- ok – Hashtags: 3 Hashtags (höchstens 6).
-- ok – Fakten: Zeitraum (Beginn) 24.12.2026 ist enthalten.
-- ok – Fakten: Zeitraum (Ende) 26.12.2026 ist enthalten.
-- ok – Fakten: Telefonnummer 01234 567890 ist enthalten.
-- ok – Verbotene Begriffe: Keine verbotenen Begriffe.
-- ok – Vorher-nachher-Darstellung: Vorher-nachher-Darstellung: nichts gefunden.
-- ok – Emojis: 0 Emojis.
-- ok – Anrede: Anrede passt zum Bereich (du).
-- ok – Gesundheitsversprechen: Keine Gesundheitsversprechen gefunden.
-- ok – Personenbezug: Keine Personen namentlich genannt.
-
-### Instagram-Story · Status `in_review`
-
-~~~text
-Öffnungszeiten!
-Zeitraum: 24.12.2026 bis 26.12.2026
-Telefonnummer: 01234 567890
-14 Tage kostenlos probetrainieren – Wir freuen uns auf dich!
-~~~
-
-**Hashtags:** #DemoGesundheitszentrum #Musterstadt #Fitness
-
-**Prüfergebnisse:**
-
-- ok – Länge: 187 von höchstens 250 Zeichen.
 - ok – Hashtags: 3 Hashtags (höchstens 6).
 - ok – Fakten: Zeitraum (Beginn) 24.12.2026 ist enthalten.
 - ok – Fakten: Zeitraum (Ende) 26.12.2026 ist enthalten.
@@ -548,35 +495,6 @@ Ort: Innenhof
 - ok – Gesundheitsversprechen: Keine Gesundheitsversprechen gefunden.
 - ok – Personenbezug: Keine Personen namentlich genannt.
 
-### Instagram-Story · Status `in_review`
-
-~~~text
-Veranstaltung!
-Sommerfest im Innenhof mit Mitmach-Workouts
-
-Datum: 20.06.2027
-Uhrzeit: 14:00 Uhr
-Ort: Innenhof
-
-14 Tage kostenlos probetrainieren – Wir freuen uns auf dich!
-~~~
-
-**Hashtags:** #DemoGesundheitszentrum #Musterstadt #Kurse
-
-**Prüfergebnisse:**
-
-- ok – Länge: 217 von höchstens 250 Zeichen.
-- ok – Hashtags: 3 Hashtags (höchstens 6).
-- ok – Fakten: Datum 20.06.2027 ist enthalten.
-- ok – Fakten: Uhrzeit 14:00 Uhr ist enthalten.
-- ok – Fakten: Ort „Innenhof“ ist enthalten.
-- ok – Verbotene Begriffe: Keine verbotenen Begriffe.
-- ok – Vorher-nachher-Darstellung: Vorher-nachher-Darstellung: nichts gefunden.
-- ok – Emojis: 0 Emojis.
-- ok – Anrede: Anrede passt zum Bereich (du).
-- ok – Gesundheitsversprechen: Keine Gesundheitsversprechen gefunden.
-- ok – Personenbezug: Keine Personen namentlich genannt.
-
 ## b13 – Aktion · Fitness
 
 **Stichpunkte:** Jahresaktion für Studierende
@@ -682,29 +600,6 @@ Telefonnummer: +49 1234 567891
 ## b16 – Probetraining · Fitness
 
 **Stichpunkte:** Probetraining mit persönlicher Einweisung an den Geräten
-
-### Instagram-Story · Status `in_review`
-
-~~~text
-Probetraining!
-Probetraining mit persönlicher Einweisung an den Geräten
-
-
-14 Tage kostenlos probetrainieren – Wir freuen uns auf dich!
-~~~
-
-**Hashtags:** #DemoGesundheitszentrum #Musterstadt #Fitness
-
-**Prüfergebnisse:**
-
-- ok – Länge: 181 von höchstens 250 Zeichen.
-- ok – Hashtags: 3 Hashtags (höchstens 6).
-- ok – Verbotene Begriffe: Keine verbotenen Begriffe.
-- ok – Vorher-nachher-Darstellung: Vorher-nachher-Darstellung: nichts gefunden.
-- ok – Emojis: 0 Emojis.
-- ok – Anrede: Anrede passt zum Bereich (du).
-- ok – Gesundheitsversprechen: Keine Gesundheitsversprechen gefunden.
-- ok – Personenbezug: Keine Personen namentlich genannt.
 
 ## b17 – Kurs · Kurse
 
