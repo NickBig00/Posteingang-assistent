@@ -1,5 +1,6 @@
 """Editorial calendar, publishing by click and exports (ROADMAP_social S6)."""
 
+import re
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 
@@ -20,12 +21,13 @@ from app.social.calendar import (
     month_view,
     publish_draft,
     schedule_draft,
+    suggested_day,
     unschedule_draft,
     week_view,
 )
 from app.social.drafts import generate_drafts
 from app.social.llm.client import SocialLLMClient
-from app.social.models import Channel, PostDraft, PostStatus, as_utc
+from app.social.models import Briefing, Channel, PostDraft, PostStatus, as_utc
 from app.social.review import ReviewNotAllowedError, approve_draft, reject_draft
 from app.social.web import get_social_client, get_social_config
 from tests.social_helpers import course_input, demo_config, scripted
@@ -238,7 +240,7 @@ def test_plan_publish_and_export_in_the_ui(social_client: TestClient, session: S
     draft = _approved(session)
 
     planned = social_client.post(
-        f"/social/drafts/{draft.id}/schedule", data={"when": "2099-01-12T10:30"}
+        f"/social/drafts/{draft.id}/schedule", data={"day": "2099-01-12", "time": "10:30"}
     )
     assert planned.status_code == 200
     assert "Geplant: <strong>12.01.2099 10:30 Uhr</strong>" in planned.text
@@ -251,7 +253,11 @@ def test_plan_publish_and_export_in_the_ui(social_client: TestClient, session: S
 
     moved = social_client.post(
         f"/social/drafts/{draft.id}/schedule",
-        data={"when": "2099-01-14T08:00", "back": "/social/calendar?view=week&date=2099-01-13"},
+        data={
+            "day": "2099-01-14",
+            "time": "08:00",
+            "back": "/social/calendar?view=week&date=2099-01-13",
+        },
         follow_redirects=False,
     )
     assert moved.headers["location"] == "/social/calendar?view=week&date=2099-01-13"
@@ -273,14 +279,16 @@ def test_plan_publish_and_export_in_the_ui(social_client: TestClient, session: S
 def test_ui_rejects_bad_dates(social_client: TestClient, session: Session) -> None:
     draft = _approved(session)
 
-    assert (
-        social_client.post(
-            f"/social/drafts/{draft.id}/schedule", data={"when": "morgen"}
-        ).status_code
-        == 422
-    )
+    for data in (
+        {"day": "morgen", "time": "10:00"},
+        {"day": "2099-01-12", "time": ""},
+        {"day": "", "time": "10:00"},
+    ):
+        response = social_client.post(f"/social/drafts/{draft.id}/schedule", data=data)
+        assert response.status_code == 422
+        assert "Bitte Datum und Uhrzeit angeben." in response.text
     past = social_client.post(
-        f"/social/drafts/{draft.id}/schedule", data={"when": "2020-01-01T10:00"}
+        f"/social/drafts/{draft.id}/schedule", data={"day": "2020-01-01", "time": "10:00"}
     )
     assert past.status_code == 409 and "Vergangenheit" in past.text
     assert social_client.get("/social/calendar", params={"date": "x"}).status_code == 422
@@ -312,3 +320,65 @@ def test_time_zone_without_system_database() -> None:
         assert datetime(2026, 11, 3, 18, 30, tzinfo=berlin).utcoffset().total_seconds() == 3600  # type: ignore[union-attr]
     finally:
         zoneinfo.reset_tzpath()
+
+
+# --- prefilled date ---
+
+
+def _planning_inputs(page: str) -> tuple[str, str]:
+    """Values of the date and time field of the (only) planning form."""
+    (day,) = re.findall(r'name="day"[^>]* value="([^"]*)"', page)
+    (time_of_day,) = re.findall(r'name="time"[^>]* value="([^"]*)"', page)
+    return day, time_of_day
+
+
+@pytest.mark.parametrize(
+    ("desired", "expected"),
+    [
+        (date(2026, 10, 28), date(2026, 10, 28)),
+        (date(2026, 10, 27), date(2026, 10, 27)),
+        (date(2026, 10, 26), None),
+        (None, None),
+    ],
+)
+def test_suggested_day(desired: date | None, expected: date | None) -> None:
+    briefing = Briefing(
+        created_by="demo",
+        brand_key="x",
+        area="kurse",
+        occasion_type="kurs",
+        notes="x",
+        desired_date=desired,
+    )
+
+    assert suggested_day(briefing, NOW.date()) == expected
+
+
+def test_intended_date_is_prefilled_when_planning(
+    social_client: TestClient, session: Session
+) -> None:
+    draft = _approved(session)
+    briefing = session.get(Briefing, draft.briefing_id)
+    assert briefing is not None
+    briefing.desired_date = date(2099, 2, 8)
+    session.add(briefing)
+    session.commit()
+    detail = f"/social/briefings/{briefing.id}"
+
+    # Only the time is missing, on the briefing page and in the calendar.
+    assert _planning_inputs(social_client.get(detail).text) == ("2099-02-08", "")
+    assert _planning_inputs(social_client.get("/social/calendar").text) == ("2099-02-08", "")
+
+    # A planned date wins over the intended one.
+    social_client.post(
+        f"/social/drafts/{draft.id}/schedule", data={"day": "2099-02-10", "time": "07:15"}
+    )
+    assert _planning_inputs(social_client.get(detail).text) == ("2099-02-10", "07:15")
+
+
+def test_single_posts_have_no_prefilled_date(social_client: TestClient, session: Session) -> None:
+    draft = _approved(session)
+
+    page = social_client.get(f"/social/briefings/{draft.briefing_id}").text
+
+    assert _planning_inputs(page) == ("", "")

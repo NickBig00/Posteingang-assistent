@@ -459,6 +459,19 @@ entschieden.
    | Frühere Story-Entwürfe | gespeicherter Text und Text-Prüfergebnisse werden ausgeblendet, nicht gelöscht; keine Migration | nichts ohne Rückfrage löschen |
    | Evaluation | Storys zählen nicht mehr mit | kein Text zu messen |
 
+13. **Kein Wunschtermin bei einzelnen Beiträgen, Kampagnendatum vorausgefüllt (30.12.2026, vom
+   Product Owner entschieden).** Vorher: Das Feld „Wunschtermin“ im Briefing war nur eine Notiz,
+   das Datum wurde beim Planen noch einmal eingegeben.
+
+   | Punkt | Umsetzung | Begründung |
+   |---|---|---|
+   | Einzelne Beiträge | Feld entfernt; das Datum gibt der Mensch nur noch beim Planen ein | Entscheidung; keine doppelte Eingabe |
+   | Kampagnen | das per Code berechnete Datum des Schritts bleibt, heißt „vorgesehen für“ und steht beim Planen schon im Datumsfeld (Briefing-Seite und Kalender) | Entscheidung; nur die Uhrzeit fehlt noch |
+   | Planen | getrennte Felder für Datum und Uhrzeit, beide Pflicht | ein gemeinsames Feld lässt sich nicht nur mit einem Datum vorbelegen |
+   | Datum schon vorbei | kein Vorschlag, das Feld bleibt leer | **Annahme:** Termine in der Vergangenheit lehnt die App ohnehin ab |
+   | Mensch in der Schleife | das vorausgefüllte Datum plant nichts; erst „Planen“ mit Uhrzeit trägt den Beitrag ein | `CLAUDE.md` |
+   | Ältere Briefings mit Wunschtermin | Wert bleibt gespeichert, wird angezeigt und ebenso vorausgefüllt; keine Migration | **Annahme:** keine Eingaben verlieren |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (M16 ist vorsorglich umgesetzt;

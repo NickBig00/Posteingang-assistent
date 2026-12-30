@@ -221,7 +221,7 @@ def test_create_campaign_in_the_ui(social_client: TestClient, session: Session) 
     assert response.status_code == 200
     assert response.text.count('data-step="') == 3
     assert "Anlass am 01.03.2099" in response.text
-    assert "Wunschtermin 08.02.2099" in response.text
+    assert "vorgesehen für 08.02.2099" in response.text
     assert len(session.exec(select(PostDraft)).all()) == 3
     assert "Rücken-Fit 2099" in social_client.get("/social/campaigns").text
     overview = social_client.get("/social").text

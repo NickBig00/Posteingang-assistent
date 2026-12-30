@@ -89,7 +89,6 @@ def test_occasion_without_required_facts() -> None:
         ({"preis": "neunzehn"}, ["facebook"], "preis", "Ungültiger Preis."),
         ({"preis": "-5"}, ["facebook"], "preis", "Ungültiger Preis."),
         ({"telefon": "ruf an"}, ["facebook"], "telefon", "Ungültige Telefonnummer."),
-        ({"desired_date": "morgen"}, ["facebook"], "desired_date", "Ungültiges Datum."),
         ({"zeitraum_von": "2026-11-01"}, ["facebook"], "zeitraum_von", "Zeitraum braucht"),
         (
             {"zeitraum_von": "2026-11-14", "zeitraum_bis": "2026-11-01"},

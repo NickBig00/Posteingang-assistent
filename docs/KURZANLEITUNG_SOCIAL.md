@@ -24,7 +24,7 @@ Die Administration setzt ein neues. Nach fünf Fehlversuchen ist das Konto 15 Mi
    Patientinnen oder Patienten.** Die Stichpunkte gehen zur Formulierung an das KI-Modell.
 4. **Fakten** wie Datum, Uhrzeit, Preis und Ort genau eintragen. Sie werden wörtlich übernommen,
    und das System prüft, dass sie unverändert im Text stehen.
-5. **Kanäle** prüfen (vorbelegt). Der **Wunschtermin** ist nur eine Orientierung.
+5. **Kanäle** prüfen (vorbelegt).
 6. **„Entwürfe erstellen“.** Nach einigen Sekunden öffnet sich die Briefing-Seite mit einem
    Reiter je Kanal.
 
@@ -85,6 +85,7 @@ Planungsfunktion. Die Meta Business Suite wird nicht genutzt.
    herunterladen“**. Das Bild hat schon das passende Format (Instagram-Beitrag und Facebook
    4:5, Story 9:16, LinkedIn 1:1). Bei Storys gibt es nur das Bild.
 2. Im Assistenten **„Planen“** mit Datum und Uhrzeit. Der Beitrag erscheint im **Kalender**.
+   Bei Kampagnen ist das berechnete Datum schon eingetragen, es fehlt nur die Uhrzeit.
 3. In Instagram bzw. Facebook einen neuen Beitrag anlegen, Bild und Text einfügen und die
    **Planungsfunktion der Plattform** nutzen. Sie heißt meist „Planen“ bzw. steht unter den
    erweiterten Einstellungen; die Bezeichnungen ändern sich gelegentlich. Denselben Termin

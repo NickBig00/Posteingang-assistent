@@ -52,6 +52,12 @@ def _audit(session: Session, draft: PostDraft, step: str, user: str, **details: 
     )
 
 
+def suggested_day(briefing: Briefing, today: date) -> date | None:
+    """Date to prefill when planning a post: the intended date, unless it has passed."""
+    day = briefing.desired_date
+    return day if day is not None and day >= today else None
+
+
 def schedule_draft(
     session: Session,
     draft: PostDraft,

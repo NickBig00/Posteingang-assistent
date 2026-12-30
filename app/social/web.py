@@ -3,7 +3,7 @@
 import json
 import re
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import urlencode
@@ -61,6 +61,7 @@ from app.social.calendar import (
     month_view,
     publish_draft,
     schedule_draft,
+    suggested_day,
     summary_line,
     to_local,
     unmark_scheduled_externally,
@@ -541,6 +542,7 @@ def _render_briefing(
         }
         for d in drafts
     }
+    planning_day = suggested_day(briefing, to_local(utcnow()).date())
     labels = _labels(config)
     flows = {d.id: draft_flow(session, config, d, labels["check_labels"]) for d in drafts}
     tabs = [
@@ -561,6 +563,7 @@ def _render_briefing(
         {
             "briefing": briefing,
             "drafts": drafts,
+            "suggested_days": {d.id: planning_day for d in drafts},
             "results": results,
             "lights": {draft_id: _light(r) for draft_id, r in results.items()},
             "blockers": {d.id: approval_blockers(session, d, config) for d in drafts},
@@ -1275,13 +1278,14 @@ def draft_schedule(
     config: ConfigDep,
     user: UserDep,
     draft_id: int,
-    when: Annotated[str, Form()] = "",
+    day: Annotated[str, Form()] = "",
+    time_of_day: Annotated[str, Form(alias="time")] = "",
     back: Annotated[str, Form()] = "",
 ) -> HTMLResponse | RedirectResponse:
     """Set or move the planned date (local time) of an approved post."""
     draft = _draft_or_404(session, draft_id)
     try:
-        when_local = datetime.fromisoformat(when)
+        when_local = datetime.combine(date.fromisoformat(day), time.fromisoformat(time_of_day))
     except ValueError:
         return _render_briefing(
             request, session, config, draft.briefing_id, "Bitte Datum und Uhrzeit angeben.", 422
@@ -1911,8 +1915,12 @@ def calendar_page(
         weeks = [week_view(session, current)]
         previous = week_start(current) - timedelta(days=7)
         following = week_start(current) + timedelta(days=7)
+    today = to_local(utcnow()).date()
     unplanned = session.exec(
-        select(PostDraft).where(PostDraft.status == PostStatus.APPROVED).order_by(PostDraft.id)  # type: ignore[arg-type]
+        select(PostDraft, Briefing)
+        .join(Briefing)
+        .where(PostDraft.status == PostStatus.APPROVED)
+        .order_by(col(PostDraft.id))
     ).all()
     return templates.TemplateResponse(
         request,
@@ -1920,11 +1928,12 @@ def calendar_page(
         {
             "view": view,
             "current": current,
-            "today": to_local(utcnow()).date(),
+            "today": today,
             "weeks": weeks,
             "previous": previous,
             "following": following,
-            "unplanned": unplanned,
+            "unplanned": [draft for draft, _ in unplanned],
+            "suggested_days": {d.id: suggested_day(b, today) for d, b in unplanned},
             "config": config,
             **_labels(config),
         },

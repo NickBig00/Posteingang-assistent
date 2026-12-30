@@ -360,7 +360,8 @@ def test_colour_fill_uses_the_height_of_portrait_formats() -> None:
     assert max(rows) < 1920 * 0.85
 
 
-def test_wunschtermin_is_explained_in_the_form(social_client: TestClient) -> None:
+def test_single_briefing_has_no_wunschtermin(social_client: TestClient) -> None:
     page = social_client.get("/social/briefings/new").text
 
-    assert "kein Kalendertermin" in page
+    assert 'name="desired_date"' not in page
+    assert "Wunschtermin" not in page
