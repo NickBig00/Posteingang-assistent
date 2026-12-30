@@ -14,7 +14,7 @@ from pydantic import JsonValue
 from sqlmodel import Session
 
 from app.core.llm.calls import LLMCall, audit_llm_call
-from app.social.checking import run_checks
+from app.social.checking import member_names, run_checks
 from app.social.checks import missing_facts
 from app.social.facts import BriefingFacts, FactKey
 from app.social.llm.client import SocialLLMClient
@@ -22,6 +22,7 @@ from app.social.llm.schemas import DraftOutput
 from app.social.models import Briefing, Channel, PostDraft, PostStatus
 from app.social.profiles import SocialConfig
 from app.social.status import transition
+from app.social.variety import draft_variety
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ def generate_draft(
         run_checks(session, config, client, draft)
         return draft
     facts = BriefingFacts.from_json(briefing.facts)
+    variety = draft_variety(session, config, briefing, member_names(session))
     context: dict[str, JsonValue] = {
         "briefing_id": briefing.id,
         "draft_id": draft.id,
@@ -61,6 +63,7 @@ def generate_draft(
             channel=channel,
             facts=facts,
             notes=briefing.notes,
+            variety=variety,
             call_to_action=briefing.call_to_action,
             campaign_step=campaign_step_label,
             missing_facts=missing,

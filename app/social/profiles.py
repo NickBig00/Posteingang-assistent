@@ -24,6 +24,7 @@ from app.core.profiles import (
 )
 from app.social.facts import FactKey
 from app.social.models import Channel
+from app.social.textscan import find_dates, find_phones, find_prices, find_times
 
 SECTION = "social"
 DEFAULT_BRAND_PROFILE = "demo"
@@ -242,6 +243,33 @@ class BrandDesign(_Strict):
     logo: str | None = Field(default=None, pattern=r"^[\w-]+(?:\.[\w-]+)*\.(?:png|jpg|jpeg)$")
 
 
+class BackgroundFact(_Strict):
+    """Something true about the business that a post may mention, e.g. taken from its website
+    and confirmed by a person (ENTSCHEIDUNGEN 8.14). Per post the code offers a few of them.
+
+    Dates, times, prices and phone numbers are not allowed here: they change and belong into
+    the briefing, where the code checks them word for word.
+    """
+
+    text: str = Field(min_length=1, max_length=300)
+    # Areas the fact fits; empty: all.
+    areas: list[str] = Field(default_factory=list)
+    # Where it comes from (e.g. page of the website); for people, never sent to the LLM.
+    source: str | None = Field(default=None, max_length=300)
+
+    @model_validator(mode="after")
+    def _no_briefing_facts(self) -> Self:
+        for kind, found in (
+            ("date", find_dates(self.text)),
+            ("time", find_times(self.text)),
+            ("price", find_prices(self.text)),
+            ("phone number", find_phones(self.text)),
+        ):
+            if found:
+                raise ValueError(f"background fact contains a {kind}: {self.text!r}")
+        return self
+
+
 class BrandSocial(_Strict):
     """Per-brand overrides of the industry rules (SPEC_social 4.3): occasion types with their
     required facts and the campaign plan. Each list replaces the industry list as a whole;
@@ -267,6 +295,8 @@ class BrandProfile(_Strict):
     # Optional: colours and font of graphics from templates (default: neutral design).
     design: BrandDesign | None = None
     areas: list[Area] = Field(min_length=1)
+    # Optional: facts about the business that posts may use, one at a time.
+    background_facts: list[BackgroundFact] = Field(default_factory=list, max_length=60)
     # Optional: occasion types and campaign plan of this business (instead of the industry's).
     # Not called `social:` – that name marks module sections of an industry profile.
     industry_overrides: BrandSocial | None = None
@@ -278,6 +308,11 @@ class BrandProfile(_Strict):
             raise ValueError(f"duplicate areas: {', '.join(duplicates)}")
         _check_hashtags(self.hashtags)
         _check_calls_to_action(self.call_to_action)
+        area_keys = {a.key for a in self.areas}
+        for fact in self.background_facts:
+            unknown = sorted(set(fact.areas) - area_keys)
+            if unknown:
+                raise ValueError(f"background fact with unknown areas: {', '.join(unknown)}")
         for area in self.areas:
             total = len(self.hashtags) + len(area.hashtags)
             if total > self.max_hashtags:

@@ -472,6 +472,23 @@ entschieden.
    | Mensch in der Schleife | das vorausgefüllte Datum plant nichts; erst „Planen“ mit Uhrzeit trägt den Beitrag ein | `CLAUDE.md` |
    | Ältere Briefings mit Wunschtermin | Wert bleibt gespeichert, wird angezeigt und ebenso vorausgefüllt; keine Migration | **Annahme:** keine Eingaben verlieren |
 
+14. **Abwechslungsreichere Beitragstexte, Angaben von der Website (30.12.2026).** Rückmeldung aus
+   dem Test beim Pilotkunden, vom Product Owner beauftragt: Die Texte wiederholten in jedem Beitrag
+   dieselben Angaben zum Betrieb. Ursache: Die Kurzbeschreibung aus dem Markenprofil stand im
+   ersten Satz jedes Prompts, frühere Beiträge kannte die KI nicht. Die Umsetzung im Einzelnen sind
+   Annahmen.
+
+   | Punkt | Umsetzung | Begründung |
+   |---|---|---|
+   | Kurzbeschreibung | nur noch Hintergrund mit der Regel, nichts daraus aufzuzählen (`post_draft_v3`) | Ursache der Wiederholungen |
+   | Einstieg | sechs Einstiegsarten, der Code wechselt je Briefing | Abwechslung ohne Zufall, nachvollziehbar |
+   | Letzte Beiträge | die ersten Sätze der letzten Beiträge desselben Bereichs (höchstens 5) gehen mit in den Prompt, damit der neue anders beginnt; Sätze mit erkannten Personennamen und verworfene Beiträge nie | **Annahme:** nur der erste Satz, Datensparsamkeit |
+   | Angaben zum Betrieb | neuer optionaler Abschnitt `background_facts` im Markenprofil (Text, Bereiche, Quelle); der Code bietet höchstens drei an, passend zum Thema und ohne die zuletzt verwendeten; der Prompt erlaubt höchstens eine im Text | gezielt statt Aufzählung |
+   | Termine, Uhrzeiten, Preise, Telefonnummern | in `background_facts` nicht erlaubt (Fehler beim Laden) | sie ändern sich und gehören ins Briefing, wo der Code sie prüft |
+   | Website | Angaben werden einmalig übernommen, von einem Menschen bestätigt und im Profil gepflegt; kein automatischer Abruf | **Annahme:** ein Abruf könnte Namen, veraltete oder widersprüchliche Angaben ungeprüft in Beiträge bringen |
+   | Handlungsaufforderung | darf sprachlich angepasst werden; Angebot, Zahlen und Bedingungen bleiben | sonst endet jeder Beitrag gleich |
+   | Datenbank | keine Migration; „zuletzt verwendet“ ergibt sich aus den gespeicherten Beiträgen | – |
+
 ## 9. Offene Fragen
 
 - Bei welchem Anbieter liegen die Postfächer des Pilotkunden? (M16 ist vorsorglich umgesetzt;

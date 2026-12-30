@@ -500,6 +500,11 @@ Spezifikation: [`docs/SPEC_social.md`](docs/SPEC_social.md).
   Firmenfitness). Je Bereich: Anrede (du/Sie), Tonalität, Kanäle, Emojis, Hashtags,
   Handlungsaufforderung und 2–3 Beispielbeiträge. Das Markenprofil muss zur aktiven Branche
   passen.
+- **Angaben zum Betrieb** (`background_facts`, optional, z. B. von der Website des Betriebs): kurze
+  Sätze mit Bereich und Quelle, die ein Beitrag aufgreifen darf. Der Code bietet je Briefing
+  höchstens drei passende an, die zuletzt nicht vorkamen; höchstens eine landet im Text. Termine,
+  Uhrzeiten, Preise und Telefonnummern sind dort nicht erlaubt. Die Kurzbeschreibung
+  (`description`) ist nur Hintergrund und soll keine Zahlen enthalten.
 - **Markenprofile echter Kunden** gehören nie ins Repository: Verzeichnis per
   `BRAND_PROFILES_DIR` außerhalb des Repositorys angeben, z. B.
   `BRAND_PROFILES_DIR=/srv/kunden/profile BRAND_PROFILE=studio_x`. Unter `profiles/brand/`

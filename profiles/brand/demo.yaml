@@ -20,6 +20,19 @@ design:
   primary_color: "#0f766e"
   accent_color: "#f59e0b"
   font: inter
+# Angaben über den Betrieb, die ein Beitrag aufgreifen darf (höchstens eine je Beitrag, der Code
+# wechselt ab). Keine Termine, Uhrzeiten, Preise oder Telefonnummern: die gehören ins Briefing.
+background_facts:
+  - text: Zum Einstieg gibt es einen gemeinsamen Rundgang über die Trainingsfläche.
+    areas: [fitness]
+    source: https://gesundheitszentrum.example/fitness
+  - text: Der Trainingsplan wird regelmäßig gemeinsam angepasst.
+    areas: [fitness]
+  - text: Matten und Kleingeräte liegen im Kursraum bereit.
+    areas: [kurse]
+  - text: Kurse lassen sich vorab einmal unverbindlich ausprobieren.
+    areas: [kurse]
+  - text: Das Demo-Zentrum hat einen barrierefreien Eingang.
 areas:
   - key: fitness
     label: Fitness

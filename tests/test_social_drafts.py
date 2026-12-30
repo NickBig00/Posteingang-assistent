@@ -150,9 +150,10 @@ def _briefing(session: Session, **overrides: object) -> Briefing:
 
 
 def test_prompt_file_is_versioned() -> None:
-    # v1 stays for audit entries that refer to it; v2 is in use.
+    # v1 and v2 stay for audit entries that refer to them; v3 is in use.
     assert load_prompt("post_draft", "v1", SOCIAL_PROMPTS_DIR).prompt_id == "post_draft_v1"
     assert load_prompt("post_draft", "v2", SOCIAL_PROMPTS_DIR).prompt_id == "post_draft_v2"
+    assert load_prompt("post_draft", "v3", SOCIAL_PROMPTS_DIR).prompt_id == "post_draft_v3"
 
 
 def test_one_draft_per_channel_with_heuristic(session: Session) -> None:
@@ -203,7 +204,7 @@ def test_every_call_is_audited(session: Session) -> None:
         assert entry.prompt_version == "post_assess_v2"
         assert entry.model_params["draft_id"] == draft.id
     for entry, draft in zip(entries[::2], drafts, strict=True):
-        assert entry.prompt_version == "post_draft_v2"
+        assert entry.prompt_version == "post_draft_v3"
         assert entry.item_id is None
         assert entry.model == "fake-heuristic-v1"
         assert entry.model_params["briefing_id"] == briefing.id
